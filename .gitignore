@@ -62,3 +62,6 @@ MapExtPDX/MapExt/ReBurstSystem/ReBurstCore/XCellMapSystemRe_Mode?.cs
 # UI Mod (React/Webpack)
 # package-lock.json 刻意纳管：npm ci 靠它锁定全部依赖版本与校验值，勿再忽略。
 **/node_modules/
+
+# .NET Test results (Microsoft.Testing.Platform / VSTest)
+TestResults/
