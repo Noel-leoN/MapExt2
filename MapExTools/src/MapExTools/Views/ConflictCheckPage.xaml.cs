@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MapExTools.Core.Conflicts;
+using MapExTools.Core.Integrity;
 using MapExTools.Core.Packages;
 using MapExTools.Core.Paths;
 using MapExTools.Services;
@@ -73,6 +74,7 @@ public partial class ConflictCheckPage : UserControl
     {
         InitializeComponent();
         ShowNotesCheckBox.IsChecked = true;
+        IntegrityShowNotesCheckBox.IsChecked = true;
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -96,11 +98,15 @@ public partial class ConflictCheckPage : UserControl
 
     private static ConflictScanService ScanService => App.Services.Conflicts;
 
+    private static IntegrityScanService IntegrityService => App.Services.Integrity;
+
     private static CocSession Coc => App.Services.Coc;
 
     private static string CurrentLanguage => Loc.Instance.Language;
 
     private bool IsModListView => ModsViewToggle.IsChecked == true;
+
+    private bool IsIntegrityView => IntegrityViewToggle.IsChecked == true;
 
     private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
     {
@@ -113,6 +119,7 @@ public partial class ConflictCheckPage : UserControl
     {
         Loc.Instance.LanguageChanged += OnStateChanged;
         ScanService.Changed += OnStateChanged;
+        IntegrityService.Changed += OnStateChanged;
         Coc.Changed += OnStateChanged;
 
         if (ScanService.Report == null && !ScanService.IsScanning && ScanService.LastScanError == null)
@@ -127,6 +134,7 @@ public partial class ConflictCheckPage : UserControl
     {
         Loc.Instance.LanguageChanged -= OnStateChanged;
         ScanService.Changed -= OnStateChanged;
+        IntegrityService.Changed -= OnStateChanged;
         Coc.Changed -= OnStateChanged;
     }
 
@@ -142,6 +150,7 @@ public partial class ConflictCheckPage : UserControl
         ClearActivationNotice();
         App.Services.RefreshGameLocation();
         ScanService.TriggerScan(clearInspectionCache: true);
+        IntegrityService.MarkEnvironmentChanged();
     }
 
     private void OnPlaysetSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -199,6 +208,7 @@ public partial class ConflictCheckPage : UserControl
 
         if (result.IsSuccess)
         {
+            IntegrityService.MarkEnvironmentChanged();
             PackageTone tone = result.Status == PlaysetActivationStatus.Activated && hasPendingMods
                 ? PackageTone.Warning
                 : PackageTone.Good;
@@ -255,6 +265,51 @@ public partial class ConflictCheckPage : UserControl
             RefreshView();
     }
 
+    private void OnIntegrityShowNotesChanged(object sender, RoutedEventArgs e)
+    {
+        if (IsLoaded)
+            RefreshIntegrityView(CurrentLanguage);
+    }
+
+    private void OnScanIntegrityClick(object sender, RoutedEventArgs e)
+    {
+        ClearCopyNote();
+        if (IntegrityService.IsScanning)
+        {
+            IntegrityService.CancelScan();
+            return;
+        }
+
+        App.Services.RefreshGameLocation();
+        IntegrityService.StartScan(ScanService.SelectedPlaysetId, clearCache: IntegrityService.Report != null);
+    }
+
+    private void OnCopyIntegrityReportClick(object sender, RoutedEventArgs e)
+    {
+        ModIntegrityReport? report = IntegrityService.Report;
+        if (report == null)
+            return;
+
+        try
+        {
+            bool includeNotes = IntegrityShowNotesCheckBox.IsChecked == true;
+            string markdown = IntegrityText.FormatIntegrityMarkdown(report, includeNotes, CurrentLanguage);
+            Clipboard.SetText(markdown);
+            CopyIntegrityNote.Text = Loc.Instance["Integrity.Action.Copied"];
+            CopyIntegrityNote.Visibility = Visibility.Visible;
+            IntegritySummaryCard.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            MessageBox.Show(
+                Window.GetWindow(this),
+                Loc.Instance.Format("Logs.CopyFailed", ex.Message),
+                Loc.Instance["App.Title"],
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
     private void OnModFilterChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_populatingModFilterBox || ModFilterBox.SelectedItem is not ModFilterChoice choice)
@@ -308,15 +363,25 @@ public partial class ConflictCheckPage : UserControl
     {
         CopyModListNote.Text = string.Empty;
         CopyModListNote.Visibility = Visibility.Collapsed;
+        CopyIntegrityNote.Text = string.Empty;
+        CopyIntegrityNote.Visibility = Visibility.Collapsed;
     }
 
     private void ApplySubViewVisibility()
     {
         bool modList = IsModListView;
-        ConflictToolsPanel.Visibility = modList ? Visibility.Collapsed : Visibility.Visible;
-        ConflictsContentHost.Visibility = modList ? Visibility.Collapsed : Visibility.Visible;
+        bool integrity = IsIntegrityView;
+        bool conflicts = !modList && !integrity;
+
+        // 切至「完整性检查」子视图时折叠冲突专属摘要，避免上方绿字无冲突与下方橙字谨慎使用混看（D1-U1）
+        ConflictSummaryPanel.Visibility = integrity ? Visibility.Collapsed : Visibility.Visible;
+
+        ConflictToolsPanel.Visibility = conflicts ? Visibility.Visible : Visibility.Collapsed;
+        ConflictsContentHost.Visibility = conflicts ? Visibility.Visible : Visibility.Collapsed;
         ModListToolsPanel.Visibility = modList ? Visibility.Visible : Visibility.Collapsed;
         ModListContentHost.Visibility = modList ? Visibility.Visible : Visibility.Collapsed;
+        IntegrityToolsPanel.Visibility = integrity ? Visibility.Visible : Visibility.Collapsed;
+        IntegrityContentHost.Visibility = integrity ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RefreshView()
@@ -357,6 +422,7 @@ public partial class ConflictCheckPage : UserControl
             ModListEmptyText.Visibility = Visibility.Collapsed;
             CopyModListButton.IsEnabled = false;
             UpdateSubViewHeaders(0, 0, lang);
+            RefreshIntegrityView(lang);
             return;
         }
 
@@ -378,6 +444,7 @@ public partial class ConflictCheckPage : UserControl
             RescanErrorText.Visibility = Visibility.Collapsed;
             CopyModListButton.IsEnabled = false;
             UpdateSubViewHeaders(0, 0, lang);
+            RefreshIntegrityView(lang);
             return;
         }
 
@@ -447,9 +514,16 @@ public partial class ConflictCheckPage : UserControl
             RescanErrorText.Visibility = Visibility.Collapsed;
         }
 
+        // D2-2b 轻量单向引导：仅常规冲突预检本身发现无法完整读取的程序集时显示一行温和提示，零额外扫描开销
+        SetOptionalToneLine(
+            IntegrityUnreadableHintText,
+            playset.UnreadableAssemblies.Count > 0 ? Loc.Instance["Conflicts.IntegrityHint.Unreadable"] : null,
+            PackageTone.Warning);
+
         PopulateConflictCards(report, visibleConflictItems, lang);
         PopulateModFilterBox(allMods, lang);
         PopulateModListRows(report, lang);
+        RefreshIntegrityView(lang);
     }
 
     private void UpdateSubViewHeaders(int alertCount, int totalModCount, string lang)
@@ -462,6 +536,14 @@ public partial class ConflictCheckPage : UserControl
             CultureInfo.InvariantCulture,
             Loc.Instance["Conflicts.View.ModList"],
             totalModCount);
+
+        // D2-2b：未手动扫描时不显示数字；手动扫完后仅在完整性检查子视图按钮自身显示 Caution 计数
+        IntegrityViewToggle.Content = IntegrityService.Report is { } integrityReport
+            ? string.Format(
+                CultureInfo.InvariantCulture,
+                Loc.Instance["Conflicts.View.IntegrityCount"],
+                integrityReport.CautionCount)
+            : Loc.Instance["Conflicts.View.Integrity"];
     }
 
     private void UpdateActivateButtonState(ConflictReport? report, bool scanning)
@@ -780,6 +862,253 @@ public partial class ConflictCheckPage : UserControl
         MapExtMissingText.Visibility = Visibility.Collapsed;
         UnsavedBasisText.Visibility = Visibility.Collapsed;
         PlaysetErrorText.Visibility = Visibility.Collapsed;
+        IntegrityUnreadableHintText.Visibility = Visibility.Collapsed;
+    }
+
+    // === 子视图 3：按需模组完整性检查渲染 ===
+
+    private void RefreshIntegrityView(string lang)
+    {
+        bool scanning = IntegrityService.IsScanning;
+        ModIntegrityReport? report = IntegrityService.Report;
+        string? lastError = IntegrityService.LastError;
+        bool lastCanceled = IntegrityService.LastCanceled;
+
+        if (scanning)
+        {
+            ScanIntegrityButton.Content = Loc.Instance["Integrity.Action.Cancel"];
+            ScanIntegrityButton.ClearValue(StyleProperty);
+        }
+        else
+        {
+            ScanIntegrityButton.Content = report != null
+                ? Loc.Instance["Integrity.Action.Rescan"]
+                : Loc.Instance["Integrity.Action.Start"];
+            ScanIntegrityButton.SetResourceReference(StyleProperty, "AccentButtonStyle");
+        }
+
+        CopyIntegrityReportButton.IsEnabled = !scanning && report != null;
+
+        if (scanning)
+        {
+            IntegritySummaryCard.Visibility = Visibility.Visible;
+            IntegrityEmptyStatePanel.Visibility = Visibility.Collapsed;
+            IntegrityNoVisibleText.Visibility = Visibility.Collapsed;
+
+            IntegrityScanProgress? prog = IntegrityService.Progress;
+            string progText = prog is { TotalDlls: > 0 }
+                ? Loc.Instance.Format("Integrity.Progress", prog.ScannedDlls, prog.TotalDlls, prog.CurrentAssemblyName ?? string.Empty)
+                : Loc.Instance["Integrity.ProgressIndeterminate"];
+            IntegrityStatusText.DataContext = new ToneLine(progText, PackageTone.Accent);
+            IntegrityMetaText.Visibility = Visibility.Collapsed;
+            IntegrityStaleText.Visibility = Visibility.Collapsed;
+            ExternalInjectorText.Visibility = Visibility.Collapsed;
+            IntegrityManagedNoteText.Visibility = Visibility.Collapsed;
+            IntegrityErrorText.Visibility = Visibility.Collapsed;
+            IntegrityCardsScroll.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (report == null)
+        {
+            IntegrityCardsHost.Children.Clear();
+            IntegrityCardsScroll.Visibility = Visibility.Collapsed;
+            IntegrityNoVisibleText.Visibility = Visibility.Collapsed;
+            IntegrityEmptyStatePanel.Visibility = Visibility.Visible;
+
+            if (!string.IsNullOrEmpty(lastError))
+            {
+                IntegritySummaryCard.Visibility = Visibility.Visible;
+                IntegrityStatusText.DataContext = new ToneLine(
+                    Loc.Instance.Format("Integrity.ScanFailed", lastError),
+                    PackageTone.Error);
+                IntegrityMetaText.Visibility = Visibility.Collapsed;
+                IntegrityStaleText.Visibility = Visibility.Collapsed;
+                ExternalInjectorText.Visibility = Visibility.Collapsed;
+                IntegrityManagedNoteText.Visibility = Visibility.Collapsed;
+                IntegrityErrorText.Visibility = Visibility.Collapsed;
+            }
+            else if (lastCanceled)
+            {
+                IntegritySummaryCard.Visibility = Visibility.Visible;
+                IntegrityStatusText.DataContext = new ToneLine(
+                    Loc.Instance["Integrity.ScanCanceled"],
+                    PackageTone.Muted);
+                IntegrityMetaText.Visibility = Visibility.Collapsed;
+                IntegrityStaleText.Visibility = Visibility.Collapsed;
+                ExternalInjectorText.Visibility = Visibility.Collapsed;
+                IntegrityManagedNoteText.Visibility = Visibility.Collapsed;
+                IntegrityErrorText.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                IntegritySummaryCard.Visibility = Visibility.Collapsed;
+            }
+
+            return;
+        }
+
+        IntegritySummaryCard.Visibility = Visibility.Visible;
+        IntegrityEmptyStatePanel.Visibility = Visibility.Collapsed;
+
+        DetailLine banner = IntegrityText.StatusBanner(report, lang);
+        IntegrityStatusText.DataContext = new ToneLine(banner.Value, banner.Tone);
+
+        IntegrityMetaText.Text = IntegrityText.HeaderSummary(report, lang);
+        IntegrityMetaText.Visibility = Visibility.Visible;
+
+        ConflictReport? currentConflictReport = ScanService.PreviewReport;
+        bool isStale = IntegrityService.IsStaleFor(
+            currentConflictReport?.Workspace.Playset,
+            ScanService.SelectedPlaysetId,
+            currentConflictReport?.Workspace.ScannedAtUtc);
+        SetOptionalToneLine(
+            IntegrityStaleText,
+            isStale ? Loc.Instance["Integrity.StaleNote"] : null,
+            PackageTone.Warning);
+
+        SetOptionalToneLine(
+            ExternalInjectorText,
+            IntegrityText.EnvironmentNote(report.Environment, lang),
+            PackageTone.Accent);
+
+        SetOptionalToneLine(
+            IntegrityManagedNoteText,
+            IntegrityText.ManagedUnavailableNote(report.Environment, lang),
+            PackageTone.Muted);
+
+        string? errorOrCancelNote = !string.IsNullOrEmpty(lastError)
+            ? Loc.Instance.Format("Integrity.ScanFailed", lastError)
+            : lastCanceled
+                ? Loc.Instance["Integrity.ScanCanceled"]
+                : !string.IsNullOrEmpty(report.PlaysetConfigError)
+                    ? Loc.Instance.Format("Conflicts.PlaysetReadError", report.PlaysetConfigError)
+                    : null;
+        PackageTone errorTone = !string.IsNullOrEmpty(lastError)
+            ? PackageTone.Error
+            : !string.IsNullOrEmpty(report.PlaysetConfigError)
+                ? PackageTone.Warning
+                : PackageTone.Muted;
+        SetOptionalToneLine(IntegrityErrorText, errorOrCancelNote, errorTone);
+
+        bool showNotes = IntegrityShowNotesCheckBox.IsChecked == true;
+        List<ModIntegrityItem> visibleItems = report.Items
+            .Where(i => showNotes || i.Severity == IntegritySeverity.Caution)
+            .ToList();
+
+        IntegrityCardsHost.Children.Clear();
+        if (visibleItems.Count == 0)
+        {
+            IntegrityCardsScroll.Visibility = Visibility.Collapsed;
+            IntegrityNoVisibleText.Text = Loc.Instance[report.Items.Count > 0 ? "Integrity.NoVisibleItems" : "Integrity.Md.NoItems"];
+            IntegrityNoVisibleText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        IntegrityNoVisibleText.Visibility = Visibility.Collapsed;
+        IntegrityCardsScroll.Visibility = Visibility.Visible;
+        foreach (ModIntegrityItem item in visibleItems)
+        {
+            IntegrityCardsHost.Children.Add(BuildIntegrityCard(item, showNotes, lang));
+        }
+    }
+
+    private Border BuildIntegrityCard(ModIntegrityItem item, bool showNotes, string lang)
+    {
+        var card = new Border
+        {
+            Margin = new Thickness(0, 0, 0, 8),
+            Padding = new Thickness(14, 10, 14, 10),
+            CornerRadius = new CornerRadius(6),
+            BorderThickness = new Thickness(1),
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "CardBackgroundFillColorDefaultBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "CardStrokeColorDefaultBrush");
+
+        var rootStack = new StackPanel();
+
+        var headerDock = new DockPanel { LastChildFill = true };
+
+        var sourceTag = new TextBlock
+        {
+            Text = IntegrityText.SourceLabel(item, lang),
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 0, 0),
+        };
+        sourceTag.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+        DockPanel.SetDock(sourceTag, Dock.Right);
+        headerDock.Children.Add(sourceTag);
+
+        var leftHeader = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+
+        var badge = new Border
+        {
+            Background = item.Severity == IntegritySeverity.Caution ? s_warnBadgeBrush : s_infoBadgeBrush,
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(7, 2, 7, 2),
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = IntegrityText.SeverityBadge(item.Severity, lang),
+                Foreground = Brushes.White,
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+            },
+        };
+        leftHeader.Children.Add(badge);
+
+        var titleText = new TextBlock
+        {
+            Text = item.DisplayName,
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 0),
+        };
+        leftHeader.Children.Add(titleText);
+
+        string verLabel = IntegrityText.VersionLabel(item);
+        if (!string.IsNullOrEmpty(verLabel))
+        {
+            var versionText = new TextBlock
+            {
+                Text = verLabel,
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            versionText.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+            leftHeader.Children.Add(versionText);
+        }
+
+        headerDock.Children.Add(leftHeader);
+        rootStack.Children.Add(headerDock);
+
+        var findingsPanel = new StackPanel { Margin = new Thickness(2, 6, 0, 0) };
+        foreach (IntegrityFinding finding in item.Findings)
+        {
+            if (!showNotes && finding.Severity == IntegritySeverity.Info)
+                continue;
+
+            var bulletRow = new TextBlock
+            {
+                Text = "• " + IntegrityText.DescribeFinding(finding, lang),
+                FontSize = 12.5,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 2, 0, 2),
+                DataContext = new ToneLine(string.Empty, IntegrityText.ToneOf(finding.Severity)),
+            };
+
+            if (finding.Severity == IntegritySeverity.Caution)
+                bulletRow.SetResourceReference(StyleProperty, "ToneText");
+
+            findingsPanel.Children.Add(bulletRow);
+        }
+
+        rootStack.Children.Add(findingsPanel);
+        card.Child = rootStack;
+        return card;
     }
 
     private Border BuildConflictCard(ModConflictItem item, ConflictEvalSettings settings, bool isActiveTarget, string lang)

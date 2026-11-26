@@ -37,6 +37,7 @@ public class CommandLineParserTests
     [InlineData("--reset")]
     [InlineData("--launch")]
     [InlineData("--check-conflicts")]
+    [InlineData("--check-integrity")]
     [InlineData("--list-playsets")]
     [InlineData("--list-mods")]
     [InlineData("--help")]
@@ -52,16 +53,29 @@ public class CommandLineParserTests
     [Fact]
     public void Flags_SetTheirProperty()
     {
-        CommandLineOptions options = Parse("--show", "--reset", "--launch", "--check-conflicts", "--list-playsets", "--list-mods", "--playset", "MySet", "--activate-playset", "TargetSet", "--help");
+        CommandLineOptions options = Parse("--show", "--reset", "--launch", "--check-conflicts", "--check-integrity", "--list-playsets", "--list-mods", "--playset", "MySet", "--activate-playset", "TargetSet", "--help");
         Assert.True(options.Show);
         Assert.True(options.Reset);
         Assert.True(options.Launch);
         Assert.True(options.CheckConflicts);
+        Assert.True(options.CheckIntegrity);
         Assert.True(options.ListPlaysets);
         Assert.True(options.ListMods);
         Assert.Equal("MySet", options.Playset);
         Assert.Equal("TargetSet", options.ActivatePlayset);
         Assert.True(options.Help);
+    }
+
+    [Fact]
+    public void CheckIntegrity_AllowsPlaysetTarget_AndRejectsValuesOrDuplicates()
+    {
+        CommandLineOptions opt = Parse("--check-integrity", "--playset", "MySet");
+        Assert.True(opt.IsCommandMode);
+        Assert.True(opt.CheckIntegrity);
+        Assert.Equal("MySet", opt.Playset);
+
+        Assert.Equal(CommandLineErrorKind.UnexpectedValue, Fails("--check-integrity=1").Kind);
+        Assert.Equal(CommandLineErrorKind.Duplicate, Fails("--check-integrity", "--CHECK-INTEGRITY").Kind);
     }
 
     [Fact]

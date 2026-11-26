@@ -22,6 +22,7 @@ public static class CommandLineText
         rows.Add(("--launch", Get(language, "Cli.Usage.Launch")));
         rows.Add(("--show", Get(language, "Cli.Usage.Show")));
         rows.Add(("--check-conflicts", Get(language, "Cli.Usage.CheckConflicts")));
+        rows.Add(("--check-integrity", Get(language, "Cli.Usage.CheckIntegrity")));
         rows.Add(("--list-playsets", Get(language, "Cli.Usage.ListPlaysets")));
         rows.Add(("--list-mods", Get(language, "Cli.Usage.ListMods")));
         rows.Add(("--playset " + Get(language, "Cli.Usage.PlaysetArg"), Get(language, "Cli.Usage.Playset")));

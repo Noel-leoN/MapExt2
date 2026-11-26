@@ -22,7 +22,7 @@ public enum CommandLineErrorKind
     /// <summary>同一选项出现多次。</summary>
     Duplicate,
 
-    /// <summary>选项必须配合另一查询选项使用（如 <c>--playset</c> 需配合 <c>--check-conflicts</c> 或 <c>--list-mods</c>）。</summary>
+    /// <summary>选项必须配合另一查询选项使用（如 <c>--playset</c> 需配合 <c>--check-conflicts</c>、<c>--check-integrity</c> 或 <c>--list-mods</c>）。</summary>
     RequiresOption,
 }
 
@@ -65,11 +65,13 @@ public sealed class CommandLineOptions
 
     public bool CheckConflicts { get; init; }
 
+    public bool CheckIntegrity { get; init; }
+
     public bool ListPlaysets { get; init; }
 
     public bool ListMods { get; init; }
 
-    /// <summary><c>--playset</c>：只读检查目标播放集的 ID 或名称（仅配合 <c>--check-conflicts</c> 或 <c>--list-mods</c> 使用）。</summary>
+    /// <summary><c>--playset</c>：只读检查目标播放集的 ID 或名称（仅配合 <c>--check-conflicts</c>、<c>--check-integrity</c> 或 <c>--list-mods</c> 使用）。</summary>
     public string? Playset { get; init; }
 
     /// <summary><c>--activate-playset</c>：切换游戏当前激活的本地播放集 ID 或名称（游戏运行时拒绝）。</summary>
@@ -91,7 +93,7 @@ public sealed class CommandLineOptions
     /// 是否在命令行里完成、不开窗口。只带 <c>--lang</c>、<c>--user-data</c>、<c>--game-process</c> 时照常打开界面。
     /// </summary>
     public bool IsCommandMode =>
-        Help || Show || Reset || Launch || CheckConflicts || ListPlaysets || ListMods
+        Help || Show || Reset || Launch || CheckConflicts || CheckIntegrity || ListPlaysets || ListMods
         || Playset != null || ActivatePlayset != null || Settings.Count > 0;
 }
 
@@ -128,7 +130,7 @@ public static class CommandLineParser
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        bool help = false, show = false, reset = false, launch = false, checkConflicts = false;
+        bool help = false, show = false, reset = false, launch = false, checkConflicts = false, checkIntegrity = false;
         bool listPlaysets = false, listMods = false;
         string? language = null, userData = null, gameProcess = null, playset = null, playsetWritten = null, activatePlayset = null;
         var settings = new Dictionary<string, object>(StringComparer.Ordinal);
@@ -153,7 +155,7 @@ public static class CommandLineParser
 
             SettingOption? setting = SettingOptions.FirstOrDefault(o => o.Name == name);
             bool isFlag = name is "--help" or "--show" or "--reset" or "--launch"
-                          or "--check-conflicts" or "--list-playsets" or "--list-mods";
+                          or "--check-conflicts" or "--check-integrity" or "--list-playsets" or "--list-mods";
             if (setting == null && !isFlag && name is not ("--lang" or "--user-data" or "--game-process" or "--playset" or "--activate-playset"))
                 throw new CommandLineException(CommandLineErrorKind.Unknown, written);
             if (!seen.Add(name))
@@ -176,6 +178,9 @@ public static class CommandLineParser
                         break;
                     case "--check-conflicts":
                         checkConflicts = true;
+                        break;
+                    case "--check-integrity":
+                        checkIntegrity = true;
                         break;
                     case "--list-playsets":
                         listPlaysets = true;
@@ -216,12 +221,12 @@ public static class CommandLineParser
             }
         }
 
-        if (!help && playset != null && !checkConflicts && !listMods)
+        if (!help && playset != null && !checkConflicts && !checkIntegrity && !listMods)
         {
             throw new CommandLineException(
                 CommandLineErrorKind.RequiresOption,
                 playsetWritten ?? "--playset",
-                "--check-conflicts / --list-mods");
+                "--check-conflicts / --check-integrity / --list-mods");
         }
 
         return new CommandLineOptions
@@ -231,6 +236,7 @@ public static class CommandLineParser
             Reset = reset,
             Launch = launch,
             CheckConflicts = checkConflicts,
+            CheckIntegrity = checkIntegrity,
             ListPlaysets = listPlaysets,
             ListMods = listMods,
             Playset = playset,

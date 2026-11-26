@@ -20,6 +20,7 @@ public sealed class AppServices
         Coc = new CocSession(paths);
         RefreshGameLocation();
         Conflicts = new ConflictScanService(paths, Coc, () => GameLocation.Game?.GameDir);
+        Integrity = new IntegrityScanService(paths, () => GameLocation.Game?.GameDir);
     }
 
     public UserDataPaths Paths { get; }
@@ -40,6 +41,9 @@ public sealed class AppServices
     /// <summary>后台只读模组冲突预检服务（v1.1）。</summary>
     public ConflictScanService Conflicts { get; }
 
+    /// <summary>独立按需模组完整性检查服务（v1.2，不自动启动、不挂轮询）。</summary>
+    public IntegrityScanService Integrity { get; }
+
     /// <summary>游戏与 Steam 的位置。启动时找一次；打开启动页、改手动路径、点启动时重找。</summary>
     public GameLocateResult GameLocation { get; private set; } = GameLocateResult.None;
 
@@ -47,9 +51,10 @@ public sealed class AppServices
     {
         string? before = GameLocation.Game?.GameDir;
         GameLocation = LocateGame(Paths, Config);
-        if (Conflicts != null && !string.Equals(before, GameLocation.Game?.GameDir, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(before, GameLocation.Game?.GameDir, StringComparison.OrdinalIgnoreCase))
         {
-            Conflicts.TriggerScan();
+            Conflicts?.TriggerScan();
+            Integrity?.MarkEnvironmentChanged();
         }
 
         return GameLocation;

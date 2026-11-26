@@ -4,6 +4,7 @@ using MapExTools.Core.Coc;
 using MapExTools.Core.Config;
 using MapExTools.Core.Conflicts;
 using MapExTools.Core.Diagnostics;
+using MapExTools.Core.Integrity;
 using MapExTools.Core.Launch;
 using MapExTools.Core.Localization;
 using MapExTools.Core.Paths;
@@ -257,6 +258,22 @@ public sealed class CommandLineRunner
                 if (options.ListMods)
                     WriteModList(ws, report);
             }
+
+            if (options.CheckIntegrity)
+            {
+                if (hasDiagScan)
+                    _output.WriteLine();
+
+                ModIntegrityReport integrityReport = ModIntegrityScanner.Scan(
+                    _context.Paths,
+                    GetLocation().Game?.GameDir,
+                    resolvedInspectPlaysetId);
+
+                if (!hasDiagScan && !string.IsNullOrEmpty(integrityReport.PlaysetConfigError))
+                    ErrorLine("Conflicts.PlaysetReadError", integrityReport.PlaysetConfigError);
+
+                WriteIntegrity(integrityReport);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or BadImageFormatException or ArgumentException or NotSupportedException or OverflowException)
         {
@@ -502,6 +519,27 @@ public sealed class CommandLineRunner
             foreach (ConflictFinding finding in item.Findings)
             {
                 _output.WriteLine("  - " + ConflictText.DescribeFinding(finding, evalSettings, _language));
+            }
+        }
+    }
+
+    private void WriteIntegrity(ModIntegrityReport report)
+    {
+        _output.WriteLine(IntegrityText.StatusBanner(report, _language).Value);
+        _output.WriteLine(IntegrityText.HeaderSummary(report, _language));
+        if (IntegrityText.EnvironmentNote(report.Environment, _language) is { } envNote)
+            _output.WriteLine(envNote);
+        if (IntegrityText.ManagedUnavailableNote(report.Environment, _language) is { } noManaged)
+            _output.WriteLine(noManaged);
+
+        foreach (ModIntegrityItem item in report.Items)
+        {
+            string ver = IntegrityText.VersionLabel(item);
+            string verPart = string.IsNullOrEmpty(ver) ? string.Empty : " " + ver;
+            _output.WriteLine($"[{IntegrityText.SeverityBadge(item.Severity, _language)}] {item.DisplayName}{verPart} · {IntegrityText.SourceLabel(item, _language)}");
+            foreach (IntegrityFinding finding in item.Findings)
+            {
+                _output.WriteLine("  - " + IntegrityText.DescribeFinding(finding, _language));
             }
         }
     }

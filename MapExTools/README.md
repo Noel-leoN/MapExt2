@@ -6,7 +6,7 @@
 
 1. **Launch and Startup Settings:** Switch MapExt's map size mode (`57km` / `43km` / `28km` / `114km` / vanilla `14km`), toggle the 6 economy system groups, and launch `Cities2.exe` straight to the Main Menu while skipping the Paradox Launcher — no Steam `%command%` setup required.
 2. **MapEx Settings Center:** Edit all 65 persistent MapExt OptionUI settings offline before starting the game (Core and Conversion, Performance and Tools, Pathfinding Limits, Economy and Throughput, Land Value and Rent, UI and Developer), with search by label or `.coc` key, per-item/per-group/full reset, and safe atomic writes to `MapExtPDX.coc`.
-3. **Mod List and Conflict Pre-check:** Preview any local playset (active or inactive) together with the local `Mods\` folder, switch the game's active playset locally while the game is closed (with `.bak` backup, SDK lock/version checks, and a direct link to Paradox Mods on the web), browse a full virtualized mod list (with status/source filtering and one-click Markdown export), and run static metadata and IL conflict pre-checks against MapExt's replaced systems, patch targets, and lifecycle rules. Dynamically re-evaluates findings for the selected map mode and economy toggles, offers one-click toggles for avoidable economy groups, and warns before launch when hard conflicts are present in the active playset.
+3. **Mod List, Conflict Pre-check, and On-Demand Integrity Check:** Preview any local playset (active or inactive) together with the local `Mods\` folder, switch the game's active playset locally while the game is closed (with `.bak` backup, SDK lock/version checks, and a direct link to Paradox Mods on the web), browse a full virtualized mod list (with status/source filtering and one-click Markdown export), and run static metadata and IL conflict pre-checks against MapExt's replaced systems, patch targets, and lifecycle rules (dynamically re-evaluated for the selected map mode and economy toggles, with one-click toggles for avoidable economy groups and pre-launch hard-conflict confirmation). Also includes a separate, manual-only **Integrity Check** sub-view (zero startup or routine conflict-scan overhead) that inspects enabled mod DLLs for obfuscated / packed binaries, malformed IL/metadata, identity spoofing, high-risk native P/Invoke, or dynamic payloads, reports Doorstop/BepInEx directory notes, and exports a Markdown report.
 4. **Log Diagnostics:** One-screen session summary (`MapExtPDX.log` active mode/CoreValue, Burst compiler state, runtime conflicts and diagnostics, auto-disabled groups, save entry gate results, `SceneFlow.log` command line, and `Player.log` errors/exit state), live tailing viewer, and one-click Markdown diagnostic report copy.
 5. **Saves and Maps Inspector (`.cok`):** Read-only scan of local `.cok` saves and maps with ZSTD preview rendering, localized map titles, mode compatibility status (`Match` / `Convertible` / `Stretched` / `Mismatch`), and one-click mode switching before starting the game.
 6. **16-bit Heightmap Viewer:** Inspect 16-bit unsigned grayscale/RGBA `.png` and `.tif`/`.tiff` heightmaps before importing into the Map Editor — validating native `4096x4096` files as well as non-`4096` sizes up to `8192x8192` that MapExt automatically bilinearly resamples (noting possible detail softening) — with raw grayscale, 0.5%–99.5% auto-stretched contrast, sea-level layered hypsometric tinting, zoom/pan, and per-pixel elevation readout.
@@ -63,7 +63,7 @@ If you double-click `MapExTools.exe` directly inside a `.zip` viewer (`%TEMP%`) 
 
 ## ⌨️ Command-Line Usage and Exit Codes
 
-`MapExTools.exe` can be driven from scripts or custom shortcuts without opening the GUI whenever a setting, `--launch`, `--show`, `--check-conflicts`, `--list-playsets`, `--list-mods`, `--playset`, `--activate-playset`, or `--help` flag is passed. The options below are the output of `MapExTools.exe --help --lang en-US` (test-only options omitted):
+`MapExTools.exe` can be driven from scripts or custom shortcuts without opening the GUI whenever a setting, `--launch`, `--show`, `--check-conflicts`, `--check-integrity`, `--list-playsets`, `--list-mods`, `--playset`, `--activate-playset`, or `--help` flag is passed. The options below are the output of `MapExTools.exe --help --lang en-US` (test-only options omitted):
 
 ```text
 MapExt startup settings (written to MapExtPDX.coc; refused while the game is running):
@@ -82,15 +82,16 @@ Other:
   --launch                                 After saving, launch the game with the launch method and options set in the window
   --show                                   Show the settings, the configuration in effect at the latest launch, and where the game is
   --check-conflicts                        Read-only scan of the target or active playset and local Mods folder for conflicts
+  --check-integrity                        Read-only on-demand integrity check of enabled mod DLLs (obfuscation, packing, malformed IL/metadata)
   --list-playsets                          List all local playsets found in playset_config.json (read-only)
   --list-mods                              List all mods in the target or active playset and local Mods folder
-  --playset <id|name>                      Target local playset for --check-conflicts or --list-mods (read-only; does not change the active playset)
+  --playset <id|name>                      Target local playset for --check-conflicts, --check-integrity, or --list-mods (read-only; does not change the active playset)
   --activate-playset <id|name>             Set the game's active local playset (refused while the game is running)
   --lang <en-US|zh-HANS|zh-HANT>           Language for this run (not saved)
   --help                                   Show this help
 ```
 
-`--launch` uses the launch method and options last set in the window, which are saved in `MapExTools.json`. When `--show`, `--check-conflicts`, `--list-playsets`, or `--list-mods` is combined with `--launch`, the diagnostics are printed before launching (if diagnostics fail, the game still launches and the exit code is `1`, unless the game is already running in which case it exits `2` without launching).
+`--launch` uses the launch method and options last set in the window, which are saved in `MapExTools.json`. When `--show`, `--check-conflicts`, `--check-integrity`, `--list-playsets`, or `--list-mods` is combined with `--launch`, the diagnostics are printed before launching (if diagnostics fail, the game still launches and the exit code is `1`, unless the game is already running in which case it exits `2` without launching).
 
 **Exit codes:** `0` = success · `1` = invalid arguments, malformed `.coc`, diagnostic failure, playset activation failure, or launch failure · `2` = game is currently running (no changes made).
 
@@ -142,7 +143,7 @@ Other:
 
 1. **启动与设定**：在游戏关闭时修改 `MapExtPDX.coc` 的 9 个启动期设定（地图尺寸模式 `57km` / `43km` / `28km` / `114km` / 原版 `14km`、经济总开关与 6 个子系统分组、读档校验开关），并可**跳过 Paradox 启动器直接启动 `Cities2.exe` 进入游戏主菜单**（无需在 Steam 中配置 `%command%`）。
 2. **MapEx 设置中心**：游戏外一站式编辑 MapExt 全部 65 项持久化 OptionUI 设置（核心模式与转换、性能与工具、寻路成本上限、经济吞吐与候选、地价与租金管控、面板外观与开发），支持按名称或 `.coc` 键名实时检索、单项/分组/全量重置，以及带备份的安全原子写入。
-3. **模组列表与冲突预检**：支持在本地只读预览任意未激活播放集（Playset）或当前激活播放集与本地 `Mods\` 目录，并可在游戏关闭时安全切换当前激活播放集（含 SDK 锁/版本校验、`.bak` 备份与 Paradox Mods 官方网页入口）；提供完整虚拟化模组列表检视（支持按启用/来源筛选与一键导出 Markdown 清单）及代码模组元数据与 IL 字节码冲突预检；随所选地图模式与经济分组开关动态重算，对可规避的经济分组提供一键关闭入口，并在当前激活播放集检测到硬冲突时于启动前提示确认。
+3. **模组列表、冲突预检与按需完整性检查**：支持在本地只读预览任意未激活播放集（Playset）或当前激活播放集与本地 `Mods\` 目录，并可在游戏关闭时安全切换当前激活播放集（含 SDK 锁/版本校验、`.bak` 备份与 Paradox Mods 官方网页入口）；提供完整虚拟化模组列表检视（支持按启用/来源筛选与一键导出 Markdown 清单）及代码模组元数据与 IL 字节码冲突预检（随所选地图模式与经济分组开关动态重算，对可规避的经济分组提供一键关闭入口，并在当前激活播放集检测到硬冲突时于启动前提示确认）；另内置完全独立的按需**「完整性检查」**子视图（手动触发，不增加启动与常规冲突预检耗时），只读排查已启用模组 DLL 的混淆/加壳、畸形 IL/元数据、身份伪装、高危原生 P/Invoke 与动态载荷，展示 Doorstop/BepInEx 环境备注并支持一键复制 Markdown 报告。
 4. **日志诊断**：单屏汇总上次会话摘要（`MapExtPDX.log` 实际生效配置与 CoreValue、本会话 Burst 编译状态、运行期冲突与诊断、自动停用分组、存档入口判定，`SceneFlow.log` 启动参数，`Player.log` 异常与退出状态），支持实时跟随浏览、按级别/关键词过滤及一键复制脱敏 Markdown 诊断报告。
 5. **存档与地图检视（`.cok`）**：只读扫描本地存档与地图包，解码 ZSTD 预览图与多语言 `.loc` 地图标题，按闸门规则显示与当前设定模式的关系（`匹配` / `可转换` / `开启转换后可转换` / `会拉伸` / `不符`），支持一键将设定切到对应模式后再进游戏主菜单载入。
 6. **高度图查看**：在导入地图编辑器前检视 16 位无符号灰度 / RGBA `.png`、`.tif`/`.tiff` 高度图，按三档规则校验导入条件（原生 `4096x4096` 直接可导入、`1..8192` 非 `4096` 尺寸由 MapExt 自动双线性重采样并提示可能损失细节、超过 `8192x8192` 不可导入），提供原始灰度、0.5%–99.5% 分位自动拉伸对比度、按海平面分层着色（含海岸线描边与图例）三种视图，支持缩放平移与悬停坐标/海拔读数。
@@ -199,7 +200,7 @@ Other:
 
 ## ⌨️ 命令行用法与退出码
 
-传入任意设定项、`--launch`、`--show`、`--check-conflicts`、`--list-playsets`、`--list-mods`、`--playset`、`--activate-playset` 或 `--help` 时，工具会在命令行中执行完毕并退出，不打开图形窗口。以下选项取自 `MapExTools.exe --help --lang zh-HANS` 的输出（略去测试用选项）：
+传入任意设定项、`--launch`、`--show`、`--check-conflicts`、`--check-integrity`、`--list-playsets`、`--list-mods`、`--playset`、`--activate-playset` 或 `--help` 时，工具会在命令行中执行完毕并退出，不打开图形窗口。以下选项取自 `MapExTools.exe --help --lang zh-HANS` 的输出（略去测试用选项）：
 
 ```text
 MapExt 启动设定（写入 MapExtPDX.coc；游戏运行时拒绝）：
@@ -218,15 +219,16 @@ MapExt 启动设定（写入 MapExtPDX.coc；游戏运行时拒绝）：
   --launch                                 保存后按窗口里设定的启动方式与参数启动游戏
   --show                                   显示当前设定、最近一次启动时生效的配置与游戏位置
   --check-conflicts                        只读扫描指定或当前激活播放集与本地 Mods 目录的模组冲突
+  --check-integrity                        按需只读检查已启用模组 DLL 的完整性（混淆、加壳、畸形 IL/元数据与异常加载特征）
   --list-playsets                          列出本地 playset_config.json 中的全部播放集（只读）
   --list-mods                              列出指定或当前激活播放集与本地 Mods 目录的模组列表
-  --playset <编号|名称>                    指定 --check-conflicts 或 --list-mods 要读取的本地播放集（只读，不切换游戏激活项）
+  --playset <编号|名称>                    指定 --check-conflicts、--check-integrity 或 --list-mods 要读取的本地播放集（只读，不切换游戏激活项）
   --activate-playset <编号|名称>           切换游戏当前激活的本地播放集（游戏运行时拒绝）
   --lang <en-US|zh-HANS|zh-HANT>           本次使用的语言（不保存）
   --help                                   显示本说明
 ```
 
-`--launch` 用的是窗口里最近一次设定的启动方式与参数，保存在 `MapExTools.json` 里。同时传入 `--show`、`--check-conflicts`、`--list-playsets` 或 `--list-mods` 与 `--launch` 时，会先输出诊断结果再启动游戏（诊断失败时仍会启动游戏并返回退出码 `1`；若游戏已在运行则不启动并返回 `2`）。
+`--launch` 用的是窗口里最近一次设定的启动方式与参数，保存在 `MapExTools.json` 里。同时传入 `--show`、`--check-conflicts`、`--check-integrity`、`--list-playsets` 或 `--list-mods` 与 `--launch` 时，会先输出诊断结果再启动游戏（诊断失败时仍会启动游戏并返回退出码 `1`；若游戏已在运行则不启动并返回 `2`）。
 
 **退出码**：`0` = 成功 · `1` = 参数有误、`.coc` 格式错误、诊断失败、切换播放集失败或启动失败 · `2` = 游戏正在运行（未做任何改动）。
 

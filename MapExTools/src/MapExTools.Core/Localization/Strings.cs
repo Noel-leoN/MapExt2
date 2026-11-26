@@ -26,6 +26,11 @@ public static class Strings
             "只读扫描指定或当前激活播放集与本地 Mods 目录的模组冲突",
             "唯讀掃描指定或目前啟用播放集與本機 Mods 目錄的模組衝突",
         ],
+        ["Cli.Usage.CheckIntegrity"] = [
+            "Read-only on-demand integrity check of enabled mod DLLs (obfuscation, packing, malformed IL/metadata)",
+            "按需只读检查已启用模组 DLL 的完整性（混淆、加壳、畸形 IL/元数据与异常加载特征）",
+            "按需唯讀檢查已啟用模組 DLL 的完整性（混淆、加殼、畸形 IL/中繼資料與異常載入特徵）",
+        ],
         ["Cli.Usage.ListPlaysets"] = [
             "List all local playsets found in playset_config.json (read-only)",
             "列出本地 playset_config.json 中的全部播放集（只读）",
@@ -38,9 +43,9 @@ public static class Strings
         ],
         ["Cli.Usage.PlaysetArg"] = ["<id|name>", "<编号|名称>", "<編號|名稱>"],
         ["Cli.Usage.Playset"] = [
-            "Target local playset for --check-conflicts or --list-mods (read-only; does not change the active playset)",
-            "指定 --check-conflicts 或 --list-mods 要读取的本地播放集（只读，不切换游戏激活项）",
-            "指定 --check-conflicts 或 --list-mods 要讀取的本機播放集（唯讀，不切換遊戲啟用項）",
+            "Target local playset for --check-conflicts, --check-integrity, or --list-mods (read-only; does not change the active playset)",
+            "指定 --check-conflicts、--check-integrity 或 --list-mods 要读取的本地播放集（只读，不切换游戏激活项）",
+            "指定 --check-conflicts、--check-integrity 或 --list-mods 要讀取的本機播放集（唯讀，不切換遊戲啟用項）",
         ],
         ["Cli.Usage.ActivatePlayset"] = [
             "Set the game's active local playset (refused while the game is running)",
@@ -2271,6 +2276,298 @@ public static class Strings
             "Mod list — {0} (total: {1}, enabled: {2}, enabled code mods: {3})",
             "模组列表 — {0}（总计：{1}，已启用：{2}，已启用代码模组：{3}）",
             "模組清單 — {0}（總計：{1}，已啟用：{2}，已啟用程式碼模組：{3}）",
+        ],
+
+        // === 独立模组完整性检查（MapExTools v1.2 按需深扫） ===
+        ["Conflicts.View.Integrity"] = ["Integrity Check", "完整性检查", "完整性檢查"],
+        ["Conflicts.View.IntegrityCount"] = ["Integrity Check ({0})", "完整性检查 ({0})", "完整性檢查 ({0})"],
+        ["Conflicts.IntegrityHint.Unreadable"] = [
+            "Some assemblies could not be read cleanly during conflict pre-check; you can switch to Integrity Check for a deeper read-only inspection.",
+            "常规冲突预检发现无法完整读取的程序集，可切换至「完整性检查」执行深度只读排查。",
+            "一般衝突預檢發現無法完整讀取的組件，可切換至「完整性檢查」執行深度唯讀排查。",
+        ],
+        ["Integrity.Action.Start"] = ["Start Integrity Check", "开始完整性检查", "開始完整性檢查"],
+        ["Integrity.Action.Rescan"] = ["Recheck Integrity", "重新检查", "重新檢查"],
+        ["Integrity.Action.Cancel"] = ["Cancel Check", "取消检查", "取消檢查"],
+        ["Integrity.Action.StartTip"] = [
+            "Read-only deep inspection of all enabled mod DLLs for obfuscation, packing, malformed IL/metadata, or dynamic payloads",
+            "对当前所选播放集的全部已启用模组 DLL 执行只读深度检查，排查混淆、加壳、畸形 IL/元数据或动态载荷特征",
+            "對目前所選播放集的全部已啟用模組 DLL 執行唯讀深度檢查，排查混淆、加殼、畸形 IL/中繼資料或動態載荷特徵",
+        ],
+        ["Integrity.Filter.ShowNotes"] = [
+            "Show informational notes",
+            "显示知情备注",
+            "顯示知情備註",
+        ],
+        ["Integrity.Action.Copy"] = ["Copy Report (Markdown)", "复制报告 (Markdown)", "複製報告 (Markdown)"],
+        ["Integrity.Action.Copied"] = [
+            "Integrity report copied to the clipboard (Markdown).",
+            "完整性检查报告已复制到剪贴板（Markdown）。",
+            "完整性檢查報告已複製到剪貼簿（Markdown）。",
+        ],
+        ["Integrity.EmptyState.Title"] = [
+            "On-Demand Mod Integrity Check",
+            "按需模组完整性检查",
+            "按需模組完整性檢查",
+        ],
+        ["Integrity.EmptyState.Description"] = [
+            "This check runs only when you click \"Start Integrity Check\" and does not affect startup or routine conflict scans. It performs a read-only inspection of enabled mod DLLs for obfuscation, packing, malformed IL/metadata, identity spoofing, high-risk native calls, or dynamic payloads.",
+            "本检查仅在手动点击「开始完整性检查」后运行，不影响启动与常规冲突预检。工具将只读检查当前播放集全部已启用模组 DLL 是否存在代码混淆、加壳、畸形 IL/元数据、身份伪装、高危原生调用或动态载荷等特征。",
+            "本檢查僅於手動點擊「開始完整性檢查」後執行，不影響啟動與一般衝突預檢。工具將唯讀檢查目前播放集全部已啟用模組 DLL 是否存在程式碼混淆、加殼、畸形 IL/中繼資料、身分偽裝、高危原生呼叫或動態載荷等特徵。",
+        ],
+        ["Integrity.ProgressIndeterminate"] = [
+            "Discovering enabled mods and reading PE headers…",
+            "正在发现已启用模组并读取 PE 文件头…",
+            "正在探索已啟用模組並讀取 PE 檔案標頭…",
+        ],
+        ["Integrity.Progress"] = [
+            "Inspecting assemblies ({0}/{1}): {2}…",
+            "正在深度检查程序集（{0}/{1}）：{2}…",
+            "正在深度檢查組件（{0}/{1}）：{2}…",
+        ],
+        ["Integrity.StaleNote"] = [
+            "The playset selection or environment has changed since this report was generated; click Recheck Integrity to refresh.",
+            "当前结果对应之前的播放集或目录状态，已过期；请点击「重新检查」刷新。",
+            "目前結果對應先前的播放集或目錄狀態，已過期；請點擊「重新檢查」重新整理。",
+        ],
+        ["Integrity.ScanFailed"] = [
+            "Integrity check failed: {0}",
+            "完整性检查失败：{0}",
+            "完整性檢查失敗：{0}",
+        ],
+        ["Integrity.ScanCanceled"] = [
+            "Integrity check was canceled.",
+            "完整性检查已取消。",
+            "完整性檢查已取消。",
+        ],
+        ["Integrity.NoVisibleItems"] = [
+            "No caution items found. Check \"Show informational notes\" to view informational items.",
+            "未发现需谨慎使用的模组；勾选「显示知情备注」可查看其余知情说明。",
+            "未發現需謹慎使用的模組；勾選「顯示知情備註」可檢視其餘知情說明。",
+        ],
+        ["Integrity.Badge.Caution"] = ["Use with caution", "谨慎使用", "謹慎使用"],
+        ["Integrity.Badge.Info"] = ["Note", "备注", "備註"],
+        ["Integrity.Summary.HasCaution"] = [
+            "Found {0} mod(s) with obfuscated / packed, malformed, or unusual binary characteristics; review the details below and use with caution.",
+            "检测到 {0} 个模组存在混淆 / 加壳、畸形字节码或异常加载特征；建议查看下方详情并谨慎使用。",
+            "偵測到 {0} 個模組存在混淆 / 加殼、畸形位元組碼或異常載入特徵；建議檢視下方詳情並謹慎使用。",
+        ],
+        ["Integrity.Summary.HasCautionWithInfo"] = [
+            "Found {0} mod(s) with obfuscated / packed, malformed, or unusual binary characteristics (plus {1} informational item(s)); review the details below and use with caution.",
+            "检测到 {0} 个模组存在混淆 / 加壳、畸形字节码或异常加载特征（另有 {1} 项知情备注）；建议查看下方详情并谨慎使用。",
+            "偵測到 {0} 個模組存在混淆 / 加殼、畸形位元組碼或異常載入特徵（另有 {1} 項知情備註）；建議檢視下方詳情並謹慎使用。",
+        ],
+        ["Integrity.Summary.InfoOnly"] = [
+            "Checked {0} DLL file(s): no obfuscated / packed or malformed characteristics detected ({1} informational item(s)).",
+            "已检查 {0} 个 DLL 文件，未发现混淆 / 加壳或畸形异常特征（另有 {1} 项知情备注）。",
+            "已檢查 {0} 個 DLL 檔案，未發現混淆 / 加殼或畸形異常特徵（另有 {1} 項知情備註）。",
+        ],
+        ["Integrity.Summary.Clean"] = [
+            "Checked {0} enabled mod package(s) ({1} DLL file(s)): no obfuscated / packed, malformed, or unusual binary characteristics detected.",
+            "已检查 {0} 个已启用模组包（共 {1} 个 DLL 文件），未发现混淆 / 加壳、畸形或异常特征。",
+            "已檢查 {0} 個已啟用模組包（共 {1} 個 DLL 檔案），未發現混淆 / 加殼、畸形或異常特徵。",
+        ],
+        ["Integrity.HeaderSummary"] = [
+            "Playset: {0} · Packages: {1} · DLLs: {2} · Methods: {3} · Elapsed: {4} ms",
+            "激活播放集：{0} · 模组包：{1} 个 · DLL：{2} 个 · 方法体：{3} 个 · 耗时：{4} ms",
+            "啟用播放集：{0} · 模組包：{1} 個 · DLL：{2} 個 · 方法主體：{3} 個 · 耗時：{4} ms",
+        ],
+        ["Integrity.HeaderSummary.Preview"] = [
+            "Preview playset (inactive): {0} · Packages: {1} · DLLs: {2} · Methods: {3} · Elapsed: {4} ms",
+            "预览播放集（未激活）：{0} · 模组包：{1} 个 · DLL：{2} 个 · 方法体：{3} 个 · 耗时：{4} ms",
+            "預覽播放集（未啟用）：{0} · 模組包：{1} 個 · DLL：{2} 個 · 方法主體：{3} 個 · 耗時：{4} ms",
+        ],
+        ["Integrity.Env.ExternalInjector"] = [
+            "Game directory note: detected Doorstop or BepInEx files (patchers/plugins) in the game installation folder; external injectors load outside the Paradox Mods playset list.",
+            "游戏目录环境备注：检测到游戏安装目录存在 Doorstop 或 BepInEx（patchers/plugins）文件；外部注入器加载的组件不在 Paradox Mods 播放集清单范围内。",
+            "遊戲目錄環境備註：偵測到遊戲安裝目錄存在 Doorstop 或 BepInEx（patchers/plugins）檔案；外部注入器載入的元件不在 Paradox Mods 播放集清單範圍內。",
+        ],
+        ["Integrity.Env.ExternalInjectorWithHarmony"] = [
+            "Game directory note: detected active Doorstop with BepInEx/core/0Harmony.dll in the game installation folder; mods bundling 0Harmony.dll may resolve to the version loaded from that directory instead.",
+            "游戏目录环境备注：检测到游戏安装目录已启用 Doorstop 且存在 BepInEx/core/0Harmony.dll；各模组自带的 0Harmony.dll 在运行时可能改用该目录加载的版本。",
+            "遊戲目錄環境備註：偵測到遊戲安裝目錄已啟用 Doorstop 且存在 BepInEx/core/0Harmony.dll；各模組自帶的 0Harmony.dll 在執行期可能改用該目錄載入的版本。",
+        ],
+        ["Integrity.Env.ManagedUnavailable"] = [
+            "Game installation directory was not located; built-in Managed library comparisons and Doorstop/BepInEx checks were skipped.",
+            "未定位到游戏安装目录，本次跳过了游戏内置 Managed 库对照与 Doorstop/BepInEx 环境检查。",
+            "未定位到遊戲安裝目錄，本次略過了遊戲內建 Managed 函式庫對照與 Doorstop/BepInEx 環境檢查。",
+        ],
+        ["Integrity.MalformedPart.MethodBody"] = ["unreadable method body", "无法解析的方法体", "無法解析的方法主體"],
+        ["Integrity.MalformedPart.Opcode"] = ["invalid or truncated IL opcode", "非法或截断的 IL 指令", "非法或截斷的 IL 指令"],
+        ["Integrity.MalformedPart.Token"] = ["invalid metadata token", "越界或无效元数据令牌", "越界或無效中繼資料權杖"],
+        ["Integrity.MalformedPart.UserString"] = ["invalid user string reference", "无效用户字符串引用", "無效使用者字串參考"],
+        ["Integrity.MalformedPart.Signature"] = ["malformed signature or attribute blob", "损坏的方法/字段/特性签名", "損毀的方法/欄位/屬性簽章"],
+        ["Integrity.MalformedPart.Recursion"] = ["excessive metadata nesting depth", "元数据嵌套深度超限", "中繼資料巢狀深度超限"],
+        ["Integrity.MalformedPart.Resource"] = ["invalid embedded resource offset/length", "嵌入资源偏移或长度越界", "內嵌資源位移或長度越界"],
+        ["Integrity.Find.MalformedManaged"] = [
+            "Assembly {0} could not be parsed as a valid managed assembly ({1}); static bytecode inspection could not complete.",
+            "程序集 {0} 无法按有效托管程序集完整解析（{1}），静态字节码检查无法完成。",
+            "組件 {0} 無法依有效受控組件完整解析（{1}），靜態位元組碼檢查無法完成。",
+        ],
+        ["Integrity.Find.MalformedManagedNoReason"] = [
+            "Assembly {0} could not be parsed as a valid managed assembly; static bytecode inspection could not complete.",
+            "程序集 {0} 无法按有效托管程序集完整解析，静态字节码检查无法完成。",
+            "組件 {0} 無法依有效受控組件完整解析，靜態位元組碼檢查無法完成。",
+        ],
+        ["Integrity.Find.NotPe"] = [
+            "File {0} is not a Windows PE executable (for example, a macOS/Linux library or placeholder file); the game ignores it during mod loading.",
+            "文件 {0} 不是 Windows PE 可执行格式（例如 macOS/Linux 库或占位文件），游戏加载模组时会静默忽略它。",
+            "檔案 {0} 不是 Windows PE 可執行格式（例如 macOS/Linux 函式庫或預留位置檔案），遊戲載入模組時會靜默略過它。",
+        ],
+        ["Integrity.Find.OverriddenByLocal"] = [
+            "File {0} in this package could not be parsed, but this mod is overridden by local package \"{1}\" which provides the same file.",
+            "该包内的 {0} 无法完整解析，但此模组已被本地包「{1}」中的同名副本覆盖，游戏实际加载本地版本。",
+            "該包內的 {0} 無法完整解析，但此模組已被本機包「{1}」中的同名副本覆蓋，遊戲實際載入本機版本。",
+        ],
+        ["Integrity.Find.MalformedIl"] = [
+            "Assembly {0} contains {1} malformed IL or metadata anomaly/anomalies ({2}), which prevents full static inspection and is commonly associated with obfuscated / packed binaries.",
+            "程序集 {0} 存在 {1} 处畸形 IL 或元数据异常（{2}），导致静态字节码无法完整核验，常见于混淆 / 加壳产物。",
+            "組件 {0} 存在 {1} 處畸形 IL 或中繼資料異常（{2}），導致靜態位元組碼無法完整核驗，常見於混淆 / 加殼產物。",
+        ],
+        ["Integrity.Find.MalformedIlSimple"] = [
+            "Assembly {0} contains {1} malformed IL or metadata anomaly/anomalies, which prevents full static inspection.",
+            "程序集 {0} 存在 {1} 处畸形 IL 或元数据异常，导致静态字节码无法完整核验。",
+            "組件 {0} 存在 {1} 處畸形 IL 或中繼資料異常，導致靜態位元組碼無法完整核驗。",
+        ],
+        ["Integrity.Find.ObfuscatorSignature"] = [
+            "Assembly {0} matches known obfuscated / packed marker(s) or abnormal PE section name(s): {1}.",
+            "程序集 {0} 命中已知混淆 / 加壳标记或异常 PE 节名：{1}。",
+            "組件 {0} 命中已知混淆 / 加殼標記或異常 PE 區段名稱：{1}。",
+        ],
+        ["Integrity.Find.RwxSection"] = [
+            "Assembly {0} contains PE section(s) marked both writable and executable (RWX): {1}, commonly used by runtime unpackers or self-modifying code.",
+            "程序集 {0} 包含同时具备可写与可执行标志（RWX）的 PE 节：{1}，常见于运行期自解密壳或自修改代码。",
+            "組件 {0} 包含同時具備可寫與可執行旗標（RWX）的 PE 區段：{1}，常見於執行期自解密殼或自我修改程式碼。",
+        ],
+        ["Integrity.Find.ModuleGlobal"] = [
+            "Assembly {0} defines non-compiler global member(s) on <Module>: {1}, a pattern frequently injected by obfuscated / packed toolchains.",
+            "程序集 {0} 在 <Module> 根模块下定义了非编译器生成的全局成员：{1}，常见于混淆 / 加壳工具注入。",
+            "組件 {0} 在 <Module> 根模組下定義了非編譯器產生的全域成員：{1}，常見於混淆 / 加殼工具注入。",
+        ],
+        ["Integrity.Find.ModuleCctor"] = [
+            "Assembly {0} executes low-level memory write or native memory calls ({1}) inside <Module>::.cctor module initializer.",
+            "程序集 {0} 在 <Module>::.cctor 模块初始化器中执行底层内存写入或高危内存调用（{1}）。",
+            "組件 {0} 在 <Module>::.cctor 模組初始化器中執行底層記憶體寫入或高危記憶體呼叫（{1}）。",
+        ],
+        ["Integrity.Find.OverloadInduction"] = [
+            "Assembly {0} defines {2} method overload group(s) sharing identical names and parameter signatures with different return types (e.g. {1}), a technique commonly used by obfuscation tools.",
+            "程序集 {0} 存在 {2} 组同名同参但返回类型不同的重载方法（如 {1}），这是 C# 源码无法直接写出、常见于代码混淆的重载诱导手法。",
+            "組件 {0} 存在 {2} 組同名同參但回傳型別不同的多載方法（如 {1}），這是 C# 原始碼無法直接寫出、常見於程式碼混淆的多載誘導手法。",
+        ],
+        ["Integrity.Find.Homoglyph"] = [
+            "Assembly {0} contains {2} long identifier(s) composed solely of look-alike characters such as I/l/1 or O/0 (e.g. {1}), indicating symbol renaming obfuscation.",
+            "程序集 {0} 存在 {2} 个仅由 I/l/1 或 O/0 等视觉同形字符组成的长标识符（如 {1}），表明经过符号混淆重命名。",
+            "組件 {0} 存在 {2} 個僅由 I/l/1 或 O/0 等視覺同形字元組成的長識別碼（如 {1}），顯示經過符號混淆重新命名。",
+        ],
+        ["Integrity.Find.HiddenChars"] = [
+            "Assembly {0} contains {1} non-generated identifier(s) with control characters, zero-width characters, private-use code points, or invalid UTF-16 surrogates.",
+            "程序集 {0} 存在 {1} 处非编译器生成的标识符包含控制字符、零宽字符、私用区码位或非法 UTF-16 代理项。",
+            "組件 {0} 存在 {1} 處非編譯器產生的識別碼包含控制字元、零寬字元、私用區碼位或非法 UTF-16 代理項。",
+        ],
+        ["Integrity.Find.MixedMode"] = [
+            "Assembly {0} is a mixed-mode assembly (CorFlags.ILOnly is cleared) containing native code alongside IL, which cannot be fully inspected statically.",
+            "程序集 {0} 为未标记 ILOnly 的混合模式程序集，内嵌原生机器码，静态字节码扫描无法覆盖其原生部分。",
+            "組件 {0} 為未標記 ILOnly 的混合模式組件，內嵌原生機器碼，靜態位元組碼掃描無法涵蓋其原生部分。",
+        ],
+        ["Integrity.Find.MasqueradeAssemblyName"] = [
+            "Assembly {0} implements IMod while declaring reserved engine or core library assembly name \"{1}\".",
+            "程序集 {0} 实现了游戏 IMod 入口，却将内部程序集名声明为引擎或核心基础库名称「{1}」。",
+            "組件 {0} 實作了遊戲 IMod 進入點，卻將內部組件名稱宣告為引擎或核心基礎函式庫名稱「{1}」。",
+        ],
+        ["Integrity.Find.MasqueradeBuiltInFile"] = [
+            "File {0} uses a game built-in Managed library filename, but its internal assembly name is \"{1}\".",
+            "文件 {0} 使用了与游戏内置 Managed 库相同的文件名，但其内部实际程序集名为「{1}」。",
+            "檔案 {0} 使用了與遊戲內建 Managed 函式庫相同的檔名，但其內部實際組件名稱為「{1}」。",
+        ],
+        ["Integrity.Find.MasqueradeBurst"] = [
+            "File {0} uses a Burst native library filename suffix, but it is actually a managed CLR assembly (internal name: \"{1}\").",
+            "文件 {0} 使用了 Burst 原生库文件名后缀，但实际内容为托管 CLR 程序集（内部名：「{1}」）。",
+            "檔案 {0} 使用了 Burst 原生函式庫檔名後綴，但實際內容為受控 CLR 組件（內部名稱：「{1}」）。",
+        ],
+        ["Integrity.Find.PInvokeBusiness"] = [
+            "Assembly {0} imports high-risk native memory or anti-debugging P/Invoke API(s) outside Harmony/MonoMod runtime layers: {1}.",
+            "程序集 {0} 在非 Harmony/MonoMod 运行时层中导入了高危原生内存或反调试 P/Invoke 接口：{1}。",
+            "組件 {0} 在非 Harmony/MonoMod 執行階段層中匯入了高危原生記憶體或反除錯 P/Invoke 介面：{1}。",
+        ],
+        ["Integrity.Find.PInvokeHarmony"] = [
+            "Assembly {0} imports native memory API(s) ({1}) inside merged Harmony/MonoMod platform classes (typical for ILRepack-merged Harmony).",
+            "程序集 {0} 仅在合并的 Harmony/MonoMod 平台类中导入了原生内存接口（{1}），常见于通过 ILRepack 合并 Harmony 的模组。",
+            "組件 {0} 僅在合併的 Harmony/MonoMod 平台類別中匯入了原生記憶體介面（{1}），常見於透過 ILRepack 合併 Harmony 的模組。",
+        ],
+        ["Integrity.Find.PayloadEncrypted"] = [
+            "Assembly {0} combines in-memory assembly loading or emission with symmetric cryptography or high-entropy embedded data ({1}), indicating dynamic runtime payload unpacking.",
+            "程序集 {0} 同时包含内存动态加载/发射与对称加解密或高熵未知资源（{1}），表明可能在运行期动态解密并加载隐藏代码。",
+            "組件 {0} 同時包含記憶體動態載入/發射與對稱加解密或高熵未知資源（{1}），顯示可能在執行期動態解密並載入隱藏程式碼。",
+        ],
+        ["Integrity.Find.PayloadNetwork"] = [
+            "Assembly {0} combines in-memory assembly loading or emission with network download APIs ({1}), indicating possible remote code loading at runtime.",
+            "程序集 {0} 同时包含内存动态加载/发射与网络请求接口（{1}），表明可能在运行期从远端拉取并加载代码。",
+            "組件 {0} 同時包含記憶體動態載入/發射與網路請求介面（{1}），顯示可能在執行期從遠端下載並載入程式碼。",
+        ],
+        ["Integrity.Find.PayloadRuntimeCompile"] = [
+            "Assembly {0} references runtime C# / CodeDOM assembly compilation API(s) ({1}), which can compile and execute arbitrary code at runtime.",
+            "程序集 {0} 引用了运行期整程序集编译接口（{1}），可在游戏运行期间动态编译并执行外部代码。",
+            "組件 {0} 參考了執行期整組件編譯介面（{1}），可在遊戲執行期間動態編譯並執行外部程式碼。",
+        ],
+        ["Integrity.Find.PayloadShellExec"] = [
+            "Assembly {0} invokes Process.Start alongside shell/script command literal(s) ({1}) in addition to other caution findings.",
+            "程序集 {0} 在存在其他异常特征的同时，调用 Process.Start 并包含外部命令行或脚本字面量（{1}）。",
+            "組件 {0} 在存在其他異常特徵的同時，呼叫 Process.Start 並包含外部命令列或指令碼字面量（{1}）。",
+        ],
+        ["Integrity.Find.PayloadShellAddendum"] = [
+            "It also calls Process.Start with shell/script literal(s): {0}.",
+            "此外还伴随指向外部命令行/脚本字面量（{0}）的 Process.Start 调用。",
+            "此外還伴隨指向外部命令列/指令碼字面量（{0}）的 Process.Start 呼叫。",
+        ],
+        ["Integrity.Find.PackedNative"] = [
+            "Native library {0} contains known executable packer PE section(s): {1}.",
+            "原生动态库 {0} 包含明确的加壳工具 PE 节名：{1}。",
+            "原生動態函式庫 {0} 包含明確的加殼工具 PE 區段名稱：{1}。",
+        ],
+        ["Integrity.Find.LoaderHarmony"] = [
+            "Assembly {0} calls in-memory assembly loading ({1}) solely from merged Harmony/MonoMod internal loader types.",
+            "程序集 {0} 仅在合并的 Harmony/MonoMod 内部加载器中调用了内存程序集加载（{1}）。",
+            "組件 {0} 僅在合併的 Harmony/MonoMod 內部載入器中呼叫了記憶體組件載入（{1}）。",
+        ],
+        ["Integrity.Find.LoaderCostura"] = [
+            "Assembly {0} uses Costura.AssemblyLoader ({1}) with embedded costura.* resources to unpack bundled dependencies.",
+            "程序集 {0} 使用 Costura.AssemblyLoader（{1}）配合嵌入的 costura.* 资源在运行期解包随包依赖。",
+            "組件 {0} 使用 Costura.AssemblyLoader（{1}）配合內嵌的 costura.* 資源在執行期解包隨包相依庫。",
+        ],
+        ["Integrity.Find.LoaderUnknown"] = [
+            "Assembly {0} calls in-memory assembly loading ({1}) without detected symmetric encryption, unrecognized high-entropy resources, or network download APIs.",
+            "程序集 {0} 包含内存程序集加载调用（{1}），未同时检测到对称加密、未知高熵资源或网络下载接口。",
+            "組件 {0} 包含記憶體組件載入呼叫（{1}），未同時偵測到對稱加密、未知高熵資源或網路下載介面。",
+        ],
+        ["Integrity.Find.DynamicEmitHarmony"] = [
+            "Assembly {0} calls DefineDynamicAssembly solely inside merged Harmony/MonoMod types.",
+            "程序集 {0} 仅在合并的 Harmony/MonoMod 内部类型中调用了 DefineDynamicAssembly 动态程序集发射。",
+            "組件 {0} 僅在合併的 Harmony/MonoMod 內部型別中呼叫了 DefineDynamicAssembly 動態組件發射。",
+        ],
+        ["Integrity.Find.DynamicEmitStandalone"] = [
+            "Assembly {0} calls DefineDynamicAssembly to emit dynamic assemblies without accompanying encryption or network payload indicators.",
+            "程序集 {0} 调用了 DefineDynamicAssembly 动态发射程序集，未伴随对称加密、高熵资源或网络载荷特征。",
+            "組件 {0} 呼叫了 DefineDynamicAssembly 動態發射組件，未伴隨對稱加密、高熵資源或網路載荷特徵。",
+        ],
+        ["Integrity.Find.SuppressIldasm"] = [
+            "Assembly {0} is marked with SuppressIldasmAttribute with no other obfuscated / packed or malformed indicators detected.",
+            "程序集 {0} 仅标注了 SuppressIldasmAttribute 特性，未检测到其他混淆 / 加壳或畸形特征。",
+            "組件 {0} 僅標註了 SuppressIldasmAttribute 屬性，未偵測到其他混淆 / 加殼或畸形特徵。",
+        ],
+        ["Integrity.Find.BundledBuiltIn"] = [
+            "Bundled built-in library {0} (v{1}) differs in build (MVID) from the game's Managed version (v{2}); when already loaded, the game binds its built-in version instead.",
+            "随包携带的内置库 {0}（v{1}）与游戏 Managed 目录中的版本（v{2}）构建（MVID）不同；该库已加载时游戏将改用内置版本。",
+            "隨包攜帶的內建函式庫 {0}（v{1}）與遊戲 Managed 目錄中的版本（v{2}）建置（MVID）不同；該函式庫已載入時遊戲將改用內建版本。",
+        ],
+        ["Integrity.Md.Title"] = [
+            "## Mod Integrity Check — {0}",
+            "## 模组完整性检查报告 — {0}",
+            "## 模組完整性檢查報告 — {0}",
+        ],
+        ["Integrity.Md.NoItems"] = [
+            "No caution items or informational notes were reported.",
+            "未报告任何需谨慎使用的模组或知情备注。",
+            "未報告任何需謹慎使用的模組或知情備註。",
         ],
     };
 

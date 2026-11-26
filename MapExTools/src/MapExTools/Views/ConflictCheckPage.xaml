@@ -12,10 +12,10 @@
             <Setter Property="Padding" Value="14,10" />
         </Style>
 
-        <!-- 子视图切换（冲突预检／模组列表）：复用与存档页一致的切换按钮样式 -->
+        <!-- 子视图切换（冲突预检／模组列表／完整性检查）：复用与存档页一致的切换按钮样式 -->
         <Style x:Key="SubViewToggle" TargetType="RadioButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
-            <Setter Property="MinWidth" Value="122" />
-            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="MinWidth" Value="104" />
+            <Setter Property="Padding" Value="10,5" />
             <Setter Property="Margin" Value="0,0,6,0" />
         </Style>
     </UserControl.Resources>
@@ -66,7 +66,7 @@
                             ToolTip="{Binding [Conflicts.RescanTip], Source={x:Static svc:Loc.Instance}}" />
                 </Grid>
 
-                <StackPanel Margin="0,8,0,0">
+                <StackPanel x:Name="ConflictSummaryPanel" Margin="0,8,0,0">
                     <TextBlock x:Name="BannerStatusText" FontSize="13" FontWeight="SemiBold"
                                TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
                     <TextBlock x:Name="ModeScopeText" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
@@ -90,6 +90,8 @@
                                TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
                     <TextBlock x:Name="RescanErrorText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
                                TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                    <TextBlock x:Name="IntegrityUnreadableHintText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                               TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
                     <TextBlock x:Name="EditHintText" FontSize="11.5" Margin="0,5,0,0" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                Text="{Binding [Conflicts.EditHint], Source={x:Static svc:Loc.Instance}}" />
@@ -102,49 +104,71 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <RadioButton x:Name="ConflictsViewToggle" Grid.Column="0" GroupName="ConflictSubView" IsChecked="True"
+                         VerticalAlignment="Center"
                          Style="{StaticResource SubViewToggle}" Checked="OnSubViewChecked" />
             <RadioButton x:Name="ModsViewToggle" Grid.Column="1" GroupName="ConflictSubView"
+                         VerticalAlignment="Center"
+                         Style="{StaticResource SubViewToggle}" Checked="OnSubViewChecked" />
+            <RadioButton x:Name="IntegrityViewToggle" Grid.Column="2" GroupName="ConflictSubView"
+                         MinWidth="112" VerticalAlignment="Center"
                          Style="{StaticResource SubViewToggle}" Checked="OnSubViewChecked" />
 
             <!-- 冲突预检子视图工具：备注复选框 -->
-            <StackPanel x:Name="ConflictToolsPanel" Grid.Column="2" Orientation="Horizontal"
-                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+            <StackPanel x:Name="ConflictToolsPanel" Grid.Column="3" Orientation="Horizontal"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,0">
                 <CheckBox x:Name="ShowNotesCheckBox" VerticalAlignment="Center"
                           Checked="OnShowNotesChanged" Unchecked="OnShowNotesChanged"
                           Content="{Binding [Conflicts.Filter.ShowNotes], Source={x:Static svc:Loc.Instance}}" />
             </StackPanel>
 
             <!-- 模组列表子视图工具：状态筛选、关键词搜索与复制 Markdown -->
-            <Grid x:Name="ModListToolsPanel" Grid.Column="2" Margin="8,0,0,0" Visibility="Collapsed" VerticalAlignment="Center">
+            <Grid x:Name="ModListToolsPanel" Grid.Column="3" Margin="6,0,0,0" Visibility="Collapsed" VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" MinWidth="110" />
+                    <ColumnDefinition Width="*" MinWidth="86" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <ComboBox x:Name="ModFilterBox" Grid.Column="0" MinWidth="172" DisplayMemberPath="Display"
+                <ComboBox x:Name="ModFilterBox" Grid.Column="0" MinWidth="156" DisplayMemberPath="Display"
                           SelectionChanged="OnModFilterChanged" />
                 <TextBlock Grid.Column="1" Text="{Binding [Conflicts.Mods.Keyword], Source={x:Static svc:Loc.Instance}}"
-                           VerticalAlignment="Center" Margin="12,0,6,0" />
+                           VerticalAlignment="Center" Margin="10,0,6,0" />
                 <TextBox x:Name="ModKeywordBox" Grid.Column="2" VerticalAlignment="Center"
                          ToolTip="{Binding [Conflicts.Mods.KeywordTip], Source={x:Static svc:Loc.Instance}}"
                          TextChanged="OnModKeywordChanged" />
-                <Button x:Name="CopyModListButton" Grid.Column="3" Margin="10,0,0,0" Padding="10,5"
+                <Button x:Name="CopyModListButton" Grid.Column="3" Margin="8,0,0,0" Padding="10,5"
                         VerticalAlignment="Center" Click="OnCopyModListClick"
                         Content="{Binding [Conflicts.Mods.Copy], Source={x:Static svc:Loc.Instance}}" />
                 <TextBlock x:Name="CopyModListNote" Grid.Column="4" Margin="8,0,0,0" FontSize="12"
                            VerticalAlignment="Center" Visibility="Collapsed"
                            Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
             </Grid>
+
+            <!-- 完整性检查子视图专属工具：独立扫描/取消按钮、知情备注复选框与复制 Markdown 报告 -->
+            <WrapPanel x:Name="IntegrityToolsPanel" Grid.Column="3" Orientation="Horizontal"
+                       HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" Margin="6,0,0,0">
+                <Button x:Name="ScanIntegrityButton" Padding="10,5" Margin="0,2,10,2"
+                        VerticalAlignment="Center" Click="OnScanIntegrityClick"
+                        Style="{DynamicResource AccentButtonStyle}"
+                        Content="{Binding [Integrity.Action.Start], Source={x:Static svc:Loc.Instance}}"
+                        ToolTip="{Binding [Integrity.Action.StartTip], Source={x:Static svc:Loc.Instance}}" />
+                <CheckBox x:Name="IntegrityShowNotesCheckBox" VerticalAlignment="Center" Margin="0,2,10,2"
+                          Checked="OnIntegrityShowNotesChanged" Unchecked="OnIntegrityShowNotesChanged"
+                          Content="{Binding [Integrity.Filter.ShowNotes], Source={x:Static svc:Loc.Instance}}" />
+                <Button x:Name="CopyIntegrityReportButton" Padding="10,5" Margin="0,2,0,2"
+                        VerticalAlignment="Center" Click="OnCopyIntegrityReportClick" IsEnabled="False"
+                        Content="{Binding [Integrity.Action.Copy], Source={x:Static svc:Loc.Instance}}" />
+            </WrapPanel>
         </Grid>
 
-        <!-- === 第 2 行：主内容区（冲突卡片视图 / 虚拟化模组列表视图） === -->
+        <!-- === 第 2 行：主内容区（冲突卡片视图 / 虚拟化模组列表视图 / 按需完整性检查视图） === -->
         <Grid Grid.Row="2" Margin="0,8,0,0">
             <!-- 子视图 1：分级模组冲突卡片 -->
             <Grid x:Name="ConflictsContentHost">
@@ -224,6 +248,54 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+            </Grid>
+
+            <!-- 子视图 3：按需模组完整性检查（异常 / 混淆 / 加壳 DLL 排查） -->
+            <Grid x:Name="IntegrityContentHost" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border x:Name="IntegritySummaryCard" Grid.Row="0" Style="{StaticResource ToolbarCard}"
+                        Margin="0,0,0,8" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock x:Name="IntegrityStatusText" FontSize="13" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                        <TextBlock x:Name="IntegrityMetaText" FontSize="12" Margin="0,3,0,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap" Visibility="Collapsed" />
+                        <TextBlock x:Name="IntegrityStaleText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                        <TextBlock x:Name="ExternalInjectorText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                        <TextBlock x:Name="IntegrityManagedNoteText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                        <TextBlock x:Name="IntegrityErrorText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                        <TextBlock x:Name="CopyIntegrityNote" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="IntegrityEmptyStatePanel" Grid.Row="1" Style="{StaticResource ToolbarCard}"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Text="{Binding [Integrity.EmptyState.Title], Source={x:Static svc:Loc.Instance}}" />
+                        <TextBlock FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{Binding [Integrity.EmptyState.Description], Source={x:Static svc:Loc.Instance}}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="IntegrityNoVisibleText" Grid.Row="1" Visibility="Collapsed" Margin="14,12,14,0" FontSize="13"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                <ScrollViewer x:Name="IntegrityCardsScroll" Grid.Row="1" Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="IntegrityCardsHost" Margin="0,0,4,8" />
+                </ScrollViewer>
             </Grid>
         </Grid>
     </Grid>
