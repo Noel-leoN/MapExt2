@@ -1,5 +1,6 @@
 using System.CodeDom.Compiler;
 using System.Diagnostics;
+using System.Net.Http;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Reflection.PortableExecutable;
@@ -283,6 +284,7 @@ public sealed class AssemblyIntegrityScannerTests
 
     [Theory]
     [InlineData("0Harmony")]
+    [InlineData("Game")]
     [InlineData("System.Core")]
     [InlineData("System.Foo")]
     [InlineData("Colossal.Core")]
@@ -299,16 +301,23 @@ public sealed class AssemblyIntegrityScannerTests
     }
 
     [Fact]
-    public void Pos06_BuiltInFileNameAndBurstSuffixMasquerade_DetectedDirectly()
+    public void Pos06_BuiltInFileName_HarmonyFileName_AndBurstSuffixMasquerade_DetectedDirectly()
     {
         byte[] dll = BuildPlainManagedDll("EvilPayload");
-        var builtIns = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "System.Xml", "Colossal.Core" };
 
-        AssemblyIntegrityResult fnRes = Inspect(dll, "System.Xml.dll", builtIns);
-        Assert.Contains(fnRes.Signals, s =>
+        AssemblyIntegrityResult sysRes = Inspect(dll, "System.Xml.dll");
+        Assert.Contains(sysRes.Signals, s =>
             s.Kind == AssemblyIntegritySignalKind.IdentityMasquerade && s.SubKind == "BuiltInFileName");
 
-        AssemblyIntegrityResult burstRes = Inspect(dll, "Evil_win_x86_64.dll", builtIns);
+        AssemblyIntegrityResult gameRes = Inspect(dll, "Game.dll");
+        Assert.Contains(gameRes.Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.IdentityMasquerade && s.SubKind == "BuiltInFileName");
+
+        AssemblyIntegrityResult harmonyRes = Inspect(dll, "0Harmony.dll");
+        Assert.Contains(harmonyRes.Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.IdentityMasquerade && s.SubKind == "HarmonyFileName");
+
+        AssemblyIntegrityResult burstRes = Inspect(dll, "Evil_win_x86_64.dll");
         Assert.Contains(burstRes.Signals, s =>
             s.Kind == AssemblyIntegritySignalKind.IdentityMasquerade && s.SubKind == "BurstSuffix");
     }
@@ -372,10 +381,10 @@ public sealed class AssemblyIntegrityScannerTests
     }
 
     [Fact]
-    public void Pos07_FakeStandalone0HarmonyWithBusinessVirtualProtect_StillReportsCaution()
+    public void Pos07_FakeStandalone0Harmony_AndMergedHarmonyWithBusinessVirtualProtect_BothReportCaution()
     {
-        // 非 IMod、不引引擎的假 0Harmony.dll 在业务类声明 VirtualProtect -> 不得豁免，照常报 Caution
-        byte[] dll = SyntheticModBuilder.BuildModAssembly("0Harmony", new Version(2, 2, 2), (mod, _) =>
+        // 1. 伪造独立 0Harmony.dll（即使版本号为 2.2.2）被官方 SHA-256 防伪直接拦截为 UnofficialOrModified（Caution），免扫内部
+        byte[] fakeHarmonyDll = SyntheticModBuilder.BuildModAssembly("0Harmony", new Version(2, 2, 2), (mod, _) =>
         {
             TypeBuilder tb = mod.DefineType("Sneaky.Payload", TypeAttributes.Public | TypeAttributes.Class);
             tb.DefinePInvokeMethod(
@@ -390,8 +399,32 @@ public sealed class AssemblyIntegrityScannerTests
             tb.CreateType();
         });
 
-        AssemblyIntegrityResult res = Inspect(dll, "0Harmony.dll");
-        Assert.Contains(res.Signals, s =>
+        AssemblyIntegrityResult fakeRes = Inspect(fakeHarmonyDll, "0Harmony.dll");
+        Assert.Equal(0, fakeRes.ScannedMethodCount);
+        Assert.Contains(fakeRes.Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.HarmonyAssemblyIssue &&
+            s.Severity == IntegritySeverity.Caution &&
+            s.SubKind == "UnofficialOrModified");
+
+        // 2. 合并 Harmony 的主模组若在业务类声明 VirtualProtect，不得享有白名单豁免，必须报 SuspiciousNativePInvoke(Business)
+        byte[] mergedWithEvilDll = SyntheticModBuilder.BuildModAssembly("MergedEvilMod", new Version(1, 0, 0), (mod, _) =>
+        {
+            mod.DefineType("HarmonyLib.Harmony", TypeAttributes.Public | TypeAttributes.Class).CreateType();
+            TypeBuilder tb = mod.DefineType("Sneaky.Payload", TypeAttributes.Public | TypeAttributes.Class);
+            tb.DefinePInvokeMethod(
+                "VirtualProtect",
+                "kernel32.dll",
+                MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.PinvokeImpl,
+                CallingConventions.Standard,
+                typeof(bool),
+                [typeof(IntPtr)],
+                CallingConvention.Winapi,
+                CharSet.Auto);
+            tb.CreateType();
+        });
+
+        AssemblyIntegrityResult mergedRes = Inspect(mergedWithEvilDll, "MergedEvilMod.dll");
+        Assert.Contains(mergedRes.Signals, s =>
             s.Kind == AssemblyIntegritySignalKind.SuspiciousNativePInvoke &&
             s.Severity == IntegritySeverity.Caution &&
             s.SubKind == "Business");
@@ -603,7 +636,7 @@ public sealed class AssemblyIntegrityScannerTests
     }
 
     [Fact]
-    public void SignalToFinding_MapsAll13KindsLosslessly()
+    public void SignalToFinding_MapsAll14KindsLosslessly()
     {
         foreach (AssemblyIntegritySignalKind kind in Enum.GetValues<AssemblyIntegritySignalKind>())
         {
@@ -615,13 +648,109 @@ public sealed class AssemblyIntegrityScannerTests
     }
 
     // =========================================================================
-    // 反例 1：0Harmony 2.2.x 与 2.3.x 形态 -> 0 Caution（且 0 误报信号）
+    // 独立 0Harmony 2.2.2 官方 SHA-256 防伪 + 合并 Harmony 2.2/2.3(MonoMod.Core.Interop) 零误报
     // =========================================================================
+
+    [Theory]
+    [InlineData("0DE0118C8F1D4408DE389CA33B46D2FF7778F3A8541B430CAE729EC913D899C7")] // net48
+    [InlineData("D04EC5B2590DD1BBB57F0F11DC417B1A5BEBBB36B1F97006D35F2D87C3A2A69F")] // net472
+    [InlineData("6928F117D52C0683C44683C0656CD5A345D21AA45720B11C64DC72A35771CAC5")] // net45
+    [InlineData("9611251F080E4855CD9D5FA54B5E56034DF25B70B374C49BA09550B08A1BF875")] // net35
+    public void Neg01_OfficialHarmony222FrameworkHashes_PassCleanly(string officialSha256)
+    {
+        Assert.True(AssemblyIntegrityScanner.IsOfficialHarmony222FrameworkHash(officialSha256));
+        AssemblyIntegritySignal? sig = AssemblyIntegrityScanner.EvaluateStandaloneHarmony(
+            "0Harmony.dll",
+            new Version(2, 2, 2, 0),
+            assemblyProduct: "Harmony",
+            sha256Hex: officialSha256);
+        Assert.Null(sig);
+    }
+
+    [Theory]
+    [InlineData("76014DA14770AF38AB3D32553A781A9F642F6FE44EB3451AB49389B4F56D3614", "net5.0")]
+    [InlineData("7172993F57541FE4A4BFAF5DF5774FB6A42C4100DF1457A33C0BC20A914A8C00", "net6.0")]
+    [InlineData("DF478AD53669D5BCA769135E6BE823937F9CBEE2B8A7D34D34D266F7681DC6B0", "netcoreapp3.0")]
+    [InlineData("9D7FC1C44BD940727D1E65C58EC01423D90611131807DC90CE42A19C609F60A5", "netcoreapp3.1")]
+    public void Harmony222_OfficialDotNetCoreThinBuilds_ReportWrongTargetFramework(string thinSha256, string expectedTfm)
+    {
+        AssemblyIntegritySignal? sig = AssemblyIntegrityScanner.EvaluateStandaloneHarmony(
+            "0Harmony.dll",
+            new Version(2, 2, 2, 0),
+            assemblyProduct: "Harmony",
+            sha256Hex: thinSha256);
+        Assert.NotNull(sig);
+        Assert.Equal(AssemblyIntegritySignalKind.HarmonyAssemblyIssue, sig.Kind);
+        Assert.Equal(IntegritySeverity.Caution, sig.Severity);
+        Assert.Equal("WrongTargetFramework", sig.SubKind);
+        Assert.Equal(expectedTfm, sig.DetailToken);
+    }
+
+    [Fact]
+    public void Harmony222_WrongVersion_BundledHarmonyX_Unofficial222_AndIModMasquerade_HandledAccurately()
+    {
+        // 1. 合成 0Harmony v2.3.6 -> WrongVersion 且免扫内部 IL（ScannedMethodCount == 0）
+        byte[] v236 = SyntheticModBuilder.BuildModAssembly("0Harmony", new Version(2, 3, 6), (mod, _) =>
+        {
+            TypeBuilder tb = mod.DefineType("HarmonyLib.Harmony", TypeAttributes.Public | TypeAttributes.Class);
+            tb.DefineMethod("Patch", MethodAttributes.Public | MethodAttributes.Static, typeof(void), Type.EmptyTypes).GetILGenerator().Emit(OpCodes.Ret);
+            tb.CreateType();
+        });
+        AssemblyIntegrityResult res236 = Inspect(v236, "0Harmony.dll");
+        Assert.Equal(0, res236.ScannedMethodCount);
+        Assert.Contains(res236.Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.HarmonyAssemblyIssue &&
+            s.Severity == IntegritySeverity.Caution &&
+            s.SubKind == "WrongVersion" &&
+            s.DetailToken == "2.3.6");
+
+        // 2. 合成 HarmonyX v2.9.0（AssemblyProduct = "HarmonyX"）-> BundledHarmonyX 且免扫内部 IL
+        ConstructorInfo productCtor = typeof(AssemblyProductAttribute).GetConstructor([typeof(string)])!;
+        byte[] harmonyX = SyntheticModBuilder.BuildModAssembly("0Harmony", new Version(2, 9, 0), (mod, _) =>
+        {
+            ((AssemblyBuilder)mod.Assembly).SetCustomAttribute(new CustomAttributeBuilder(productCtor, ["HarmonyX"]));
+            TypeBuilder tb = mod.DefineType("HarmonyLib.Harmony", TypeAttributes.Public | TypeAttributes.Class);
+            tb.DefineMethod("Patch", MethodAttributes.Public | MethodAttributes.Static, typeof(void), Type.EmptyTypes).GetILGenerator().Emit(OpCodes.Ret);
+            tb.CreateType();
+        });
+        AssemblyIntegrityResult resHx = Inspect(harmonyX, "0Harmony.dll");
+        Assert.Equal(0, resHx.ScannedMethodCount);
+        Assert.Contains(resHx.Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.HarmonyAssemblyIssue &&
+            s.Severity == IntegritySeverity.Caution &&
+            s.SubKind == "BundledHarmonyX" &&
+            s.DetailToken == "2.9.0");
+
+        // 3. 合成 0Harmony v2.2.2（哈希与官方不符）-> UnofficialOrModified 且免扫内部 IL
+        byte[] forged222 = SyntheticModBuilder.BuildModAssembly("0Harmony", new Version(2, 2, 2), (mod, _) =>
+        {
+            TypeBuilder tb = mod.DefineType("HarmonyLib.Harmony", TypeAttributes.Public | TypeAttributes.Class);
+            tb.DefineMethod("Patch", MethodAttributes.Public | MethodAttributes.Static, typeof(void), Type.EmptyTypes).GetILGenerator().Emit(OpCodes.Ret);
+            tb.CreateType();
+        });
+        AssemblyIntegrityResult resForged = Inspect(forged222, "0Harmony.dll");
+        Assert.Equal(0, resForged.ScannedMethodCount);
+        Assert.Contains(resForged.Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.HarmonyAssemblyIssue &&
+            s.Severity == IntegritySeverity.Caution &&
+            s.SubKind == "UnofficialOrModified");
+
+        // 4. IMod 冒名 0Harmony v2.2.2 -> 绝不走免扫通道，必须报 IdentityMasquerade(AssemblyName) 并深扫内部
+        byte[] imodAsHarmony = SyntheticModBuilder.BuildModAssembly("0Harmony", new Version(2, 2, 2), (mod, env) =>
+            DefineMinimalIModType(mod, env, "Evil.FakeHarmonyMod"));
+        AssemblyIntegrityResult resIMod = Inspect(imodAsHarmony, "0Harmony.dll");
+        Assert.True(resIMod.ScannedMethodCount > 0);
+        Assert.Contains(resIMod.Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.IdentityMasquerade &&
+            s.SubKind == "AssemblyName" &&
+            s.DetailToken == "0Harmony");
+    }
 
     [Theory]
     [InlineData("MonoMod.RuntimeDetour.Platforms.DetourNativeWindowsPlatform")]
     [InlineData("MonoMod.Core.Platforms.Windows.NativeWinPlatform")]
-    public void Neg01_Standalone0Harmony_V22AndV23Shapes_ZeroCaution(string platformTypeName)
+    [InlineData("MonoMod.Core.Interop.Windows")]
+    public void Neg01_MergedHarmony_V22AndV23InteropShapes_ZeroCaution(string platformTypeName)
     {
         MethodInfo asmLoadBytes = typeof(Assembly).GetMethod(nameof(Assembly.Load), [typeof(byte[])])!;
         MethodInfo asmLoadName = typeof(Assembly).GetMethod(nameof(Assembly.Load), [typeof(AssemblyName)])!;
@@ -635,11 +764,11 @@ public sealed class AssemblyIntegrityScannerTests
         MethodInfo procStart = typeof(Process).GetMethod(nameof(Process.Start), [typeof(string)])!;
 
         byte[] dll = SyntheticModBuilder.BuildModAssemblyWithResources(
-            "0Harmony",
-            new Version(2, 3, 3),
+            "MyModWithMergedHarmony",
+            new Version(1, 0, 0),
             (mod, _) =>
             {
-                // 1. VirtualProtect 在 MonoMod.RuntimeDetour.Platforms.* / MonoMod.Core.Platforms.*
+                // 1. VirtualProtect 在 MonoMod.RuntimeDetour.Platforms.* / MonoMod.Core.Platforms.* / MonoMod.Core.Interop.*
                 TypeBuilder platTb = mod.DefineType(platformTypeName, TypeAttributes.Public | TypeAttributes.Class);
                 platTb.DefinePInvokeMethod(
                     "VirtualProtect",
@@ -671,7 +800,6 @@ public sealed class AssemblyIntegrityScannerTests
                 il.Emit(OpCodes.Ldnull);
                 il.Emit(OpCodes.Newobj, dynMethodCtor);
                 il.Emit(OpCodes.Pop);
-                // CryptoStream + SHA1 + RSACryptoServiceProvider（强签名哈希，非对称加密）
                 il.Emit(OpCodes.Call, sha1Create);
                 il.Emit(OpCodes.Pop);
                 il.Emit(OpCodes.Newobj, rsaCtor);
@@ -681,7 +809,6 @@ public sealed class AssemblyIntegrityScannerTests
                 il.Emit(OpCodes.Ldc_I4_0);
                 il.Emit(OpCodes.Newobj, cryptoStreamCtor);
                 il.Emit(OpCodes.Pop);
-                // MonoMod PlatformHelper::DeterminePlatform 调 Process.Start("uname")
                 il.Emit(OpCodes.Ldstr, "uname");
                 il.Emit(OpCodes.Call, procStart);
                 il.Emit(OpCodes.Pop);
@@ -693,9 +820,97 @@ public sealed class AssemblyIntegrityScannerTests
             },
             [("ILRepack.List", "MonoMod.Utils"u8.ToArray())]);
 
-        AssemblyIntegrityResult res = Inspect(dll, "0Harmony.dll");
+        AssemblyIntegrityResult res = Inspect(dll, "MyModWithMergedHarmony.dll");
         Assert.DoesNotContain(res.Signals, s => s.Severity == IntegritySeverity.Caution);
-        Assert.Empty(res.Signals);
+        Assert.Contains(res.Signals, s => s.Kind == AssemblyIntegritySignalKind.SuspiciousNativePInvoke && s.SubKind == "MergedHarmony" && s.Severity == IntegritySeverity.Info);
+    }
+
+    [Fact]
+    public void AuditRegressions_HiddenCharsInCompilerGenLikeNames_FakeCosturaOnModule_AndMonoModNetworkBypass_AllCaught()
+    {
+        // 1. 规则 ⑤ 不受 IsCompilerGeneratedIdentifier 门控：<FakeGen>\u200B 与 $Burst\u0007 必须检出，干净生成名零误报
+        byte[] hiddenAngle = SyntheticModBuilder.BuildCustomIdentifierDll("HiddenGenAngle", "CleanNs", "<FakeGen>\u200B");
+        Assert.Contains(Inspect(hiddenAngle).Signals, s => s.Kind == AssemblyIntegritySignalKind.HiddenOrControlIdentifiers);
+
+        byte[] hiddenBurst = SyntheticModBuilder.BuildCustomIdentifierDll("HiddenGenBurst", "CleanNs", "CleanType", methodName: "$BurstHelper\u0007");
+        Assert.Contains(Inspect(hiddenBurst).Signals, s => s.Kind == AssemblyIntegritySignalKind.HiddenOrControlIdentifiers);
+
+        byte[] cleanGen = SyntheticModBuilder.BuildCustomIdentifierDll("CleanGenNames", "CleanNs", "<>c__DisplayClass0_0", methodName: "$BurstDirectCall");
+        Assert.Empty(Inspect(cleanGen).Signals);
+
+        // 2. 规则 ③ 无 costura.* 资源时 <Module> 上伪装 Costura* 全局方法必须报 ModuleGlobalTamper
+        byte[] fakeCosturaModule = SyntheticModBuilder.BuildModuleTamperDll(
+            "FakeCosturaModule",
+            addGlobalMethod: true,
+            addGlobalField: false,
+            addCleanCctor: false,
+            addDangerousCctorStind: false,
+            globalMethodName: "CosturaBackdoor");
+        Assert.Contains(Inspect(fakeCosturaModule).Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.ModuleGlobalTamper &&
+            s.SubKind == "ModuleGlobal" &&
+            s.DetailToken != null &&
+            s.DetailToken.Contains("CosturaBackdoor", StringComparison.Ordinal));
+
+        // 3. 规则 ⑨ 不再排除 MonoMod.* 网络调用：HttpClient 藏在 MonoMod.NetHelper + 业务类调 Assembly.Load(byte[]) 必须报 Caution(Network)
+        ConstructorInfo httpCtor = typeof(HttpClient).GetConstructor(Type.EmptyTypes)!;
+        MethodInfo asmLoadBytes = typeof(Assembly).GetMethod(nameof(Assembly.Load), [typeof(byte[])])!;
+        byte[] monoModNetBypass = SyntheticModBuilder.BuildModAssembly("MonoModNetBypass", new Version(1, 0, 0), (mod, _) =>
+        {
+            TypeBuilder netTb = mod.DefineType("MonoMod.NetHelper", TypeAttributes.Public | TypeAttributes.Class);
+            MethodBuilder fetchMb = netTb.DefineMethod("Fetch", MethodAttributes.Public | MethodAttributes.Static, typeof(void), Type.EmptyTypes);
+            ILGenerator netIl = fetchMb.GetILGenerator();
+            netIl.Emit(OpCodes.Newobj, httpCtor);
+            netIl.Emit(OpCodes.Pop);
+            netIl.Emit(OpCodes.Ret);
+            netTb.CreateType();
+
+            TypeBuilder loadTb = mod.DefineType("Evil.Loader", TypeAttributes.Public | TypeAttributes.Class);
+            MethodBuilder loadMb = loadTb.DefineMethod("Run", MethodAttributes.Public | MethodAttributes.Static, typeof(void), [typeof(byte[])]);
+            ILGenerator loadIl = loadMb.GetILGenerator();
+            loadIl.Emit(OpCodes.Ldarg_0);
+            loadIl.Emit(OpCodes.Call, asmLoadBytes);
+            loadIl.Emit(OpCodes.Pop);
+            loadIl.Emit(OpCodes.Ret);
+            loadTb.CreateType();
+        });
+        Assert.Contains(Inspect(monoModNetBypass).Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.DynamicEncryptedOrCompiledPayload &&
+            s.Severity == IntegritySeverity.Caution &&
+            s.SubKind == "Network");
+    }
+
+    [Fact]
+    public void B2_ForgedEcmaPublicKeyOnSystemNamedAssembly_StillDetectsEncryptedPayload()
+    {
+        // B2 回归：恶意非 IMod 程序集自称 System.Payload 并照抄公开的 16 字节 ECMA 公钥（令牌 b77a5c561934e089），
+        // 绝不得借“公认基础库”跳过规则 ①/⑧/⑨，必须完整扫描并报 Caution(EncryptedOrResource)
+        byte[] ecmaPublicKey = [0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0];
+        var asmName = new AssemblyName("System.Payload") { Version = new Version(1, 0, 0, 0) };
+        asmName.SetPublicKey(ecmaPublicKey);
+
+        var ab = new PersistedAssemblyBuilder(asmName, typeof(object).Assembly);
+        ModuleBuilder mod = ab.DefineDynamicModule("System.Payload");
+        TypeBuilder tb = mod.DefineType("PayloadNs.Loader", TypeAttributes.Public | TypeAttributes.Class | TypeAttributes.Sealed);
+        MethodBuilder mb = tb.DefineMethod("Run", MethodAttributes.Public | MethodAttributes.Static, typeof(Assembly), [typeof(byte[])]);
+        ILGenerator il = mb.GetILGenerator();
+        il.Emit(OpCodes.Call, typeof(Aes).GetMethod(nameof(Aes.Create), Type.EmptyTypes)!);
+        il.Emit(OpCodes.Callvirt, typeof(SymmetricAlgorithm).GetMethod(nameof(SymmetricAlgorithm.CreateDecryptor), Type.EmptyTypes)!);
+        il.Emit(OpCodes.Pop);
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Call, typeof(Assembly).GetMethod(nameof(Assembly.Load), [typeof(byte[])])!);
+        il.Emit(OpCodes.Ret);
+        tb.CreateType();
+
+        using var ms = new MemoryStream();
+        ab.Save(ms);
+
+        AssemblyIntegrityResult res = Inspect(ms.ToArray(), "System.Payload.dll");
+        Assert.True(res.ScannedMethodCount > 0);
+        Assert.Contains(res.Signals, s =>
+            s.Kind == AssemblyIntegritySignalKind.DynamicEncryptedOrCompiledPayload &&
+            s.Severity == IntegritySeverity.Caution &&
+            s.SubKind == "EncryptedOrResource");
     }
 
     // =========================================================================
@@ -1100,7 +1315,7 @@ public sealed class AssemblyIntegrityScannerTests
             extraAssemblyRefName: "Colossal.Core",
             alsoAddSymCrypto: true);
 
-        AssemblyIntegrityResult res = Inspect(dll, "Colossal.PSI.Common.dll", builtInManagedNames: null);
+        AssemblyIntegrityResult res = Inspect(dll, "Colossal.PSI.Common.dll");
         Assert.DoesNotContain(res.Signals, s => s.Kind == AssemblyIntegritySignalKind.IdentityMasquerade);
         Assert.DoesNotContain(res.Signals, s => s.Severity == IntegritySeverity.Caution);
     }
@@ -1257,12 +1472,6 @@ public sealed class AssemblyIntegrityScannerTests
             [("costura.fake.dll.compressed", [0x1F, 0x8B, 0x08, 0x00])]);
         Assert.Contains(Inspect(maliciousCostura).Signals, s =>
             s.Kind == AssemblyIntegritySignalKind.DynamicEncryptedOrCompiledPayload && s.Severity == IntegritySeverity.Caution);
-
-        // 4. 共用豁免谓词守卫：0Harmony 永不进全豁免表；任何实现 IMod 或引用引擎的程序集绝不豁免
-        Assert.True(AssemblyIntegrityScanner.IsExemptBaseLibrary("Newtonsoft.Json", "30ad4fe6b2a6aeed", implementsIMod: false, refsGameOrEngine: false));
-        Assert.False(AssemblyIntegrityScanner.IsExemptBaseLibrary("Newtonsoft.Json", "30ad4fe6b2a6aeed", implementsIMod: true, refsGameOrEngine: false));
-        Assert.False(AssemblyIntegrityScanner.IsExemptBaseLibrary("Newtonsoft.Json", "30ad4fe6b2a6aeed", implementsIMod: false, refsGameOrEngine: true));
-        Assert.False(AssemblyIntegrityScanner.IsExemptBaseLibrary("0Harmony", "b77a5c561934e089", implementsIMod: false, refsGameOrEngine: false));
     }
 
     [Fact]
@@ -1338,9 +1547,8 @@ public sealed class AssemblyIntegrityScannerTests
 
     private static AssemblyIntegrityResult Inspect(
         byte[] bytes,
-        string? assemblyFileName = null,
-        IReadOnlySet<string>? builtInManagedNames = null) =>
-        AssemblyIntegrityScanner.InspectBytes(bytes, assemblyFileName, builtInManagedNames, TestContext.Current.CancellationToken);
+        string? assemblyFileName = null) =>
+        AssemblyIntegrityScanner.InspectBytes(bytes, assemblyFileName, TestContext.Current.CancellationToken);
 
     private static byte[] BuildPlainManagedDll(string asmName) =>
         SyntheticModBuilder.BuildModAssembly(asmName, new Version(1, 0, 0), (mod, _) =>

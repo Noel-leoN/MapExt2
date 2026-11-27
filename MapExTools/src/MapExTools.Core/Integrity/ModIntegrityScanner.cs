@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Security;
+using System.Security.Cryptography;
 using MapExTools.Core.Conflicts;
 using MapExTools.Core.Paths;
 
@@ -11,16 +12,15 @@ namespace MapExTools.Core.Integrity;
 
 /// <summary>
 /// 独立按需模组完整性扫描协调器：
-/// 只读复用 <see cref="PlaysetModScanner.DiscoverEnabledPackages"/> 的包发现结果，
-/// 对齐 CS2 原版 <c>ExecutableAsset</c> 加载规则执行读头分流、伪装先于内置库跳过、
-/// <c>Managed/</c> MVID 比对、逐程序集裁决、逐文件本地覆盖判定、限流并发字节码深扫与 Doorstop/BepInEx 环境检测。
+/// 仅只读读取用户数据目录（<c>UserData</c>）下的已启用播放集与本地 <c>Mods/</c> 模组 DLL，绝不访问游戏安装目录；
+/// 逐包执行流式读头分流、静态保留名与 <c>0Harmony.dll</c> 伪装拦截、独立 <c>0Harmony</c> 2.2.2 官方 SHA-256 防伪（免扫内部）、
+/// 逐文件本地覆盖判定以及限流并发字节码深扫。
 /// </summary>
 public static class ModIntegrityScanner
 {
-    /// <summary>执行完整播放集的独立按需模组完整性扫描。</summary>
+    /// <summary>执行完整播放集的独立按需模组完整性扫描（仅只读用户配置目录下的模组 DLL）。</summary>
     public static ModIntegrityReport Scan(
         UserDataPaths paths,
-        string? gameDir = null,
         string? targetPlaysetId = null,
         ConcurrentDictionary<AssemblyFileFingerprint, AssemblyIntegrityResult>? cache = null,
         IProgress<IntegrityScanProgress>? progress = null,
@@ -32,13 +32,7 @@ public static class ModIntegrityScanner
         var sw = Stopwatch.StartNew();
 
         PlaysetModScanner.DiscoveredEnabledPackages discovered = PlaysetModScanner.DiscoverEnabledPackages(paths, targetPlaysetId);
-        HashSet<string>? builtInManagedNames = PlaysetModScanner.TryReadManagedAssemblyNames(gameDir);
-        bool managedAvailable = builtInManagedNames != null;
-        string? managedDir = managedAvailable && !string.IsNullOrWhiteSpace(gameDir)
-            ? Path.Combine(gameDir, "Cities2_Data", "Managed")
-            : null;
 
-        var managedMvidCache = new Dictionary<string, ManagedBaselineInfo?>(StringComparer.OrdinalIgnoreCase);
         var findingsByPkg = new ConcurrentDictionary<string, ConcurrentBag<IntegrityFinding>>(StringComparer.Ordinal);
         var fileHasEarlyCaution = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var candidates = new List<CandidateAssembly>();
@@ -46,7 +40,7 @@ public static class ModIntegrityScanner
 
         int scannedDllCount = 0;
 
-        // === 1. 逐包枚举全部 .dll（不做任何按文件名预跳过）并执行读头分流与规则 ⑥/⑩/内置库比对 ===
+        // === 1. 逐包枚举全部 .dll（不做任何按文件名预跳过），流式读头分流 + 全量规则 ⑥ 伪装 + 独立 0Harmony 2.2.2 防伪 ===
         foreach (EnabledModPackage pkg in discovered.Packages)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -93,8 +87,7 @@ public static class ModIntegrityScanner
 
                 ManagedHeaderInfo header = triage.ManagedHeader!;
 
-                // 规则 ⑥：文件名伪装与 Burst 后缀检查必须排在 Managed/ 内置库跳过之前
-                bool hasMasquerade = false;
+                // 规则 ⑥：文件名伪装、0Harmony.dll 文件名伪装、Burst 后缀与 IMod 冒用保留名全量拦截（不受落选剪枝影响）
                 if (PlaysetModScanner.IsBurstNativeLibrary(fileName))
                 {
                     GetPkgBag(findingsByPkg, pkg.PackageKey).Add(new IntegrityFinding(
@@ -103,14 +96,24 @@ public static class ModIntegrityScanner
                         SubKind: "BurstSuffix",
                         Arg0: fileName,
                         Arg1: header.AssemblyName));
-                    hasMasquerade = true;
                     fileHasEarlyCaution.Add(dllPath);
                 }
-                else if (builtInManagedNames != null)
+                else
                 {
                     string bareFileName = Path.GetFileNameWithoutExtension(fileName);
-                    if (builtInManagedNames.Contains(bareFileName) &&
-                        !string.Equals(bareFileName, header.AssemblyName, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(bareFileName, "0Harmony", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(header.AssemblyName, "0Harmony", StringComparison.OrdinalIgnoreCase))
+                    {
+                        GetPkgBag(findingsByPkg, pkg.PackageKey).Add(new IntegrityFinding(
+                            IntegrityFindingKind.IdentityMasquerade,
+                            IntegritySeverity.Caution,
+                            SubKind: "HarmonyFileName",
+                            Arg0: fileName,
+                            Arg1: header.AssemblyName));
+                        fileHasEarlyCaution.Add(dllPath);
+                    }
+                    else if (AssemblyIntegrityScanner.IsReservedMasqueradeAssemblyName(bareFileName) &&
+                             !string.Equals(bareFileName, header.AssemblyName, StringComparison.OrdinalIgnoreCase))
                     {
                         GetPkgBag(findingsByPkg, pkg.PackageKey).Add(new IntegrityFinding(
                             IntegrityFindingKind.IdentityMasquerade,
@@ -118,32 +121,36 @@ public static class ModIntegrityScanner
                             SubKind: "BuiltInFileName",
                             Arg0: fileName,
                             Arg1: header.AssemblyName));
-                        hasMasquerade = true;
                         fileHasEarlyCaution.Add(dllPath);
                     }
                 }
 
-                // 内置库跳过须满足 builtInManagedNames.Contains(header.AssemblyName) && !header.ImplementsIMod
-                if (builtInManagedNames != null &&
-                    builtInManagedNames.Contains(header.AssemblyName) &&
-                    !header.ImplementsIMod)
+                if (header.ImplementsIMod && AssemblyIntegrityScanner.IsReservedMasqueradeAssemblyName(header.AssemblyName))
                 {
-                    if (!hasMasquerade && managedDir != null)
+                    GetPkgBag(findingsByPkg, pkg.PackageKey).Add(new IntegrityFinding(
+                        IntegrityFindingKind.IdentityMasquerade,
+                        IntegritySeverity.Caution,
+                        SubKind: "AssemblyName",
+                        Arg0: fileName,
+                        Arg1: header.AssemblyName));
+                    fileHasEarlyCaution.Add(dllPath);
+                }
+
+                // 独立 0Harmony（非 IMod）：按 CS2 通用 2.2.2 + 4 官方 .NET Framework SHA-256 防伪校验并免扫内部 IL
+                bool skipDeepInspect = false;
+                if (!header.ImplementsIMod && string.Equals(header.AssemblyName, "0Harmony", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (AssemblyIntegrityScanner.EvaluateStandaloneHarmony(
+                            fileName,
+                            header.AssemblyVersion,
+                            header.AssemblyProduct,
+                            header.Sha256Hex ?? string.Empty) is { } harmonySig)
                     {
-                        ManagedBaselineInfo? baseline = TryReadManagedBaseline(managedDir, header.AssemblyName, managedMvidCache);
-                        if (baseline != null && baseline.Value.Mvid != header.Mvid)
-                        {
-                            GetPkgBag(findingsByPkg, pkg.PackageKey).Add(new IntegrityFinding(
-                                IntegrityFindingKind.BundledBuiltInAssembly,
-                                IntegritySeverity.Info,
-                                SubKind: null,
-                                Arg0: fileName,
-                                Arg1: PlaysetModScanner.FormatAssemblyVersion(header.AssemblyVersion),
-                                Arg2: PlaysetModScanner.FormatAssemblyVersion(baseline.Value.AssemblyVersion)));
-                        }
+                        GetPkgBag(findingsByPkg, pkg.PackageKey).Add(harmonySig.ToFinding());
+                        fileHasEarlyCaution.Add(dllPath);
                     }
 
-                    continue;
+                    skipDeepInspect = true;
                 }
 
                 candidates.Add(new CandidateAssembly(
@@ -151,8 +158,8 @@ public static class ModIntegrityScanner
                     header.AssemblyName,
                     header.AssemblyVersion,
                     pkg,
-                    header.ReferencedNames,
-                    header.ImplementsIMod));
+                    header.ImplementsIMod,
+                    skipDeepInspect));
 
                 if (pkg.DisplayVersion == null && header.ImplementsIMod)
                     pkg.DisplayVersion = PlaysetModScanner.FormatAssemblyVersion(header.AssemblyVersion);
@@ -166,27 +173,19 @@ public static class ModIntegrityScanner
             }
         }
 
-        // === 2. 计算 canBeLoaded 并执行与原版一致的逐程序集裁决（isLocal → Version → Path） ===
-        EvaluateLoadability(candidates, builtInManagedNames);
-
-        var winners = new List<CandidateAssembly>();
+        // === 2. 计算本地覆盖关系（仅供 Step 3 不可读条目降级判定；Step 4 不跳过被覆盖的订阅副本） ===
         var winningCountByPkg = new Dictionary<string, int>(StringComparer.Ordinal);
         var localWinningAsmNamesByPkg = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var localIModWinnersOverPkg = new Dictionary<string, List<EnabledModPackage>>(StringComparer.Ordinal);
 
         foreach (IGrouping<string, CandidateAssembly> group in candidates.GroupBy(c => c.AssemblyName, StringComparer.OrdinalIgnoreCase))
         {
-            List<CandidateAssembly> loadable = group.Where(c => c.CanBeLoaded).ToList();
-            if (loadable.Count == 0)
-                continue;
-
-            CandidateAssembly winner = loadable
+            CandidateAssembly winner = group
                 .OrderByDescending(c => c.Package.Source == ModInstallSource.UserMods)
                 .ThenByDescending(c => c.AssemblyVersion)
                 .ThenBy(c => c.FilePath, StringComparer.OrdinalIgnoreCase)
                 .First();
 
-            winners.Add(winner);
             winningCountByPkg[winner.Package.PackageKey] = winningCountByPkg.GetValueOrDefault(winner.Package.PackageKey) + 1;
 
             if (winner.Package.Source == ModInstallSource.UserMods)
@@ -199,7 +198,6 @@ public static class ModIntegrityScanner
 
                 winNames.Add(winner.AssemblyName);
 
-                // 记录订阅/SDK 包内因 IMod 程序集输给某本地包而被覆盖的关系（供逐文件本地覆盖降级判定）
                 foreach (CandidateAssembly loser in group)
                 {
                     if (ReferenceEquals(loser, winner) || loser.Package.Source == ModInstallSource.UserMods || !loser.ImplementsIMod)
@@ -260,8 +258,12 @@ public static class ModIntegrityScanner
             }
         }
 
-        // === 4. 对全部胜出托管程序集并发限流执行深度扫描（支持指纹缓存复用与取消） ===
-        int totalToInspect = winners.Count;
+        // === 4. 对除独立 0Harmony 外的全部已启用包托管 DLL 并发限流深扫（含存在本地同名副本的订阅副本） ===
+        List<CandidateAssembly> toInspect = candidates
+            .Where(c => !c.SkipDeepInspect)
+            .ToList();
+
+        int totalToInspect = toInspect.Count;
         int completedCount = 0;
         int totalScannedMethods = 0;
 
@@ -273,13 +275,13 @@ public static class ModIntegrityScanner
                 CancellationToken = cancellationToken,
             };
 
-            Parallel.ForEach(winners, parallelOptions, winner =>
+            Parallel.ForEach(toInspect, parallelOptions, candidate =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                bool hasEarly = fileHasEarlyCaution.Contains(winner.FilePath);
+                bool hasEarly = fileHasEarlyCaution.Contains(candidate.FilePath);
                 AssemblyFileFingerprint fp = default;
-                bool hasFingerprint = !hasEarly && TryCreateFingerprint(winner.FilePath, out fp);
+                bool hasFingerprint = TryCreateFingerprint(candidate.FilePath, out fp);
                 AssemblyIntegrityResult? result = null;
 
                 if (cache != null && hasFingerprint && cache.TryGetValue(fp, out AssemblyIntegrityResult? cached))
@@ -290,11 +292,8 @@ public static class ModIntegrityScanner
                 {
                     try
                     {
-                        // 正常 DLL 传 builtInManagedNames: null 令指纹缓存与 gameDir 解耦；
-                        // 已触发早期伪装谨慎的 DLL 绕过缓存并透传 builtInManagedNames，确保末尾 ShellExec 附注能感知该 Caution
                         result = AssemblyIntegrityScanner.InspectFile(
-                            winner.FilePath,
-                            builtInManagedNames: hasEarly ? builtInManagedNames : null,
+                            candidate.FilePath,
                             cancellationToken: cancellationToken);
 
                         if (cache != null && hasFingerprint && !cancellationToken.IsCancellationRequested)
@@ -306,11 +305,11 @@ public static class ModIntegrityScanner
                     }
                     catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException or IOException or UnauthorizedAccessException or SecurityException or ArgumentException or NotSupportedException or OverflowException)
                     {
-                        GetPkgBag(findingsByPkg, winner.Package.PackageKey).Add(new IntegrityFinding(
+                        GetPkgBag(findingsByPkg, candidate.Package.PackageKey).Add(new IntegrityFinding(
                             IntegrityFindingKind.UnreadableAssembly,
                             IntegritySeverity.Caution,
                             SubKind: "MalformedManaged",
-                            Arg0: Path.GetFileName(winner.FilePath),
+                            Arg0: Path.GetFileName(candidate.FilePath),
                             Arg1: ex.Message));
                     }
                 }
@@ -321,7 +320,7 @@ public static class ModIntegrityScanner
 
                     if (result.Signals.Count > 0)
                     {
-                        ConcurrentBag<IntegrityFinding> bag = GetPkgBag(findingsByPkg, winner.Package.PackageKey);
+                        ConcurrentBag<IntegrityFinding> bag = GetPkgBag(findingsByPkg, candidate.Package.PackageKey);
                         foreach (AssemblyIntegritySignal sig in result.Signals)
                         {
                             if (sig.Kind == AssemblyIntegritySignalKind.SuppressIldasmOnly && hasEarly)
@@ -333,7 +332,7 @@ public static class ModIntegrityScanner
                 }
 
                 int done = Interlocked.Increment(ref completedCount);
-                progress?.Report(new IntegrityScanProgress(done, totalToInspect, winner.AssemblyName));
+                progress?.Report(new IntegrityScanProgress(done, totalToInspect, candidate.AssemblyName));
             });
         }
 
@@ -381,9 +380,6 @@ public static class ModIntegrityScanner
         int cautionCount = items.Count(i => i.Severity == IntegritySeverity.Caution);
         int infoCount = items.Count(i => i.Severity == IntegritySeverity.Info);
 
-        // === 6. 检测游戏目录 Doorstop / BepInEx 外部注入环境 ===
-        IntegrityEnvironmentInfo envInfo = InspectExternalInjectorEnvironment(gameDir, managedAvailable);
-
         sw.Stop();
         return new ModIntegrityReport(
             discovered.EffectivePlaysetId,
@@ -394,99 +390,13 @@ public static class ModIntegrityScanner
             totalScannedMethods,
             sw.Elapsed,
             DateTime.UtcNow,
-            envInfo,
             items,
             cautionCount,
             infoCount,
             discovered.ConfigError);
     }
 
-    /// <summary>按 INI 分节与键值解析 <c>doorstop_config.ini</c> 与 <c>BepInEx</c> 注入环境。</summary>
-    internal static IntegrityEnvironmentInfo InspectExternalInjectorEnvironment(string? gameDir, bool managedAvailable)
-    {
-        if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
-            return new IntegrityEnvironmentInfo(managedAvailable, false, false);
-
-        string doorstopPath = Path.Combine(gameDir, "doorstop_config.ini");
-        bool doorstopEnabled = false;
-
-        if (File.Exists(doorstopPath))
-        {
-            try
-            {
-                using Stream fs = PlaysetModScanner.OpenSharedRead(doorstopPath);
-                using var reader = new StreamReader(fs);
-                doorstopEnabled = IsDoorstopConfigEnabled(reader);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
-            {
-                doorstopEnabled = false;
-            }
-        }
-
-        bool hasBepInExContent =
-            DirectoryHasAnyFiles(Path.Combine(gameDir, "BepInEx", "patchers")) ||
-            DirectoryHasAnyFiles(Path.Combine(gameDir, "BepInEx", "plugins"));
-
-        bool hasExternalInjector = doorstopEnabled || hasBepInExContent;
-        bool hasBepInExHarmony = doorstopEnabled && File.Exists(Path.Combine(gameDir, "BepInEx", "core", "0Harmony.dll"));
-
-        return new IntegrityEnvironmentInfo(managedAvailable, hasExternalInjector, hasBepInExHarmony);
-    }
-
-    /// <summary>
-    /// 按 INI 分节解析 <c>doorstop_config.ini</c>：剥离 <c>#</c>/<c>;</c> 行注释，
-    /// 仅在 <c>[General]</c>、<c>[UnityDoorstop]</c> 或无节头区域精确匹配 <c>enabled</c> 键（忽略 <c>debug_enabled</c> 等）。
-    /// </summary>
-    internal static bool IsDoorstopConfigEnabled(TextReader reader)
-    {
-        string? currentSection = null;
-        bool? enabledValue = null;
-
-        while (reader.ReadLine() is { } rawLine)
-        {
-            ReadOnlySpan<char> span = rawLine.AsSpan();
-            int commentIdx = span.IndexOfAny('#', ';');
-            if (commentIdx >= 0)
-                span = span[..commentIdx];
-
-            span = span.Trim();
-            if (span.IsEmpty)
-                continue;
-
-            if (span[0] == '[' && span[^1] == ']')
-            {
-                currentSection = span[1..^1].Trim().ToString();
-                continue;
-            }
-
-            if (currentSection != null &&
-                !currentSection.Equals("General", StringComparison.OrdinalIgnoreCase) &&
-                !currentSection.Equals("UnityDoorstop", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            int eqIdx = span.IndexOf('=');
-            if (eqIdx <= 0)
-                continue;
-
-            ReadOnlySpan<char> key = span[..eqIdx].Trim();
-            if (!key.Equals("enabled".AsSpan(), StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            ReadOnlySpan<char> val = span[(eqIdx + 1)..].Trim();
-            if (val.Equals("false".AsSpan(), StringComparison.OrdinalIgnoreCase) || val.SequenceEqual("0".AsSpan()))
-                enabledValue = false;
-            else if (val.Equals("true".AsSpan(), StringComparison.OrdinalIgnoreCase) || val.SequenceEqual("1".AsSpan()))
-                enabledValue = true;
-        }
-
-        // 文件存在且未明确停用（enabled=false / 0）即视为启用
-        return enabledValue != false;
-    }
-
-    // === 内部读头分流、覆盖判定与辅助类型 ===
+    // === 内部流式读头分流、覆盖判定与辅助类型 ===
 
     private enum TriageKind
     {
@@ -498,11 +408,9 @@ public static class ModIntegrityScanner
     private sealed record ManagedHeaderInfo(
         string AssemblyName,
         Version AssemblyVersion,
-        Guid Mvid,
-        IReadOnlyList<string> ReferencedNames,
-        bool ImplementsIMod);
-
-    private readonly record struct ManagedBaselineInfo(Guid Mvid, Version AssemblyVersion);
+        bool ImplementsIMod,
+        string? AssemblyProduct,
+        string? Sha256Hex);
 
     private readonly record struct HeaderTriageResult(
         TriageKind Kind,
@@ -516,16 +424,15 @@ public static class ModIntegrityScanner
         string assemblyName,
         Version assemblyVersion,
         EnabledModPackage package,
-        IReadOnlyList<string> referencedNames,
-        bool implementsIMod)
+        bool implementsIMod,
+        bool skipDeepInspect)
     {
         public string FilePath { get; } = filePath;
         public string AssemblyName { get; } = assemblyName;
         public Version AssemblyVersion { get; } = assemblyVersion;
         public EnabledModPackage Package { get; } = package;
-        public IReadOnlyList<string> ReferencedNames { get; } = referencedNames;
         public bool ImplementsIMod { get; } = implementsIMod;
-        public bool CanBeLoaded { get; set; } = true;
+        public bool SkipDeepInspect { get; } = skipDeepInspect;
     }
 
     private sealed record UnreadableRecord(
@@ -536,101 +443,125 @@ public static class ModIntegrityScanner
         string? ErrorMessage);
 
     /// <summary>
-    /// 读头分流（先 I/O、再 MZ/PE、再 CorHeader、最后元数据）：
+    /// 流式读头分流（零整文件 LOH 拷贝；先 I/O、再 MZ/PE、再 CorHeader、最后元数据）：
     /// 1) I/O 与权限异常始终归 MalformedManaged；
     /// 2) 非 MZ/PE 签名归 NotPortableExecutable (Info)；
     /// 3) 无 CorHeader 归原生库（仅跑规则 ⑩）；
-    /// 4) 有 CorHeader 但无元数据 / !md.IsAssembly / 空白程序集名 / 元数据异常归 MalformedManaged (Caution)。
+    /// 4) 有 CorHeader 但无元数据 / !md.IsAssembly / 空白程序集名 / 元数据异常归 MalformedManaged (Caution)；
+    /// 5) 独立 <c>0Harmony</c> 在同一文件流上直接计算 SHA-256 供 2.2.2 防伪验真。
     /// </summary>
     private static HeaderTriageResult TriageDllHeader(string dllPath, string fileName)
     {
-        byte[] bytes;
         try
         {
             using Stream fs = PlaysetModScanner.OpenSharedRead(dllPath);
             if (fs.Length > int.MaxValue)
                 return new HeaderTriageResult(TriageKind.Unreadable, IntegrityUnreadableKind.MalformedManaged, "Assembly file exceeds 2 GiB limit.", null, null);
-            bytes = new byte[(int)fs.Length];
-            fs.ReadExactly(bytes);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException or OverflowException)
-        {
-            return new HeaderTriageResult(TriageKind.Unreadable, IntegrityUnreadableKind.MalformedManaged, ex.Message, null, null);
-        }
 
-        if (!HasValidPeSignature(bytes))
-        {
-            return new HeaderTriageResult(TriageKind.Unreadable, IntegrityUnreadableKind.NotPortableExecutable, null, null, null);
-        }
+            if (!HasValidPeSignature(fs))
+                return new HeaderTriageResult(TriageKind.Unreadable, IntegrityUnreadableKind.NotPortableExecutable, null, null, null);
 
-        try
-        {
-            using var ms = new MemoryStream(bytes, writable: false);
-            using var peReader = new PEReader(ms, PEStreamOptions.LeaveOpen);
+            string asmName;
+            Version asmVersion;
+            bool implementsIMod;
+            string? assemblyProduct = null;
 
-            if (peReader.PEHeaders.CorHeader == null)
+            fs.Position = 0;
+            using (var peReader = new PEReader(fs, PEStreamOptions.LeaveOpen))
             {
-                List<AssemblyIntegritySignal> nativeSignals = AssemblyIntegrityScanner.InspectNativePeSections(peReader, fileName);
-                return new HeaderTriageResult(TriageKind.Native, default, null, null, nativeSignals);
+                if (peReader.PEHeaders.CorHeader == null)
+                {
+                    List<AssemblyIntegritySignal> nativeSignals = AssemblyIntegrityScanner.InspectNativePeSections(peReader, fileName);
+                    return new HeaderTriageResult(TriageKind.Native, default, null, null, nativeSignals);
+                }
+
+                if (!peReader.HasMetadata)
+                {
+                    return new HeaderTriageResult(
+                        TriageKind.Unreadable,
+                        IntegrityUnreadableKind.MalformedManaged,
+                        "Missing CLR metadata",
+                        null,
+                        null);
+                }
+
+                MetadataReader md = peReader.GetMetadataReader();
+                if (!md.IsAssembly)
+                {
+                    return new HeaderTriageResult(
+                        TriageKind.Unreadable,
+                        IntegrityUnreadableKind.MalformedManaged,
+                        "Managed PE has no Assembly metadata definition",
+                        null,
+                        null);
+                }
+
+                AssemblyDefinition asmDef = md.GetAssemblyDefinition();
+                asmName = md.GetString(asmDef.Name);
+                if (string.IsNullOrWhiteSpace(asmName))
+                {
+                    return new HeaderTriageResult(
+                        TriageKind.Unreadable,
+                        IntegrityUnreadableKind.MalformedManaged,
+                        "Assembly name is empty",
+                        null,
+                        null);
+                }
+
+                asmVersion = PlaysetModScanner.NormalizeEcmaVersion(asmDef.Version);
+                implementsIMod = PlaysetModScanner.CheckImplementsIMod(md);
+
+                if (!implementsIMod && string.Equals(asmName, "0Harmony", StringComparison.OrdinalIgnoreCase))
+                {
+                    assemblyProduct = AssemblyIntegrityScanner.TryReadAssemblyProduct(md);
+                }
             }
 
-            if (!peReader.HasMetadata)
+            string? sha256Hex = null;
+            if (!implementsIMod && string.Equals(asmName, "0Harmony", StringComparison.OrdinalIgnoreCase))
             {
-                return new HeaderTriageResult(
-                    TriageKind.Unreadable,
-                    IntegrityUnreadableKind.MalformedManaged,
-                    "Missing CLR metadata",
-                    null,
-                    null);
+                fs.Position = 0;
+                sha256Hex = Convert.ToHexString(SHA256.HashData(fs));
             }
 
-            MetadataReader md = peReader.GetMetadataReader();
-            if (!md.IsAssembly)
-            {
-                return new HeaderTriageResult(
-                    TriageKind.Unreadable,
-                    IntegrityUnreadableKind.MalformedManaged,
-                    "Managed PE has no Assembly metadata definition",
-                    null,
-                    null);
-            }
-
-            AssemblyDefinition asmDef = md.GetAssemblyDefinition();
-            string asmName = md.GetString(asmDef.Name);
-            if (string.IsNullOrWhiteSpace(asmName))
-            {
-                return new HeaderTriageResult(
-                    TriageKind.Unreadable,
-                    IntegrityUnreadableKind.MalformedManaged,
-                    "Assembly name is empty",
-                    null,
-                    null);
-            }
-
-            Guid mvid = md.GetGuid(md.GetModuleDefinition().Mvid);
-
-            var refs = new List<string>(md.AssemblyReferences.Count);
-            foreach (AssemblyReferenceHandle refHandle in md.AssemblyReferences)
-            {
-                string refName = md.GetString(md.GetAssemblyReference(refHandle).Name);
-                if (!string.IsNullOrEmpty(refName))
-                    refs.Add(refName);
-            }
-
-            bool implementsIMod = PlaysetModScanner.CheckImplementsIMod(md);
             var header = new ManagedHeaderInfo(
                 asmName,
-                PlaysetModScanner.NormalizeEcmaVersion(asmDef.Version),
-                mvid,
-                refs,
-                implementsIMod);
+                asmVersion,
+                implementsIMod,
+                assemblyProduct,
+                sha256Hex);
 
             return new HeaderTriageResult(TriageKind.Managed, default, null, header, null);
         }
-        catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException or ArgumentException or NotSupportedException or OverflowException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException or BadImageFormatException or InvalidOperationException or ArgumentException or NotSupportedException or OverflowException)
         {
             return new HeaderTriageResult(TriageKind.Unreadable, IntegrityUnreadableKind.MalformedManaged, ex.Message, null, null);
         }
+    }
+
+    internal static bool HasValidPeSignature(Stream fs)
+    {
+        long length = fs.Length;
+        if (length < 0x40)
+            return false;
+
+        Span<byte> dosHeader = stackalloc byte[0x40];
+        fs.Position = 0;
+        fs.ReadExactly(dosHeader);
+        if (dosHeader[0] != (byte)'M' || dosHeader[1] != (byte)'Z')
+            return false;
+
+        uint peOffset = BinaryPrimitives.ReadUInt32LittleEndian(dosHeader.Slice(0x3C, 4));
+        if (peOffset > (ulong)(length - 4))
+            return false;
+
+        Span<byte> peSig = stackalloc byte[4];
+        fs.Position = peOffset;
+        fs.ReadExactly(peSig);
+        return peSig[0] == (byte)'P' &&
+               peSig[1] == (byte)'E' &&
+               peSig[2] == 0 &&
+               peSig[3] == 0;
     }
 
     internal static bool HasValidPeSignature(ReadOnlySpan<byte> bytes)
@@ -647,79 +578,6 @@ public static class ModIntegrityScanner
                bytes[off + 1] == (byte)'E' &&
                bytes[off + 2] == 0 &&
                bytes[off + 3] == 0;
-    }
-
-    private static ManagedBaselineInfo? TryReadManagedBaseline(
-        string managedDir,
-        string assemblyName,
-        Dictionary<string, ManagedBaselineInfo?> cache)
-    {
-        if (cache.TryGetValue(assemblyName, out ManagedBaselineInfo? cached))
-            return cached;
-
-        ManagedBaselineInfo? result = null;
-        string path = Path.Combine(managedDir, assemblyName + ".dll");
-        if (File.Exists(path))
-        {
-            try
-            {
-                using Stream fs = PlaysetModScanner.OpenSharedRead(path);
-                using var peReader = new PEReader(fs);
-                if (peReader.HasMetadata)
-                {
-                    MetadataReader md = peReader.GetMetadataReader();
-                    if (md.IsAssembly)
-                    {
-                        Guid mvid = md.GetGuid(md.GetModuleDefinition().Mvid);
-                        Version ver = PlaysetModScanner.NormalizeEcmaVersion(md.GetAssemblyDefinition().Version);
-                        result = new ManagedBaselineInfo(mvid, ver);
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException or IOException or UnauthorizedAccessException or SecurityException or ArgumentException or NotSupportedException or OverflowException)
-            {
-                // 容错：Managed/ 占位文件或损坏时返回 null，调用方静默跳过产出 BundledBuiltInAssembly
-                result = null;
-            }
-        }
-
-        cache[assemblyName] = result;
-        return result;
-    }
-
-    private static void EvaluateLoadability(List<CandidateAssembly> candidates, HashSet<string>? builtInManagedNames)
-    {
-        if (builtInManagedNames == null)
-        {
-            foreach (CandidateAssembly c in candidates)
-                c.CanBeLoaded = true;
-            return;
-        }
-
-        bool changed = true;
-        while (changed)
-        {
-            changed = false;
-            var availableModNames = new HashSet<string>(
-                candidates.Where(c => c.CanBeLoaded).Select(c => c.AssemblyName),
-                StringComparer.OrdinalIgnoreCase);
-
-            foreach (CandidateAssembly c in candidates)
-            {
-                if (!c.CanBeLoaded)
-                    continue;
-
-                foreach (string refName in c.ReferencedNames)
-                {
-                    if (!builtInManagedNames.Contains(refName) && !availableModNames.Contains(refName))
-                    {
-                        c.CanBeLoaded = false;
-                        changed = true;
-                        break;
-                    }
-                }
-            }
-        }
     }
 
     private static string? TryFindOverridingLocalPackageName(
@@ -779,22 +637,6 @@ public static class ModIntegrityScanner
 
         fingerprint = default;
         return false;
-    }
-
-    private static bool DirectoryHasAnyFiles(string dirPath)
-    {
-        if (!Directory.Exists(dirPath))
-            return false;
-
-        try
-        {
-            using IEnumerator<string> enumerator = Directory.EnumerateFiles(dirPath, "*", SearchOption.AllDirectories).GetEnumerator();
-            return enumerator.MoveNext();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
-        {
-            return false;
-        }
     }
 
     private static ConcurrentBag<IntegrityFinding> GetPkgBag(

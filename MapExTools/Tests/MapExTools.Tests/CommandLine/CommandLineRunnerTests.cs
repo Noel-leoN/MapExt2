@@ -664,20 +664,8 @@ public sealed class CommandLineRunnerTests : IDisposable
     [Fact]
     public void Pos14_CheckIntegrity_StandaloneAndWithPlayset_Exits0AndDecouplesFromCheckConflicts()
     {
-        // 建立临时假游戏目录（含 Managed + 启用的 doorstop_config.ini + BepInEx/core/0Harmony.dll）
-        string fakeGameDir = Path.Combine(_root, "FakeGame");
-        string managedDir = Path.Combine(fakeGameDir, "Cities2_Data", "Managed");
-        string bepCoreDir = Path.Combine(fakeGameDir, "BepInEx", "core");
-        Directory.CreateDirectory(managedDir);
-        Directory.CreateDirectory(bepCoreDir);
-        File.WriteAllText(Path.Combine(fakeGameDir, "doorstop_config.ini"), "[General]\nenabled = true\n");
-        File.WriteAllBytes(Path.Combine(bepCoreDir, "0Harmony.dll"), BuildMinimalPlainLib("0Harmony"));
-        File.WriteAllBytes(Path.Combine(managedDir, typeof(object).Assembly.GetName().Name! + ".dll"), BuildMinimalPlainLib(typeof(object).Assembly.GetName().Name!));
-        File.WriteAllBytes(Path.Combine(managedDir, "System.Runtime.dll"), BuildMinimalPlainLib("System.Runtime"));
-        _location = new GameLocateResult(
-            new GameLocation(Path.Combine(fakeGameDir, "Cities2.exe"), GameLocationSource.Manual, true),
-            null,
-            null);
+        // 纯 --check-integrity 不依赖游戏安装目录（即使 _location = None 也能完整执行）
+        _location = GameLocateResult.None;
 
         // 活跃播放集 ps-active：干净 Mod；非活跃播放集 ps-alt：含 RWX 节谨慎 DLL + 非 PE 备注 DLL
         string activeModDir = Path.Combine(Paths.ModsCacheDir, "pdx_mods", "50001_1");
@@ -722,14 +710,14 @@ public sealed class CommandLineRunnerTests : IDisposable
         Assert.Equal(ExitCodes.Success, helpCode);
         Assert.Contains("--check-integrity", helpOut, StringComparison.Ordinal);
 
-        // 2. 故意写坏 MapExtPDX.coc：纯 --check-integrity 不依赖 .coc，正常退出码 0
+        // 2. 故意写坏 MapExtPDX.coc：纯 --check-integrity 不依赖 .coc 也不依赖游戏目录，正常退出码 0
         WriteCoc("MapExtPDX\r\n{\n    \"PatchModeChoice\": \"ModeA\"\n    \"EnableDemandEcoSystem\": true\n}\r\n");
 
         (int activeCode, string activeOut, string activeErr) = RunSplit("--check-integrity");
         Assert.Equal(ExitCodes.Success, activeCode);
         Assert.Equal(string.Empty, activeErr);
         Assert.Contains("Active Clean Set", activeOut, StringComparison.Ordinal);
-        Assert.Contains("0Harmony", activeOut, StringComparison.Ordinal);
+        Assert.Contains(IntegrityText.ScopeNote(Lang), activeOut, StringComparison.Ordinal);
         Assert.DoesNotContain("Suspect Alt Mod", activeOut, StringComparison.Ordinal);
 
         // 3. --check-integrity --playset ps-alt：检测出 Caution（RWX）与 Info（非 PE），退出码仍为 0
@@ -737,6 +725,7 @@ public sealed class CommandLineRunnerTests : IDisposable
         Assert.Equal(ExitCodes.Success, altCode);
         Assert.Equal(string.Empty, altErr);
         Assert.Contains("Alt Audit Set", altOut, StringComparison.Ordinal);
+        Assert.Contains(IntegrityText.ScopeNote(Lang), altOut, StringComparison.Ordinal);
         Assert.Contains($"[{IntegrityText.SeverityBadge(IntegritySeverity.Caution, Lang)}] Suspect Alt Mod v2.1.0", altOut, StringComparison.Ordinal);
         Assert.Contains("SuspectAlt.dll", altOut, StringComparison.Ordinal);
         Assert.Contains("libmac.dll", altOut, StringComparison.Ordinal);
@@ -748,7 +737,12 @@ public sealed class CommandLineRunnerTests : IDisposable
         Assert.Equal(string.Empty, confErr);
         Assert.DoesNotContain(IntegrityText.SeverityBadge(IntegritySeverity.Caution, Lang), confOut, StringComparison.Ordinal);
         Assert.DoesNotContain("RWX", confOut, StringComparison.Ordinal);
-        Assert.DoesNotContain("Doorstop", confOut, StringComparison.Ordinal);
+
+        // 5. playset_config.json 损坏时 --check-integrity 与 --check-conflicts 对齐：写 stderr 并返回退出码 Error(1)
+        File.WriteAllText(Paths.PlaysetConfigFile, "{ broken json");
+        (int brokenCode, _, string brokenErr) = RunSplit("--check-integrity");
+        Assert.Equal(ExitCodes.Error, brokenCode);
+        Assert.False(string.IsNullOrWhiteSpace(brokenErr));
     }
 
     private static byte[] BuildMinimalPlainLib(string asmName) =>

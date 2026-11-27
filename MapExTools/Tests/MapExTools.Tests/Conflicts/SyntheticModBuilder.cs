@@ -248,7 +248,8 @@ internal static class SyntheticModBuilder
         bool addGlobalMethod,
         bool addGlobalField,
         bool addCleanCctor,
-        bool addDangerousCctorStind)
+        bool addDangerousCctorStind,
+        string globalMethodName = "DecryptAll")
     {
         var md = new MetadataBuilder();
         var il = new BlobBuilder();
@@ -282,7 +283,7 @@ internal static class SyntheticModBuilder
         if (addGlobalMethod)
         {
             int rva = ilEncoder.AddMethodBody(new InstructionEncoder(BuildSimpleVoidRetIl()));
-            md.AddMethodDefinition(MethodAttributes.Public | MethodAttributes.Static, MethodImplAttributes.IL, md.GetOrAddString("DecryptAll"), voidSigHandle, rva, MetadataTokens.ParameterHandle(1));
+            md.AddMethodDefinition(MethodAttributes.Public | MethodAttributes.Static, MethodImplAttributes.IL, md.GetOrAddString(globalMethodName), voidSigHandle, rva, MetadataTokens.ParameterHandle(1));
             nextMethod++;
         }
 

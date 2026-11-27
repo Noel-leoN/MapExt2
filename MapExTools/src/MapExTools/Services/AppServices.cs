@@ -20,7 +20,7 @@ public sealed class AppServices
         Coc = new CocSession(paths);
         RefreshGameLocation();
         Conflicts = new ConflictScanService(paths, Coc, () => GameLocation.Game?.GameDir);
-        Integrity = new IntegrityScanService(paths, () => GameLocation.Game?.GameDir);
+        Integrity = new IntegrityScanService(paths);
     }
 
     public UserDataPaths Paths { get; }
@@ -54,7 +54,6 @@ public sealed class AppServices
         if (!string.Equals(before, GameLocation.Game?.GameDir, StringComparison.OrdinalIgnoreCase))
         {
             Conflicts?.TriggerScan();
-            Integrity?.MarkEnvironmentChanged();
         }
 
         return GameLocation;

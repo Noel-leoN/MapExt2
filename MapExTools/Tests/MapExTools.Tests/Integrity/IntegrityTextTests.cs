@@ -28,6 +28,7 @@ public sealed class IntegrityTextTests
         new(IntegrityFindingKind.HiddenOrControlIdentifiers, IntegritySeverity.Caution, "HiddenChars", "ModE.dll", "4", "\u200B"),
         new(IntegrityFindingKind.MixedModeNativeCode, IntegritySeverity.Caution, "MixedMode", "Mixed.dll"),
         new(IntegrityFindingKind.IdentityMasquerade, IntegritySeverity.Caution, "AssemblyName", "Fake.dll", "System.Core"),
+        new(IntegrityFindingKind.IdentityMasquerade, IntegritySeverity.Caution, "HarmonyFileName", "0Harmony.dll", "EvilMod"),
         new(IntegrityFindingKind.IdentityMasquerade, IntegritySeverity.Caution, "BuiltInFileName", "System.Xml.dll", "EvilMod"),
         new(IntegrityFindingKind.IdentityMasquerade, IntegritySeverity.Caution, "BurstSuffix", "Evil_win_x86_64.dll", "EvilMod"),
         new(IntegrityFindingKind.SuspiciousNativePInvoke, IntegritySeverity.Caution, "Business", "Native.dll", "VirtualProtect, IsDebuggerPresent"),
@@ -39,13 +40,16 @@ public sealed class IntegrityTextTests
         new(IntegrityFindingKind.DynamicEncryptedOrCompiledPayload, IntegritySeverity.Caution, "RuntimeCompile", "Dyn5.dll", "CSharpCodeProvider..ctor"),
         new(IntegrityFindingKind.DynamicEncryptedOrCompiledPayload, IntegritySeverity.Caution, "ShellExec", "Dyn6.dll", "Process.Start", "powershell"),
         new(IntegrityFindingKind.PackedNativeLibrary, IntegritySeverity.Caution, "Section", "native_packed.dll", "UPX0, UPX1"),
+        new(IntegrityFindingKind.HarmonyAssemblyIssue, IntegritySeverity.Caution, "WrongVersion", "0Harmony.dll", "2.3.6"),
+        new(IntegrityFindingKind.HarmonyAssemblyIssue, IntegritySeverity.Caution, "BundledHarmonyX", "0Harmony.dll", "2.9.0", "HarmonyX"),
+        new(IntegrityFindingKind.HarmonyAssemblyIssue, IntegritySeverity.Caution, "WrongTargetFramework", "0Harmony.dll", "net5.0"),
+        new(IntegrityFindingKind.HarmonyAssemblyIssue, IntegritySeverity.Caution, "UnofficialOrModified", "0Harmony.dll", "AABBCCDDEEFF"),
         new(IntegrityFindingKind.EmbeddedAssemblyLoader, IntegritySeverity.Info, "MergedHarmony", "Merged.dll", "Assembly.Load"),
         new(IntegrityFindingKind.EmbeddedAssemblyLoader, IntegritySeverity.Info, "CosturaOrPlain", "CosturaMod.dll", "Assembly.Load"),
         new(IntegrityFindingKind.EmbeddedAssemblyLoader, IntegritySeverity.Info, "UnknownSource", "PlainLoad.dll", "Assembly.Load"),
         new(IntegrityFindingKind.DynamicAssemblyEmit, IntegritySeverity.Info, "MergedHarmony", "Merged.dll"),
         new(IntegrityFindingKind.DynamicAssemblyEmit, IntegritySeverity.Info, "Standalone", "CodeGen.dll"),
         new(IntegrityFindingKind.SuppressIldasmNotice, IntegritySeverity.Info, null, "Suppressed.dll"),
-        new(IntegrityFindingKind.BundledBuiltInAssembly, IntegritySeverity.Info, null, "Newtonsoft.Json.dll", "13.0.1", "13.0.2"),
     ];
 
     [Theory]
@@ -166,7 +170,7 @@ public sealed class IntegrityTextTests
     [InlineData(UiLanguage.English)]
     [InlineData(UiLanguage.SimplifiedChinese)]
     [InlineData(UiLanguage.TraditionalChinese)]
-    public void StatusBanner_HeaderSummary_EnvironmentNotes_AndMarkdownExport_RenderCleanly(string lang)
+    public void StatusBanner_HeaderSummary_AndMarkdownExport_RenderCleanly(string lang)
     {
         var cautionItem = new ModIntegrityItem(
             "pdx_mods:90001",
@@ -176,7 +180,7 @@ public sealed class IntegrityTextTests
             "1.2.3",
             @"D:\Mods\90001_1",
             IntegritySeverity.Caution,
-            [s_allFindings[7], s_allFindings[20]]);
+            [s_allFindings[7], s_allFindings[21]]);
 
         var infoItem = new ModIntegrityItem(
             "usermods:LocalPack",
@@ -186,7 +190,7 @@ public sealed class IntegrityTextTests
             null,
             @"D:\Mods\LocalPack",
             IntegritySeverity.Info,
-            [s_allFindings[32]]);
+            [s_allFindings[^1]]);
 
         var reportWithBoth = new ModIntegrityReport(
             EffectivePlaysetId: "ps-2",
@@ -197,7 +201,6 @@ public sealed class IntegrityTextTests
             ScannedMethodCount: 4200,
             Elapsed: TimeSpan.FromMilliseconds(42.4),
             ScannedAtUtc: DateTime.UtcNow,
-            Environment: new IntegrityEnvironmentInfo(ManagedDirectoryAvailable: true, HasExternalInjectorInGameDir: true, HasBepInExHarmonyInGameDir: true),
             Items: [cautionItem, infoItem],
             CautionCount: 1,
             InfoCount: 1);
@@ -205,6 +208,7 @@ public sealed class IntegrityTextTests
         DetailLine cautionBanner = IntegrityText.StatusBanner(reportWithBoth, lang);
         Assert.Equal(PackageTone.Warning, cautionBanner.Tone);
         Assert.Contains("1", cautionBanner.Value, StringComparison.Ordinal);
+        Assert.Contains("Harmony", cautionBanner.Value, StringComparison.Ordinal);
         AssertForbiddenWords(cautionBanner.Value);
 
         string header = IntegrityText.HeaderSummary(reportWithBoth, lang);
@@ -213,25 +217,15 @@ public sealed class IntegrityTextTests
         Assert.Contains("4200", header, StringComparison.Ordinal);
         Assert.Contains("42", header, StringComparison.Ordinal);
 
-        string? envHarmony = IntegrityText.EnvironmentNote(reportWithBoth.Environment, lang);
-        Assert.NotNull(envHarmony);
-        Assert.Contains("0Harmony", envHarmony, StringComparison.Ordinal);
-        AssertForbiddenWords(envHarmony);
-        Assert.Null(IntegrityText.ManagedUnavailableNote(reportWithBoth.Environment, lang));
+        string scopeNote = IntegrityText.ScopeNote(lang);
+        Assert.False(string.IsNullOrWhiteSpace(scopeNote));
+        Assert.DoesNotContain("Integrity.", scopeNote, StringComparison.Ordinal);
+        AssertForbiddenWords(scopeNote);
 
-        string? envNoHarmony = IntegrityText.EnvironmentNote(new IntegrityEnvironmentInfo(true, true, false), lang);
-        Assert.NotNull(envNoHarmony);
-        Assert.DoesNotContain("0Harmony", envNoHarmony, StringComparison.Ordinal);
-        AssertForbiddenWords(envNoHarmony);
-
-        Assert.Null(IntegrityText.EnvironmentNote(new IntegrityEnvironmentInfo(true, false, false), lang));
-        string? noManaged = IntegrityText.ManagedUnavailableNote(new IntegrityEnvironmentInfo(false, false, false), lang);
-        Assert.NotNull(noManaged);
-        AssertForbiddenWords(noManaged);
-
-        // Markdown：仅 Caution vs 含 Info
+        // Markdown：仅 Caution vs 含 Info（均包含检查范围说明）
         string mdCautionOnly = IntegrityText.FormatIntegrityMarkdown(reportWithBoth, includeInfoItems: false, lang);
         Assert.Contains("Preview Set", mdCautionOnly, StringComparison.Ordinal);
+        Assert.Contains(scopeNote, mdCautionOnly, StringComparison.Ordinal);
         Assert.Contains("Suspect Mod", mdCautionOnly, StringComparison.Ordinal);
         Assert.Contains("v1.2.3", mdCautionOnly, StringComparison.Ordinal);
         Assert.Contains(IntegrityText.SeverityBadge(IntegritySeverity.Caution, lang), mdCautionOnly, StringComparison.Ordinal);

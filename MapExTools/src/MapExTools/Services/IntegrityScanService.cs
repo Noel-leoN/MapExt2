@@ -10,14 +10,14 @@ namespace MapExTools.Services;
 /// 窗口级独立的按需模组完整性检查服务（v1.2）：
 /// <list type="bullet">
 /// <item>构造时不自动启动、不挂接主窗口 1.5 秒 <c>Poll()</c> 定时器，仅响应用户手动点击「开始完整性检查」；</item>
+/// <item>严格仅只读检查用户配置目录（<c>UserData</c>）下的已启用模组 DLL，不访问游戏安装目录；</item>
 /// <item>跨界面语言切换直接复用语言无关的 <see cref="Report"/> 与 <see cref="_integrityCache"/> 指纹缓存，零重扫；</item>
-/// <item>游戏目录、播放集选择或磁盘状态变化时仅标记过期，绝不自动启动后台扫描。</item>
+/// <item>播放集选择或模组目录状态变化时仅标记过期，绝不自动启动后台扫描。</item>
 /// </list>
 /// </summary>
 public sealed class IntegrityScanService
 {
     private readonly UserDataPaths _paths;
-    private readonly Func<string?> _gameDirProvider;
     private readonly object _gate = new();
     private readonly ConcurrentDictionary<AssemblyFileFingerprint, AssemblyIntegrityResult> _integrityCache = new();
 
@@ -25,15 +25,11 @@ public sealed class IntegrityScanService
     private long _requestSeq;
     private bool _isScanning;
     private bool _environmentChanged;
-    private string? _lastScannedGameDir;
 
-    public IntegrityScanService(UserDataPaths paths, Func<string?> gameDirProvider)
+    public IntegrityScanService(UserDataPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        ArgumentNullException.ThrowIfNull(gameDirProvider);
-
         _paths = paths;
-        _gameDirProvider = gameDirProvider;
     }
 
     /// <summary>扫描状态、进度、报告或过期标记变化时在 UI 线程触发。</summary>
@@ -59,7 +55,6 @@ public sealed class IntegrityScanService
     public void StartScan(string? targetPlaysetId = null, bool clearCache = false)
     {
         string? normalizedTarget = string.IsNullOrWhiteSpace(targetPlaysetId) ? null : targetPlaysetId.Trim();
-        string? gameDir = _gameDirProvider();
 
         if (clearCache)
             _integrityCache.Clear();
@@ -76,7 +71,7 @@ public sealed class IntegrityScanService
             _isScanning = true;
         }
 
-        CancelAndDisposeQuietly(previousCts);
+        CancelQuietly(previousCts);
 
         DispatchToUi(() =>
         {
@@ -89,7 +84,7 @@ public sealed class IntegrityScanService
             Changed?.Invoke(this, EventArgs.Empty);
         });
 
-        _ = RunScanAsync(normalizedTarget, gameDir, reqSeq, nextCts);
+        _ = RunScanAsync(normalizedTarget, reqSeq, nextCts);
     }
 
     /// <summary>请求取消当前进行中的完整性扫描。</summary>
@@ -163,10 +158,6 @@ public sealed class IntegrityScanService
         {
             if (_environmentChanged)
                 return true;
-
-            string? currentGameDir = _gameDirProvider();
-            if (!string.Equals(_lastScannedGameDir, currentGameDir, StringComparison.OrdinalIgnoreCase))
-                return true;
         }
 
         if (currentPlayset != null)
@@ -200,7 +191,7 @@ public sealed class IntegrityScanService
         return false;
     }
 
-    private async Task RunScanAsync(string? targetPlaysetId, string? gameDir, long reqSeq, CancellationTokenSource cts)
+    private async Task RunScanAsync(string? targetPlaysetId, long reqSeq, CancellationTokenSource cts)
     {
         long lastProgressTick = 0;
         var progress = new SynchronousProgress<IntegrityScanProgress>(p =>
@@ -223,7 +214,7 @@ public sealed class IntegrityScanService
         try
         {
             ModIntegrityReport report = await Task.Run(
-                () => ModIntegrityScanner.Scan(_paths, gameDir, targetPlaysetId, _integrityCache, progress, cts.Token),
+                () => ModIntegrityScanner.Scan(_paths, targetPlaysetId, _integrityCache, progress, cts.Token),
                 cts.Token);
 
             bool apply;
@@ -234,7 +225,6 @@ public sealed class IntegrityScanService
                 {
                     _isScanning = false;
                     _environmentChanged = false;
-                    _lastScannedGameDir = gameDir;
                 }
             }
 
@@ -320,7 +310,7 @@ public sealed class IntegrityScanService
             return reqSeq == _requestSeq;
     }
 
-    private static void CancelAndDisposeQuietly(CancellationTokenSource? cts)
+    private static void CancelQuietly(CancellationTokenSource? cts)
     {
         if (cts == null)
             return;

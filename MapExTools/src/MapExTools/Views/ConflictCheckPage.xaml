@@ -265,11 +265,10 @@
                         <TextBlock x:Name="IntegrityMetaText" FontSize="12" Margin="0,3,0,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                    TextWrapping="Wrap" Visibility="Collapsed" />
+                        <TextBlock x:Name="IntegrityScopeText" FontSize="11.5" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap" Visibility="Collapsed" />
                         <TextBlock x:Name="IntegrityStaleText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
-                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
-                        <TextBlock x:Name="ExternalInjectorText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
-                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
-                        <TextBlock x:Name="IntegrityManagedNoteText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
                                    TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
                         <TextBlock x:Name="IntegrityErrorText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
                                    TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />

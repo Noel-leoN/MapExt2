@@ -86,29 +86,8 @@ public static class IntegrityText
             elapsedMs);
     }
 
-    /// <summary>游戏目录 Doorstop / BepInEx 外部注入器环境备注；未检测到时返回 null。</summary>
-    public static string? EnvironmentNote(IntegrityEnvironmentInfo environment, string language)
-    {
-        ArgumentNullException.ThrowIfNull(environment);
-
-        if (!environment.HasExternalInjectorInGameDir)
-            return null;
-
-        return Strings.Get(
-            language,
-            environment.HasBepInExHarmonyInGameDir
-                ? "Integrity.Env.ExternalInjectorWithHarmony"
-                : "Integrity.Env.ExternalInjector");
-    }
-
-    /// <summary>当游戏目录未定位（无法对照 <c>Cities2_Data/Managed</c> 与外部注入器）时的知情说明。</summary>
-    public static string? ManagedUnavailableNote(IntegrityEnvironmentInfo environment, string language)
-    {
-        ArgumentNullException.ThrowIfNull(environment);
-        return environment.ManagedDirectoryAvailable
-            ? null
-            : Strings.Get(language, "Integrity.Env.ManagedUnavailable");
-    }
+    /// <summary>检查范围说明：明确仅覆盖用户配置目录下已启用模组 DLL，不读取游戏安装目录。</summary>
+    public static string ScopeNote(string language) => Strings.Get(language, "Integrity.ScopeNote");
 
     /// <summary>按无损 1 对 1 映射表实时将语言无关的 <see cref="IntegrityFinding"/> 渲染为目标语言的中性事实说明。</summary>
     public static string DescribeFinding(IntegrityFinding finding, string language)
@@ -152,6 +131,7 @@ public static class IntegrityText
             IntegrityFindingKind.IdentityMasquerade => finding.SubKind switch
             {
                 "BurstSuffix" => Format(language, "Integrity.Find.MasqueradeBurst", file, arg1),
+                "HarmonyFileName" => Format(language, "Integrity.Find.MasqueradeHarmonyFile", file, arg1),
                 "BuiltInFileName" => Format(language, "Integrity.Find.MasqueradeBuiltInFile", file, arg1),
                 _ => Format(language, "Integrity.Find.MasqueradeAssemblyName", file, arg1),
             },
@@ -166,6 +146,8 @@ public static class IntegrityText
 
             IntegrityFindingKind.PackedNativeLibrary =>
                 Format(language, "Integrity.Find.PackedNative", file, arg1),
+
+            IntegrityFindingKind.HarmonyAssemblyIssue => DescribeHarmonyIssue(finding.SubKind, file, arg1, language),
 
             IntegrityFindingKind.EmbeddedAssemblyLoader => finding.SubKind switch
             {
@@ -183,9 +165,6 @@ public static class IntegrityText
             IntegrityFindingKind.SuppressIldasmNotice =>
                 Format(language, "Integrity.Find.SuppressIldasm", file),
 
-            IntegrityFindingKind.BundledBuiltInAssembly =>
-                Format(language, "Integrity.Find.BundledBuiltIn", file, arg1, arg2),
-
             _ => file,
         };
     }
@@ -202,15 +181,10 @@ public static class IntegrityText
         sb.AppendLine();
         sb.Append("- ").AppendLine(StatusBanner(report, language).Value);
         sb.Append("- ").AppendLine(HeaderSummary(report, language));
+        sb.Append("- ").AppendLine(ScopeNote(language));
 
         if (!string.IsNullOrEmpty(report.PlaysetConfigError))
             sb.Append("- ").AppendLine(Format(language, "Conflicts.PlaysetReadError", report.PlaysetConfigError));
-
-        if (EnvironmentNote(report.Environment, language) is { } envNote)
-            sb.Append("- ").AppendLine(envNote);
-
-        if (ManagedUnavailableNote(report.Environment, language) is { } noManaged)
-            sb.Append("- ").AppendLine(noManaged);
 
         List<ModIntegrityItem> visibleItems = includeInfoItems
             ? report.Items.ToList()
@@ -343,6 +317,14 @@ public static class IntegrityText
 
         return mainText;
     }
+
+    private static string DescribeHarmonyIssue(string? subKind, string file, string detail, string language) => subKind switch
+    {
+        "BundledHarmonyX" => Format(language, "Integrity.Find.HarmonyBundledHarmonyX", file, string.IsNullOrWhiteSpace(detail) ? "?" : detail),
+        "WrongTargetFramework" => Format(language, "Integrity.Find.HarmonyWrongTfm", file, string.IsNullOrWhiteSpace(detail) ? ".NET Core" : detail),
+        "UnofficialOrModified" => Format(language, "Integrity.Find.HarmonyUnofficial", file, string.IsNullOrWhiteSpace(detail) ? "?" : detail),
+        _ => Format(language, "Integrity.Find.HarmonyWrongVersion", file, string.IsNullOrWhiteSpace(detail) ? "?" : detail),
+    };
 
     private static string EscapeMarkdownInline(string text) =>
         text.Replace("\r", " ", StringComparison.Ordinal)

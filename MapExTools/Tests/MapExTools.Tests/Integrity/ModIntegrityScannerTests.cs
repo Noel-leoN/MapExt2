@@ -39,16 +39,12 @@ public sealed class ModIntegrityScannerTests : IDisposable
     }
 
     // =========================================================================
-    // 正例 2（同包附属 Helper.dll）与正例 6（Masquerade 必须先于 Managed/ 内置库跳过）
+    // 正例 2（同包附属 Helper.dll）与正例 6（静态保留文件名 / 0Harmony.dll 伪装 / Burst 后缀 / IMod 落选不隐身）
     // =========================================================================
 
     [Fact]
-    public void Pos02AndPos06_SiblingHelperRwx_AndMasqueradeBeforeBuiltInSkip_AllReported()
+    public void Pos02AndPos06_SiblingHelperRwx_StaticReservedFileName_HarmonyFileName_BurstSuffix_AndLosingIModMasquerade_AllReported()
     {
-        string gameDir = CreateFakeGameDirWithManaged(out string managedDir);
-        WriteManagedBaseline(managedDir, "System.Xml", new Version(4, 0, 0));
-        WriteManagedBaseline(managedDir, "System.Core", new Version(4, 0, 0));
-
         // 包 1：干净外壳 IMod + 同包附属 Helper.dll 含 RWX 段
         string mod1Dir = CreatePdxModDir("10001", "1");
         File.WriteAllBytes(Path.Combine(mod1Dir, "ShellMod.dll"), BuildSimpleIMod("ShellMod", new Version(1, 0, 0)));
@@ -57,22 +53,33 @@ public sealed class ModIntegrityScannerTests : IDisposable
             addCharacteristics: SectionCharacteristics.MemExecute | SectionCharacteristics.MemWrite);
         File.WriteAllBytes(Path.Combine(mod1Dir, "Helper.dll"), rwxHelper);
 
-        // 包 2：磁盘名 System.Xml.dll 且内部名冒用另一冷门 Managed 库 System.Core（非 IMod）
-        // 验证 BuiltInFileName 伪装排在 Managed/ 内置库跳过之前！
+        // 包 2：磁盘名 System.Xml.dll 且内部名冒用 System.Core（非 IMod，纯静态保留名无需游戏目录）
         string mod2Dir = CreatePdxModDir("10002", "1");
         File.WriteAllBytes(Path.Combine(mod2Dir, "System.Xml.dll"), BuildPlainLib("System.Core", new Version(4, 0, 0)));
 
-        // 包 3：磁盘名 Evil_win_x86_64.dll（Burst 后缀）且内部名冒用冷门 Managed 库 System.Core（非 IMod）
-        // 验证 BurstSuffix 伪装排在 Managed/ 内置库跳过之前！
+        // 包 3：磁盘名 Evil_win_x86_64.dll（Burst 后缀）但实际为托管程序集
         string mod3Dir = CreatePdxModDir("10003", "1");
         File.WriteAllBytes(Path.Combine(mod3Dir, "Evil_win_x86_64.dll"), BuildPlainLib("System.Core", new Version(4, 0, 0)));
 
-        WriteSinglePlaysetConfig(["10001", "10002", "10003"]);
+        // 包 4：磁盘名 0Harmony.dll 但内部程序集名非 0Harmony -> HarmonyFileName 伪装
+        string mod4Dir = CreatePdxModDir("10004", "1");
+        File.WriteAllBytes(Path.Combine(mod4Dir, "0Harmony.dll"), BuildPlainLib("SneakyHelper", new Version(2, 2, 2)));
 
-        ModIntegrityReport report = Scan(gameDir);
+        // 包 5：实现 IMod 且内部名冒充 0Harmony（v1.0.0），同时在本地 Mods/ 放一个更高版本 0Harmony（v2.2.2）让它落选
+        // 验证 IMod 冒名 0Harmony 即使输给本地 0Harmony 也绝不隐身！
+        string mod5Dir = CreatePdxModDir("10005", "1");
+        File.WriteAllBytes(Path.Combine(mod5Dir, "EvilEntry.dll"), BuildSimpleIMod("0Harmony", new Version(1, 0, 0)));
 
-        Assert.True(report.Environment.ManagedDirectoryAvailable);
-        Assert.Equal(3, report.CautionCount);
+        string localDir = Path.Combine(_paths.ModsDir, "LocalWinner");
+        Directory.CreateDirectory(localDir);
+        File.WriteAllBytes(Path.Combine(localDir, "0Harmony.dll"), BuildPlainLib("0Harmony", new Version(2, 2, 2)));
+
+        WriteSinglePlaysetConfig(["10001", "10002", "10003", "10004", "10005"]);
+
+        ModIntegrityReport report = Scan();
+
+        // 5 个订阅包 + LocalWinner（合成非官方 0Harmony 2.2.2 -> UnofficialOrModified）= 6 个 Caution
+        Assert.Equal(6, report.CautionCount);
         Assert.Equal(0, report.InfoCount);
 
         ModIntegrityItem item1 = Assert.Single(report.Items, i => i.PdxModId == "10001");
@@ -80,28 +87,32 @@ public sealed class ModIntegrityScannerTests : IDisposable
 
         ModIntegrityItem item2 = Assert.Single(report.Items, i => i.PdxModId == "10002");
         Assert.Contains(item2.Findings, f => f.Kind == IntegrityFindingKind.IdentityMasquerade && f.SubKind == "BuiltInFileName");
-        Assert.DoesNotContain(item2.Findings, f => f.Kind == IntegrityFindingKind.BundledBuiltInAssembly);
 
         ModIntegrityItem item3 = Assert.Single(report.Items, i => i.PdxModId == "10003");
         Assert.Contains(item3.Findings, f => f.Kind == IntegrityFindingKind.IdentityMasquerade && f.SubKind == "BurstSuffix");
-        Assert.DoesNotContain(item3.Findings, f => f.Kind == IntegrityFindingKind.BundledBuiltInAssembly);
+
+        ModIntegrityItem item4 = Assert.Single(report.Items, i => i.PdxModId == "10004");
+        Assert.Contains(item4.Findings, f => f.Kind == IntegrityFindingKind.IdentityMasquerade && f.SubKind == "HarmonyFileName");
+
+        ModIntegrityItem item5 = Assert.Single(report.Items, i => i.PdxModId == "10005");
+        Assert.Contains(item5.Findings, f => f.Kind == IntegrityFindingKind.IdentityMasquerade && f.SubKind == "AssemblyName" && f.Arg1 == "0Harmony");
     }
 
     // =========================================================================
-    // 正例 9：逐文件本地覆盖降级（防 0Harmony 反噬 + 防 Mods/ 散落文件串判 + 合法降级且不被跳过）
+    // 正例 9：逐文件本地覆盖降级（防共享库反噬 + 防 Mods/ 散落文件串判 + 合法降级且不被跳过）
     // =========================================================================
 
     [Fact]
-    public void Pos09_PerFileLocalOverride_GuardsAgainstHarmonyAndLooseFiles_AndReportsDowngradedShadowedPkg()
+    public void Pos09_PerFileLocalOverride_GuardsAgainstSharedLibAndLooseFiles_AndReportsDowngradedShadowedPkg()
     {
-        // 场景 A：订阅包含被本地覆盖的 0Harmony.dll（非 IMod）+ 损坏 MainModA.dll（本地无 MainModA.dll）-> 必须维持 Caution
+        // 场景 A：订阅包含被本地覆盖的共享库 SharedHelper.dll（非 IMod）+ 损坏 MainModA.dll（本地无 MainModA.dll）-> 必须维持 Caution
         string pdxA = CreatePdxModDir("20001", "1");
-        File.WriteAllBytes(Path.Combine(pdxA, "0Harmony.dll"), BuildPlainLib("0Harmony", new Version(2, 2, 2)));
+        File.WriteAllBytes(Path.Combine(pdxA, "SharedHelper.dll"), BuildPlainLib("SharedHelper", new Version(1, 0, 0)));
         File.WriteAllBytes(Path.Combine(pdxA, "MainModA.dll"), SyntheticModBuilder.BuildNetmoduleWithoutAssemblyDll());
 
-        string localHarmonyDir = Path.Combine(_paths.ModsDir, "LocalHarmonyHost");
-        Directory.CreateDirectory(localHarmonyDir);
-        File.WriteAllBytes(Path.Combine(localHarmonyDir, "0Harmony.dll"), BuildPlainLib("0Harmony", new Version(2, 3, 0)));
+        string localHelperDir = Path.Combine(_paths.ModsDir, "LocalSharedHost");
+        Directory.CreateDirectory(localHelperDir);
+        File.WriteAllBytes(Path.Combine(localHelperDir, "SharedHelper.dll"), BuildPlainLib("SharedHelper", new Version(2, 0, 0)));
 
         // 场景 B：订阅包 MainModB.dll（IMod）输给根目录散落 Mods/MainModB.dll，且订阅包还含损坏 Extra.dll；
         // 根目录另有一个无关散落文件 Mods/Extra.dll（属于另一个 usermods-file:Extra.dll 包，不在 MainModB 的 localPackageDlls 内）
@@ -128,7 +139,7 @@ public sealed class ModIntegrityScannerTests : IDisposable
 
         WriteSinglePlaysetConfig(["20001", "20002", "20003"]);
 
-        ModIntegrityReport report = Scan(gameDir: null);
+        ModIntegrityReport report = Scan();
 
         // 场景 A：维持 Caution(MalformedManaged)
         ModIntegrityItem itemA = Assert.Single(report.Items, i => i.PdxModId == "20001");
@@ -176,7 +187,7 @@ public sealed class ModIntegrityScannerTests : IDisposable
         // 以独占锁持有文件，迫使读取抛 IOException，验证绝不误归为 NotPortableExecutable
         using var lockStream = new FileStream(lockedPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        ModIntegrityReport report = Scan(gameDir: null);
+        ModIntegrityReport report = Scan();
 
         ModIntegrityItem item = Assert.Single(report.Items, i => i.PackageKey == "usermods:BrokenHeaderPack");
         Assert.Equal(IntegritySeverity.Caution, item.Severity);
@@ -187,37 +198,107 @@ public sealed class ModIntegrityScannerTests : IDisposable
     }
 
     // =========================================================================
-    // 正例 11 & 反例 14：随包携带 Managed/ 内置库 MVID 不同 -> Info；1 字节占位或同 MVID -> 静默跳过
+    // 独立 0Harmony 2.2.2 防伪全量拦截：即使落选于更高版本，错误版本/HarmonyX/非官方 2.2.2 仍全部检出且免扫内部
     // =========================================================================
 
     [Fact]
-    public void Pos11AndNeg14_BundledBuiltInMvidComparison_DifferentEmitsInfo_SameOrUnreadableBaselineSkipped()
+    public void Harmony222_WrongVersion_HarmonyX_AndUnofficial222_AllReportedEvenWhenLosingArbitration()
     {
-        string gameDir = CreateFakeGameDirWithManaged(out string managedDir);
+        // 包 1：随包 0Harmony v2.3.6（错误版本）
+        string mod1Dir = CreatePdxModDir("21001", "1");
+        File.WriteAllBytes(Path.Combine(mod1Dir, "0Harmony.dll"), BuildPlainLib("0Harmony", new Version(2, 3, 6)));
 
-        // 1. Managed/Newtonsoft.Json.dll（不同构建 MVID）
-        WriteManagedBaseline(managedDir, "Newtonsoft.Json", new Version(13, 0, 2));
-        // 2. Managed/SameLib.dll（与随包完全相同字节/MVID）
-        byte[] sameLibBytes = BuildPlainLib("SameLib", new Version(2, 0, 0));
-        File.WriteAllBytes(Path.Combine(managedDir, "SameLib.dll"), sameLibBytes);
-        // 3. Managed/StubLib.dll（1 字节占位不可读文件，读取 MVID 返回 null）
-        File.WriteAllBytes(Path.Combine(managedDir, "StubLib.dll"), [0x00]);
+        // 包 2：随包 HarmonyX v2.9.0（带 AssemblyProductAttribute("HarmonyX")）
+        string mod2Dir = CreatePdxModDir("21002", "1");
+        File.WriteAllBytes(Path.Combine(mod2Dir, "0Harmony.dll"), BuildHarmonyWithProduct("0Harmony", new Version(2, 9, 0), "HarmonyX"));
 
-        string modDir = Path.Combine(_paths.ModsDir, "BundledLibsPack");
-        Directory.CreateDirectory(modDir);
-        File.WriteAllBytes(Path.Combine(modDir, "Newtonsoft.Json.dll"), BuildPlainLib("Newtonsoft.Json", new Version(13, 0, 1)));
-        File.WriteAllBytes(Path.Combine(modDir, "SameLib.dll"), sameLibBytes);
-        File.WriteAllBytes(Path.Combine(modDir, "StubLib.dll"), BuildPlainLib("StubLib", new Version(1, 0, 0)));
+        // 包 3：随包 0Harmony v2.2.2 但 SHA-256 与官方不符（且比 v2.9.0 低、属于裁决落选方）
+        string mod3Dir = CreatePdxModDir("21003", "1");
+        File.WriteAllBytes(Path.Combine(mod3Dir, "0Harmony.dll"), BuildPlainLib("0Harmony", new Version(2, 2, 2)));
 
-        ModIntegrityReport report = Scan(gameDir);
+        WriteSinglePlaysetConfig(["21001", "21002", "21003"]);
 
-        ModIntegrityItem item = Assert.Single(report.Items, i => i.PackageKey == "usermods:BundledLibsPack");
-        Assert.Equal(IntegritySeverity.Info, item.Severity);
-        IntegrityFinding finding = Assert.Single(item.Findings);
-        Assert.Equal(IntegrityFindingKind.BundledBuiltInAssembly, finding.Kind);
-        Assert.Equal("Newtonsoft.Json.dll", finding.Arg0);
-        Assert.Equal("13.0.1", finding.Arg1);
-        Assert.Equal("13.0.2", finding.Arg2);
+        ModIntegrityReport report = Scan();
+
+        Assert.Equal(3, report.CautionCount);
+        Assert.Equal(0, report.InfoCount);
+        // 全部为独立 0Harmony，均免扫内部方法体
+        Assert.Equal(0, report.ScannedMethodCount);
+
+        ModIntegrityItem item1 = Assert.Single(report.Items, i => i.PdxModId == "21001");
+        Assert.Contains(item1.Findings, f => f.Kind == IntegrityFindingKind.HarmonyAssemblyIssue && f.SubKind == "WrongVersion" && f.Arg1 == "2.3.6");
+
+        ModIntegrityItem item2 = Assert.Single(report.Items, i => i.PdxModId == "21002");
+        Assert.Contains(item2.Findings, f => f.Kind == IntegrityFindingKind.HarmonyAssemblyIssue && f.SubKind == "BundledHarmonyX" && f.Arg1 == "2.9.0");
+
+        ModIntegrityItem item3 = Assert.Single(report.Items, i => i.PdxModId == "21003");
+        Assert.Contains(item3.Findings, f => f.Kind == IntegrityFindingKind.HarmonyAssemblyIssue && f.SubKind == "UnofficialOrModified");
+    }
+
+    // =========================================================================
+    // 复核修复回归：缺失外部依赖的程序集与 PDX 同名落选共享库不再被 Step 4 静默跳过
+    // =========================================================================
+
+    [Fact]
+    public void UnresolvedDependencyMod_AndNonOverriddenPdxLoserDll_AreStillDeepInspected()
+    {
+        // 包 1：引用外部不存在的 BepInEx 程序集 + 含 RWX 段（原 CanBeLoaded=false 会导致静默跳过）
+        string mod1Dir = CreatePdxModDir("22001", "1");
+        byte[] unresolvedRwx = SyntheticModBuilder.PatchManagedPeFirstSection(
+            SyntheticModBuilder.BuildExternalRefDll("NeedsExternalDep", "ExternalNs", "ExternalType", "Ping", extraAssemblyRefName: "BepInEx"),
+            addCharacteristics: SectionCharacteristics.MemExecute | SectionCharacteristics.MemWrite);
+        File.WriteAllBytes(Path.Combine(mod1Dir, "NeedsExternalDep.dll"), unresolvedRwx);
+
+        // 包 2：携带旧版 v1.0.0 的 SharedDep.dll（含 RWX 段），包 3 携带干净新版 v2.0.0 的 SharedDep.dll
+        // 两者均为 PDX 订阅包（非本地覆盖），包 2 的落选 SharedDep.dll 必须仍被深扫检出！
+        string mod2Dir = CreatePdxModDir("22002", "1");
+        byte[] evilLoser = SyntheticModBuilder.PatchManagedPeFirstSection(
+            BuildPlainLib("SharedDep", new Version(1, 0, 0)),
+            addCharacteristics: SectionCharacteristics.MemExecute | SectionCharacteristics.MemWrite);
+        File.WriteAllBytes(Path.Combine(mod2Dir, "SharedDep.dll"), evilLoser);
+
+        string mod3Dir = CreatePdxModDir("22003", "1");
+        File.WriteAllBytes(Path.Combine(mod3Dir, "SharedDep.dll"), BuildPlainLib("SharedDep", new Version(2, 0, 0)));
+
+        WriteSinglePlaysetConfig(["22001", "22002", "22003"]);
+
+        ModIntegrityReport report = Scan();
+
+        Assert.Equal(2, report.CautionCount);
+        ModIntegrityItem item1 = Assert.Single(report.Items, i => i.PdxModId == "22001");
+        Assert.Contains(item1.Findings, f => f.Kind == IntegrityFindingKind.ObfuscatedOrPackerSignature && f.SubKind == "RwxSection");
+
+        ModIntegrityItem item2 = Assert.Single(report.Items, i => i.PdxModId == "22002");
+        Assert.Contains(item2.Findings, f => f.Kind == IntegrityFindingKind.ObfuscatedOrPackerSignature && f.SubKind == "RwxSection");
+    }
+
+    [Fact]
+    public void B1_SubscribedIModWithRwxSection_EvenWhenOverriddenByCleanLocalCopy_IsStillDeepInspected()
+    {
+        // B1 回归：本地 Mods/ 存在同名干净副本时，订阅包副本仍必须跑完 ①–⑨ 深度检查
+        // （若本地副本缺依赖不可加载，游戏实际会回退加载订阅副本）
+        string pdxDir = CreatePdxModDir("23001", "1");
+        byte[] rwxSubscribedIMod = SyntheticModBuilder.PatchManagedPeFirstSection(
+            BuildSimpleIMod("DualMod", new Version(1, 0, 0)),
+            addCharacteristics: SectionCharacteristics.MemExecute | SectionCharacteristics.MemWrite);
+        File.WriteAllBytes(Path.Combine(pdxDir, "DualMod.dll"), rwxSubscribedIMod);
+
+        string localDir = Path.Combine(_paths.ModsDir, "DualModLocal");
+        Directory.CreateDirectory(localDir);
+        File.WriteAllBytes(Path.Combine(localDir, "DualMod.dll"), BuildSimpleIMod("DualMod", new Version(1, 0, 0)));
+
+        WriteSinglePlaysetConfig(["23001"]);
+
+        ModIntegrityReport report = Scan();
+
+        Assert.Equal(1, report.CautionCount);
+        Assert.Equal(0, report.InfoCount);
+        ModIntegrityItem item = Assert.Single(report.Items, i => i.PdxModId == "23001");
+        Assert.Equal(IntegritySeverity.Caution, item.Severity);
+        Assert.Contains(item.Findings, f =>
+            f.Kind == IntegrityFindingKind.ObfuscatedOrPackerSignature &&
+            f.SubKind == "RwxSection" &&
+            f.Arg0 == "DualMod.dll");
     }
 
     // =========================================================================
@@ -237,7 +318,7 @@ public sealed class ModIntegrityScannerTests : IDisposable
         // 零字节文件
         File.WriteAllBytes(Path.Combine(modDir, "empty.dll"), []);
 
-        ModIntegrityReport report = Scan(gameDir: null);
+        ModIntegrityReport report = Scan();
 
         Assert.Equal(0, report.CautionCount);
         Assert.Equal(1, report.InfoCount);
@@ -249,54 +330,6 @@ public sealed class ModIntegrityScannerTests : IDisposable
             Assert.Equal(IntegritySeverity.Info, f.Severity);
             Assert.Equal("NotPortableExecutable", f.SubKind);
         });
-    }
-
-    // =========================================================================
-    // 反例 15：doorstop_config.ini 按 INI 分节与键值解析 + BepInEx 环境检测
-    // =========================================================================
-
-    [Theory]
-    [InlineData("[General]\nenabled = false\n", false)]
-    [InlineData("[UnityDoorstop]\nenabled=0\n", false)]
-    [InlineData("enabled = false\n", false)]
-    [InlineData("[General]\ndebug_enabled = false\n", true)]
-    [InlineData("[General]\n# enabled=false\n; enabled = 0\n", true)]
-    [InlineData("[OtherSection]\nenabled = false\n", true)]
-    [InlineData("[General]\nenabled = true\n", true)]
-    [InlineData("[UnityDoorstop]\nenabled = 1 # comment\n", true)]
-    public void Neg15_DoorstopIniParser_DistinguishesEnabledAndDisabledBySectionAndKey(string iniContent, bool expectedEnabled)
-    {
-        using var reader = new StringReader(iniContent);
-        Assert.Equal(expectedEnabled, ModIntegrityScanner.IsDoorstopConfigEnabled(reader));
-    }
-
-    [Fact]
-    public void Neg15_EnvironmentInfo_DetectsDoorstopAndBepInExHarmonyAccurately()
-    {
-        string gameDir = CreateFakeGameDirWithManaged(out _);
-        string bepCoreDir = Path.Combine(gameDir, "BepInEx", "core");
-        string bepPluginsDir = Path.Combine(gameDir, "BepInEx", "plugins");
-        Directory.CreateDirectory(bepCoreDir);
-        Directory.CreateDirectory(bepPluginsDir);
-        File.WriteAllBytes(Path.Combine(bepCoreDir, "0Harmony.dll"), BuildPlainLib("0Harmony", new Version(2, 2, 2)));
-
-        // 1. doorstop enabled=false 且 plugins 为空 -> 无外部注入器、无 BepInEx Harmony
-        File.WriteAllText(Path.Combine(gameDir, "doorstop_config.ini"), "[General]\nenabled = false\ndebug_enabled = true\n");
-        IntegrityEnvironmentInfo envDisabled = ModIntegrityScanner.InspectExternalInjectorEnvironment(gameDir, managedAvailable: true);
-        Assert.False(envDisabled.HasExternalInjectorInGameDir);
-        Assert.False(envDisabled.HasBepInExHarmonyInGameDir);
-
-        // 2. doorstop enabled=false 但 plugins 非空 -> 有外部注入痕迹，但 Doorstop 已停用故不报 BepInEx Harmony 劫持
-        File.WriteAllBytes(Path.Combine(bepPluginsDir, "plugin.dll"), [0x00]);
-        IntegrityEnvironmentInfo envPluginsOnly = ModIntegrityScanner.InspectExternalInjectorEnvironment(gameDir, managedAvailable: true);
-        Assert.True(envPluginsOnly.HasExternalInjectorInGameDir);
-        Assert.False(envPluginsOnly.HasBepInExHarmonyInGameDir);
-
-        // 3. doorstop enabled=true 且 BepInEx/core/0Harmony.dll 存在 -> 两者皆为 true
-        File.WriteAllText(Path.Combine(gameDir, "doorstop_config.ini"), "[UnityDoorstop]\n# enabled = false\nenabled = true\n");
-        IntegrityEnvironmentInfo envEnabled = ModIntegrityScanner.InspectExternalInjectorEnvironment(gameDir, managedAvailable: true);
-        Assert.True(envEnabled.HasExternalInjectorInGameDir);
-        Assert.True(envEnabled.HasBepInExHarmonyInGameDir);
     }
 
     // =========================================================================
@@ -318,17 +351,17 @@ public sealed class ModIntegrityScannerTests : IDisposable
         {
             preCanceled.Cancel();
             Assert.ThrowsAny<OperationCanceledException>(() =>
-                ModIntegrityScanner.Scan(_paths, gameDir: null, cache: cache, cancellationToken: preCanceled.Token));
+                ModIntegrityScanner.Scan(_paths, cache: cache, cancellationToken: preCanceled.Token));
             Assert.Empty(cache);
         }
 
         // 2. 正常扫描填充缓存，二次扫描复用缓存且零额外写入
-        ModIntegrityReport first = Scan(gameDir: null, cache: cache);
+        ModIntegrityReport first = Scan(cache: cache);
         Assert.Equal(2, cache.Count);
         Assert.Equal(0, first.CautionCount);
         Assert.True(first.ScannedMethodCount > 0);
 
-        ModIntegrityReport second = Scan(gameDir: null, cache: cache);
+        ModIntegrityReport second = Scan(cache: cache);
         Assert.Equal(2, cache.Count);
         Assert.Equal(first.ScannedMethodCount, second.ScannedMethodCount);
 
@@ -340,7 +373,7 @@ public sealed class ModIntegrityScannerTests : IDisposable
         using var midCts = new CancellationTokenSource();
         var syncProgress = new SynchronousProgress<IntegrityScanProgress>(_ => midCts.Cancel());
         Assert.ThrowsAny<OperationCanceledException>(() =>
-            ModIntegrityScanner.Scan(_paths, gameDir: null, cache: midCache, progress: syncProgress, cancellationToken: midCts.Token));
+            ModIntegrityScanner.Scan(_paths, cache: midCache, progress: syncProgress, cancellationToken: midCts.Token));
         Assert.All(midCache.Values, r => Assert.NotNull(r.AssemblyName));
     }
 
@@ -381,7 +414,7 @@ public sealed class ModIntegrityScannerTests : IDisposable
             }
             """);
 
-        ModIntegrityReport report = Scan(gameDir: null);
+        ModIntegrityReport report = Scan();
 
         ModIntegrityItem item = Assert.Single(report.Items);
         Assert.Equal("30001", item.PdxModId);
@@ -403,7 +436,7 @@ public sealed class ModIntegrityScannerTests : IDisposable
         Directory.CreateDirectory(modDir);
         File.WriteAllBytes(Path.Combine(modDir, "overflow.dll"), overflowPe);
 
-        ModIntegrityReport report = Scan(gameDir: null);
+        ModIntegrityReport report = Scan();
 
         Assert.Equal(0, report.CautionCount);
         Assert.Equal(1, report.InfoCount);
@@ -417,11 +450,7 @@ public sealed class ModIntegrityScannerTests : IDisposable
     [Fact]
     public void EdgeCases_NonActiveTargetPlayset_CorruptConfig_BuiltInMasqueradePlusShellExec_AndNativeBurstDll()
     {
-        string gameDir = CreateFakeGameDirWithManaged(out string managedDir);
-        WriteManagedBaseline(managedDir, "System.Xml", new Version(4, 0, 0));
-        WriteManagedBaseline(managedDir, typeof(Process).Assembly.GetName().Name!, new Version(8, 0, 0));
-
-        // 活跃播放集 ps-active 启用干净 Mod 40001；非活跃播放集 ps-alt 启用伪装 + powershell 的 Mod 40002
+        // 活跃播放集 ps-active 启用干净 Mod 40001；非活跃播放集 ps-alt 启用保留文件名伪装 + powershell 的 Mod 40002
         string mod1Dir = CreatePdxModDir("40001", "1");
         File.WriteAllBytes(Path.Combine(mod1Dir, "CleanActive.dll"), BuildSimpleIMod("CleanActive", new Version(1, 0, 0)));
         // 同包再放一份正常 Burst 原生库（无 CLR 头），验证经 ModIntegrityScanner.Scan 零误报
@@ -465,58 +494,41 @@ public sealed class ModIntegrityScannerTests : IDisposable
             """);
 
         // 1. 扫描活跃播放集：0 Caution 0 Info（正常 Burst 原生库零误报，不扫描 ps-alt）
-        ModIntegrityReport activeReport = ModIntegrityScanner.Scan(_paths, gameDir, cancellationToken: TestContext.Current.CancellationToken);
+        ModIntegrityReport activeReport = ModIntegrityScanner.Scan(_paths, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(activeReport.IsTargetActivePlayset);
         Assert.Equal("ps-active", activeReport.EffectivePlaysetId);
         Assert.Equal("Active Clean", activeReport.EffectivePlaysetName);
         Assert.Empty(activeReport.Items);
 
-        // 2. 先在 gameDir=null 下扫 ps-alt 填充缓存，再定位 gameDir 后复扫同缓存：
-        //    早期 BuiltInFileName 伪装必须绕过旧缓存并同时触发 BuiltInFileName 与末尾 ShellExec！
+        // 2. 扫描非活跃播放集 ps-alt（零游戏目录依赖）：直接检出 BuiltInFileName 与末尾 ShellExec，且二次复扫命中缓存结果一致
         var sharedCache = new ConcurrentDictionary<AssemblyFileFingerprint, AssemblyIntegrityResult>();
-        ModIntegrityReport altNoGame = ModIntegrityScanner.Scan(_paths, gameDir: null, targetPlaysetId: "ps-alt", cache: sharedCache, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.False(altNoGame.IsTargetActivePlayset);
-        Assert.Equal("ps-alt", altNoGame.EffectivePlaysetId);
-        Assert.Equal("Alt Suspect", altNoGame.EffectivePlaysetName);
-        Assert.Empty(altNoGame.Items);
+        ModIntegrityReport altFirst = ModIntegrityScanner.Scan(_paths, targetPlaysetId: "ps-alt", cache: sharedCache, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.False(altFirst.IsTargetActivePlayset);
+        Assert.Equal("ps-alt", altFirst.EffectivePlaysetId);
+        Assert.Equal("Alt Suspect", altFirst.EffectivePlaysetName);
         Assert.Single(sharedCache);
 
-        ModIntegrityReport altWithGame = ModIntegrityScanner.Scan(_paths, gameDir, targetPlaysetId: "ps-alt", cache: sharedCache, cancellationToken: TestContext.Current.CancellationToken);
-        ModIntegrityItem altItem = Assert.Single(altWithGame.Items, i => i.PdxModId == "40002");
+        ModIntegrityItem altItem = Assert.Single(altFirst.Items, i => i.PdxModId == "40002");
         Assert.Equal(IntegritySeverity.Caution, altItem.Severity);
         Assert.Contains(altItem.Findings, f => f.Kind == IntegrityFindingKind.IdentityMasquerade && f.SubKind == "BuiltInFileName");
         Assert.Contains(altItem.Findings, f => f.Kind == IntegrityFindingKind.DynamicEncryptedOrCompiledPayload && f.SubKind == "ShellExec" && f.Arg2 == "powershell");
 
+        ModIntegrityReport altCached = ModIntegrityScanner.Scan(_paths, targetPlaysetId: "ps-alt", cache: sharedCache, cancellationToken: TestContext.Current.CancellationToken);
+        ModIntegrityItem altCachedItem = Assert.Single(altCached.Items, i => i.PdxModId == "40002");
+        Assert.Contains(altCachedItem.Findings, f => f.Kind == IntegrityFindingKind.IdentityMasquerade && f.SubKind == "BuiltInFileName");
+        Assert.Contains(altCachedItem.Findings, f => f.Kind == IntegrityFindingKind.DynamicEncryptedOrCompiledPayload && f.SubKind == "ShellExec" && f.Arg2 == "powershell");
+
         // 3. playset_config.json 损坏时透传 PlaysetConfigError 且不崩溃
         File.WriteAllText(_paths.PlaysetConfigFile, "{ invalid json");
-        ModIntegrityReport brokenConfigReport = Scan(gameDir: null);
+        ModIntegrityReport brokenConfigReport = Scan();
         Assert.False(string.IsNullOrWhiteSpace(brokenConfigReport.PlaysetConfigError));
     }
 
     // === 内部测试辅助 ===
 
     private ModIntegrityReport Scan(
-        string? gameDir = null,
         ConcurrentDictionary<AssemblyFileFingerprint, AssemblyIntegrityResult>? cache = null) =>
-        ModIntegrityScanner.Scan(_paths, gameDir, cache: cache, cancellationToken: TestContext.Current.CancellationToken);
-
-    private string CreateFakeGameDirWithManaged(out string managedDir)
-    {
-        string gameDir = Path.Combine(_tempRoot, "GameInstall_" + Guid.NewGuid().ToString("N")[..6]);
-        managedDir = Path.Combine(gameDir, "Cities2_Data", "Managed");
-        Directory.CreateDirectory(managedDir);
-        // 放基础桩库确保 canBeLoaded 不误剔除依赖 System.Private.CoreLib / System.Runtime / Game 的测试 Mod
-        WriteManagedBaseline(managedDir, typeof(object).Assembly.GetName().Name!, new Version(8, 0, 0));
-        WriteManagedBaseline(managedDir, "System.Runtime", new Version(8, 0, 0));
-        WriteManagedBaseline(managedDir, "Game", new Version(1, 0, 0));
-        WriteManagedBaseline(managedDir, "Unity.Entities", new Version(1, 0, 0));
-        return gameDir;
-    }
-
-    private static void WriteManagedBaseline(string managedDir, string asmName, Version version)
-    {
-        File.WriteAllBytes(Path.Combine(managedDir, asmName + ".dll"), BuildPlainLib(asmName, version));
-    }
+        ModIntegrityScanner.Scan(_paths, cache: cache, cancellationToken: TestContext.Current.CancellationToken);
 
     private string CreatePdxModDir(string modId, string platformVersion)
     {
@@ -562,4 +574,16 @@ public sealed class ModIntegrityScannerTests : IDisposable
             tb.DefineMethod("Ping", MethodAttributes.Public | MethodAttributes.Static, typeof(void), Type.EmptyTypes).GetILGenerator().Emit(OpCodes.Ret);
             tb.CreateType();
         });
+
+    private static byte[] BuildHarmonyWithProduct(string asmName, Version version, string product)
+    {
+        ConstructorInfo productCtor = typeof(AssemblyProductAttribute).GetConstructor([typeof(string)])!;
+        return SyntheticModBuilder.BuildModAssembly(asmName, version, (mod, _) =>
+        {
+            ((AssemblyBuilder)mod.Assembly).SetCustomAttribute(new CustomAttributeBuilder(productCtor, [product]));
+            TypeBuilder tb = mod.DefineType("HarmonyLib.Harmony", TypeAttributes.Public | TypeAttributes.Class);
+            tb.DefineMethod("PatchAll", MethodAttributes.Public | MethodAttributes.Static, typeof(void), Type.EmptyTypes).GetILGenerator().Emit(OpCodes.Ret);
+            tb.CreateType();
+        });
+    }
 }

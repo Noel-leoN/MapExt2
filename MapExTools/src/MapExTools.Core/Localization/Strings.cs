@@ -2290,9 +2290,9 @@ public static class Strings
         ["Integrity.Action.Rescan"] = ["Recheck Integrity", "重新检查", "重新檢查"],
         ["Integrity.Action.Cancel"] = ["Cancel Check", "取消检查", "取消檢查"],
         ["Integrity.Action.StartTip"] = [
-            "Read-only deep inspection of all enabled mod DLLs for obfuscation, packing, malformed IL/metadata, or dynamic payloads",
-            "对当前所选播放集的全部已启用模组 DLL 执行只读深度检查，排查混淆、加壳、畸形 IL/元数据或动态载荷特征",
-            "對目前所選播放集的全部已啟用模組 DLL 執行唯讀深度檢查，排查混淆、加殼、畸形 IL/中繼資料或動態載荷特徵",
+            "Read-only deep inspection of enabled mod DLLs under UserData (obfuscation, packing, malformed IL/metadata, 0Harmony 2.2.2 verification, or dynamic payloads)",
+            "仅只读深度检查用户数据目录下当前播放集的已启用模组 DLL（混淆、加壳、畸形 IL/元数据、0Harmony 2.2.2 核验或动态载荷）",
+            "僅唯讀深度檢查使用者資料目錄下目前播放集的已啟用模組 DLL（混淆、加殼、畸形 IL/中繼資料、0Harmony 2.2.2 核驗或動態載荷）",
         ],
         ["Integrity.Filter.ShowNotes"] = [
             "Show informational notes",
@@ -2311,9 +2311,9 @@ public static class Strings
             "按需模組完整性檢查",
         ],
         ["Integrity.EmptyState.Description"] = [
-            "This check runs only when you click \"Start Integrity Check\" and does not affect startup or routine conflict scans. It performs a read-only inspection of enabled mod DLLs for obfuscation, packing, malformed IL/metadata, identity spoofing, high-risk native calls, or dynamic payloads.",
-            "本检查仅在手动点击「开始完整性检查」后运行，不影响启动与常规冲突预检。工具将只读检查当前播放集全部已启用模组 DLL 是否存在代码混淆、加壳、畸形 IL/元数据、身份伪装、高危原生调用或动态载荷等特征。",
-            "本檢查僅於手動點擊「開始完整性檢查」後執行，不影響啟動與一般衝突預檢。工具將唯讀檢查目前播放集全部已啟用模組 DLL 是否存在程式碼混淆、加殼、畸形 IL/中繼資料、身分偽裝、高危原生呼叫或動態載荷等特徵。",
+            "This check runs only when you click \"Start Integrity Check\" and does not affect startup or routine conflict scans. It performs a read-only inspection strictly within your user data folder for enabled mod DLLs — checking obfuscation, packing, malformed IL/metadata, identity spoofing, official 0Harmony 2.2.2 verification, high-risk native calls, or dynamic payloads.",
+            "本检查仅在手动点击「开始完整性检查」后运行，不影响启动与常规冲突预检。工具仅只读扫描用户配置目录下当前播放集的已启用模组 DLL，排查代码混淆、加壳、畸形 IL/元数据、身份伪装、0Harmony 2.2.2 正品核验、高危原生调用与动态载荷等特征。",
+            "本檢查僅於手動點擊「開始完整性檢查」後執行，不影響啟動與一般衝突預檢。工具僅唯讀掃描使用者設定目錄下目前播放集的已啟用模組 DLL，排查程式碼混淆、加殼、畸形 IL/中繼資料、身分偽裝、0Harmony 2.2.2 正品核驗、高危原生呼叫與動態載荷等特徵。",
         ],
         ["Integrity.ProgressIndeterminate"] = [
             "Discovering enabled mods and reading PE headers…",
@@ -2326,9 +2326,9 @@ public static class Strings
             "正在深度檢查組件（{0}/{1}）：{2}…",
         ],
         ["Integrity.StaleNote"] = [
-            "The playset selection or environment has changed since this report was generated; click Recheck Integrity to refresh.",
-            "当前结果对应之前的播放集或目录状态，已过期；请点击「重新检查」刷新。",
-            "目前結果對應先前的播放集或目錄狀態，已過期；請點擊「重新檢查」重新整理。",
+            "The playset selection or mod files have changed since this report was generated; click Recheck Integrity to refresh.",
+            "当前结果对应之前的播放集或模组目录状态，已过期；请点击「重新检查」刷新。",
+            "目前結果對應先前的播放集或模組目錄狀態，已過期；請點擊「重新檢查」重新整理。",
         ],
         ["Integrity.ScanFailed"] = [
             "Integrity check failed: {0}",
@@ -2348,14 +2348,14 @@ public static class Strings
         ["Integrity.Badge.Caution"] = ["Use with caution", "谨慎使用", "謹慎使用"],
         ["Integrity.Badge.Info"] = ["Note", "备注", "備註"],
         ["Integrity.Summary.HasCaution"] = [
-            "Found {0} mod(s) with obfuscated / packed, malformed, or unusual binary characteristics; review the details below and use with caution.",
-            "检测到 {0} 个模组存在混淆 / 加壳、畸形字节码或异常加载特征；建议查看下方详情并谨慎使用。",
-            "偵測到 {0} 個模組存在混淆 / 加殼、畸形位元組碼或異常載入特徵；建議檢視下方詳情並謹慎使用。",
+            "Found {0} mod(s) with obfuscated / packed, malformed, unusual binary characteristics, or Harmony version issues; review the details below and use with caution.",
+            "检测到 {0} 个模组存在混淆 / 加壳、畸形字节码、异常加载或 Harmony 版本异常特征；建议查看下方详情并谨慎使用。",
+            "偵測到 {0} 個模組存在混淆 / 加殼、畸形位元組碼、異常載入或 Harmony 版本異常特徵；建議檢視下方詳情並謹慎使用。",
         ],
         ["Integrity.Summary.HasCautionWithInfo"] = [
-            "Found {0} mod(s) with obfuscated / packed, malformed, or unusual binary characteristics (plus {1} informational item(s)); review the details below and use with caution.",
-            "检测到 {0} 个模组存在混淆 / 加壳、畸形字节码或异常加载特征（另有 {1} 项知情备注）；建议查看下方详情并谨慎使用。",
-            "偵測到 {0} 個模組存在混淆 / 加殼、畸形位元組碼或異常載入特徵（另有 {1} 項知情備註）；建議檢視下方詳情並謹慎使用。",
+            "Found {0} mod(s) with obfuscated / packed, malformed, unusual binary characteristics, or Harmony version issues (plus {1} informational item(s)); review the details below and use with caution.",
+            "检测到 {0} 个模组存在混淆 / 加壳、畸形字节码、异常加载或 Harmony 版本异常特征（另有 {1} 项知情备注）；建议查看下方详情并谨慎使用。",
+            "偵測到 {0} 個模組存在混淆 / 加殼、畸形位元組碼、異常載入或 Harmony 版本異常特徵（另有 {1} 項知情備註）；建議檢視下方詳情並謹慎使用。",
         ],
         ["Integrity.Summary.InfoOnly"] = [
             "Checked {0} DLL file(s): no obfuscated / packed or malformed characteristics detected ({1} informational item(s)).",
@@ -2377,20 +2377,10 @@ public static class Strings
             "预览播放集（未激活）：{0} · 模组包：{1} 个 · DLL：{2} 个 · 方法体：{3} 个 · 耗时：{4} ms",
             "預覽播放集（未啟用）：{0} · 模組包：{1} 個 · DLL：{2} 個 · 方法主體：{3} 個 · 耗時：{4} ms",
         ],
-        ["Integrity.Env.ExternalInjector"] = [
-            "Game directory note: detected Doorstop or BepInEx files (patchers/plugins) in the game installation folder; external injectors load outside the Paradox Mods playset list.",
-            "游戏目录环境备注：检测到游戏安装目录存在 Doorstop 或 BepInEx（patchers/plugins）文件；外部注入器加载的组件不在 Paradox Mods 播放集清单范围内。",
-            "遊戲目錄環境備註：偵測到遊戲安裝目錄存在 Doorstop 或 BepInEx（patchers/plugins）檔案；外部注入器載入的元件不在 Paradox Mods 播放集清單範圍內。",
-        ],
-        ["Integrity.Env.ExternalInjectorWithHarmony"] = [
-            "Game directory note: detected active Doorstop with BepInEx/core/0Harmony.dll in the game installation folder; mods bundling 0Harmony.dll may resolve to the version loaded from that directory instead.",
-            "游戏目录环境备注：检测到游戏安装目录已启用 Doorstop 且存在 BepInEx/core/0Harmony.dll；各模组自带的 0Harmony.dll 在运行时可能改用该目录加载的版本。",
-            "遊戲目錄環境備註：偵測到遊戲安裝目錄已啟用 Doorstop 且存在 BepInEx/core/0Harmony.dll；各模組自帶的 0Harmony.dll 在執行期可能改用該目錄載入的版本。",
-        ],
-        ["Integrity.Env.ManagedUnavailable"] = [
-            "Game installation directory was not located; built-in Managed library comparisons and Doorstop/BepInEx checks were skipped.",
-            "未定位到游戏安装目录，本次跳过了游戏内置 Managed 库对照与 Doorstop/BepInEx 环境检查。",
-            "未定位到遊戲安裝目錄，本次略過了遊戲內建 Managed 函式庫對照與 Doorstop/BepInEx 環境檢查。",
+        ["Integrity.ScopeNote"] = [
+            "Scope: read-only check of enabled mod DLLs in the user data folder only (game installation directory is not inspected).",
+            "检查范围：仅只读检查用户配置目录下当前播放集的已启用模组 DLL（不涉及游戏安装目录）。",
+            "檢查範圍：僅唯讀檢查使用者設定目錄下目前播放集的已啟用模組 DLL（不涉及遊戲安裝目錄）。",
         ],
         ["Integrity.MalformedPart.MethodBody"] = ["unreadable method body", "无法解析的方法体", "無法解析的方法主體"],
         ["Integrity.MalformedPart.Opcode"] = ["invalid or truncated IL opcode", "非法或截断的 IL 指令", "非法或截斷的 IL 指令"],
@@ -2460,9 +2450,9 @@ public static class Strings
             "組件 {0} 存在 {2} 個僅由 I/l/1 或 O/0 等視覺同形字元組成的長識別碼（如 {1}），顯示經過符號混淆重新命名。",
         ],
         ["Integrity.Find.HiddenChars"] = [
-            "Assembly {0} contains {1} non-generated identifier(s) with control characters, zero-width characters, private-use code points, or invalid UTF-16 surrogates.",
-            "程序集 {0} 存在 {1} 处非编译器生成的标识符包含控制字符、零宽字符、私用区码位或非法 UTF-16 代理项。",
-            "組件 {0} 存在 {1} 處非編譯器產生的識別碼包含控制字元、零寬字元、私用區碼位或非法 UTF-16 代理項。",
+            "Assembly {0} contains {1} identifier(s) with control characters, zero-width characters, private-use code points, or invalid UTF-16 surrogates.",
+            "程序集 {0} 存在 {1} 处标识符包含控制字符、零宽字符、私用区码位或非法 UTF-16 代理项。",
+            "組件 {0} 存在 {1} 處識別碼包含控制字元、零寬字元、私用區碼位或非法 UTF-16 代理項。",
         ],
         ["Integrity.Find.MixedMode"] = [
             "Assembly {0} is a mixed-mode assembly (CorFlags.ILOnly is cleared) containing native code alongside IL, which cannot be fully inspected statically.",
@@ -2474,10 +2464,15 @@ public static class Strings
             "程序集 {0} 实现了游戏 IMod 入口，却将内部程序集名声明为引擎或核心基础库名称「{1}」。",
             "組件 {0} 實作了遊戲 IMod 進入點，卻將內部組件名稱宣告為引擎或核心基礎函式庫名稱「{1}」。",
         ],
+        ["Integrity.Find.MasqueradeHarmonyFile"] = [
+            "File {0} uses the 0Harmony.dll filename, but its internal assembly name is \"{1}\".",
+            "文件 {0} 使用了 0Harmony.dll 文件名，但其内部实际程序集名为「{1}」。",
+            "檔案 {0} 使用了 0Harmony.dll 檔名，但其內部實際組件名稱為「{1}」。",
+        ],
         ["Integrity.Find.MasqueradeBuiltInFile"] = [
-            "File {0} uses a game built-in Managed library filename, but its internal assembly name is \"{1}\".",
-            "文件 {0} 使用了与游戏内置 Managed 库相同的文件名，但其内部实际程序集名为「{1}」。",
-            "檔案 {0} 使用了與遊戲內建 Managed 函式庫相同的檔名，但其內部實際組件名稱為「{1}」。",
+            "File {0} uses a reserved game or core library filename, but its internal assembly name is \"{1}\".",
+            "文件 {0} 使用了游戏或核心基础库保留文件名，但其内部实际程序集名为「{1}」。",
+            "檔案 {0} 使用了遊戲或核心基礎函式庫保留檔名，但其內部實際組件名稱為「{1}」。",
         ],
         ["Integrity.Find.MasqueradeBurst"] = [
             "File {0} uses a Burst native library filename suffix, but it is actually a managed CLR assembly (internal name: \"{1}\").",
@@ -2554,10 +2549,25 @@ public static class Strings
             "程序集 {0} 仅标注了 SuppressIldasmAttribute 特性，未检测到其他混淆 / 加壳或畸形特征。",
             "組件 {0} 僅標註了 SuppressIldasmAttribute 屬性，未偵測到其他混淆 / 加殼或畸形特徵。",
         ],
-        ["Integrity.Find.BundledBuiltIn"] = [
-            "Bundled built-in library {0} (v{1}) differs in build (MVID) from the game's Managed version (v{2}); when already loaded, the game binds its built-in version instead.",
-            "随包携带的内置库 {0}（v{1}）与游戏 Managed 目录中的版本（v{2}）构建（MVID）不同；该库已加载时游戏将改用内置版本。",
-            "隨包攜帶的內建函式庫 {0}（v{1}）與遊戲 Managed 目錄中的版本（v{2}）建置（MVID）不同；該函式庫已載入時遊戲將改用內建版本。",
+        ["Integrity.Find.HarmonyWrongVersion"] = [
+            "Bundled {0} is version v{1} instead of the standard Cities: Skylines II Lib.Harmony v2.2.2; mixing other Harmony versions across a playset can override other mods and cause runtime conflicts.",
+            "随包携带的 {0} 版本为 v{1}，并非《都市：天际线 2》通行的 Lib.Harmony v2.2.2；在播放集中混用其他版本可能覆盖其他模组的 Harmony 并引发运行期混乱。",
+            "隨包攜帶的 {0} 版本為 v{1}，並非《都市：天際線 2》通行的 Lib.Harmony v2.2.2；在播放集中混用其他版本可能覆蓋其他模組的 Harmony 並引發執行期混亂。",
+        ],
+        ["Integrity.Find.HarmonyBundledHarmonyX"] = [
+            "Bundled {0} is HarmonyX (v{1}) instead of the standard Cities: Skylines II Lib.Harmony v2.2.2; bundling HarmonyX inside a mod overrides other mods' 0Harmony and fails without matching MonoMod dependencies.",
+            "随包携带的 {0} 为 HarmonyX（v{1}），并非《都市：天际线 2》通行的 Lib.Harmony v2.2.2；模组内打入 HarmonyX 会覆盖其他模组的 0Harmony，且缺少配套 MonoMod 依赖时会导致加载异常。",
+            "隨包攜帶的 {0} 為 HarmonyX（v{1}），並非《都市：天際線 2》通行的 Lib.Harmony v2.2.2；模組內打入 HarmonyX 會覆蓋其他模組的 0Harmony，且缺少配套 MonoMod 相依庫時會導致載入異常。",
+        ],
+        ["Integrity.Find.HarmonyWrongTfm"] = [
+            "Bundled {0} is the official 2.2.2 {1} thin build rather than the .NET Framework standalone build used by Cities: Skylines II; it omits merged MonoMod dependencies and can fail to load.",
+            "随包携带的 {0} 为官方 2.2.2 的 {1} 薄包构建，并非《都市：天际线 2》使用的 .NET Framework 独立构建；该构建不含合并的 MonoMod 依赖，容易引发加载失败。",
+            "隨包攜帶的 {0} 為官方 2.2.2 的 {1} 薄包建置，並非《都市：天際線 2》使用的 .NET Framework 獨立建置；該建置不含合併的 MonoMod 相依庫，容易引發載入失敗。",
+        ],
+        ["Integrity.Find.HarmonyUnofficial"] = [
+            "Bundled {0} declares version 2.2.2, but its SHA-256 ({1}…) does not match any official Lib.Harmony 2.2.2 .NET Framework release; it may be an unofficial rebuild or a modified/forged copy.",
+            "随包携带的 {0} 声明版本为 2.2.2，但校验哈希 SHA-256（{1}…）与官方 Lib.Harmony 2.2.2 .NET Framework 发行版不符，可能为非官方重编或修改/伪造副本。",
+            "隨包攜帶的 {0} 宣告版本為 2.2.2，但校驗雜湊 SHA-256（{1}…）與官方 Lib.Harmony 2.2.2 .NET Framework 發行版不符，可能為非官方重編或修改/偽造副本。",
         ],
         ["Integrity.Md.Title"] = [
             "## Mod Integrity Check — {0}",

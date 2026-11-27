@@ -266,11 +266,13 @@ public sealed class CommandLineRunner
 
                 ModIntegrityReport integrityReport = ModIntegrityScanner.Scan(
                     _context.Paths,
-                    GetLocation().Game?.GameDir,
                     resolvedInspectPlaysetId);
 
                 if (!hasDiagScan && !string.IsNullOrEmpty(integrityReport.PlaysetConfigError))
+                {
                     ErrorLine("Conflicts.PlaysetReadError", integrityReport.PlaysetConfigError);
+                    diagnosticsFailed = true;
+                }
 
                 WriteIntegrity(integrityReport);
             }
@@ -527,10 +529,7 @@ public sealed class CommandLineRunner
     {
         _output.WriteLine(IntegrityText.StatusBanner(report, _language).Value);
         _output.WriteLine(IntegrityText.HeaderSummary(report, _language));
-        if (IntegrityText.EnvironmentNote(report.Environment, _language) is { } envNote)
-            _output.WriteLine(envNote);
-        if (IntegrityText.ManagedUnavailableNote(report.Environment, _language) is { } noManaged)
-            _output.WriteLine(noManaged);
+        _output.WriteLine(IntegrityText.ScopeNote(_language));
 
         foreach (ModIntegrityItem item in report.Items)
         {

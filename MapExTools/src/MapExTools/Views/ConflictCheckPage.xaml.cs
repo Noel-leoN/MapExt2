@@ -280,8 +280,13 @@ public partial class ConflictCheckPage : UserControl
             return;
         }
 
-        App.Services.RefreshGameLocation();
-        IntegrityService.StartScan(ScanService.SelectedPlaysetId, clearCache: IntegrityService.Report != null);
+        ConflictReport? currentConflictReport = ScanService.PreviewReport;
+        bool isSameFreshPlayset = IntegrityService.Report != null &&
+            !IntegrityService.IsStaleFor(
+                currentConflictReport?.Workspace.Playset,
+                ScanService.SelectedPlaysetId,
+                currentConflictReport?.Workspace.ScannedAtUtc);
+        IntegrityService.StartScan(ScanService.SelectedPlaysetId, clearCache: isSameFreshPlayset);
     }
 
     private void OnCopyIntegrityReportClick(object sender, RoutedEventArgs e)
@@ -901,9 +906,8 @@ public partial class ConflictCheckPage : UserControl
                 : Loc.Instance["Integrity.ProgressIndeterminate"];
             IntegrityStatusText.DataContext = new ToneLine(progText, PackageTone.Accent);
             IntegrityMetaText.Visibility = Visibility.Collapsed;
+            IntegrityScopeText.Visibility = Visibility.Collapsed;
             IntegrityStaleText.Visibility = Visibility.Collapsed;
-            ExternalInjectorText.Visibility = Visibility.Collapsed;
-            IntegrityManagedNoteText.Visibility = Visibility.Collapsed;
             IntegrityErrorText.Visibility = Visibility.Collapsed;
             IntegrityCardsScroll.Visibility = Visibility.Collapsed;
             return;
@@ -923,9 +927,8 @@ public partial class ConflictCheckPage : UserControl
                     Loc.Instance.Format("Integrity.ScanFailed", lastError),
                     PackageTone.Error);
                 IntegrityMetaText.Visibility = Visibility.Collapsed;
+                IntegrityScopeText.Visibility = Visibility.Collapsed;
                 IntegrityStaleText.Visibility = Visibility.Collapsed;
-                ExternalInjectorText.Visibility = Visibility.Collapsed;
-                IntegrityManagedNoteText.Visibility = Visibility.Collapsed;
                 IntegrityErrorText.Visibility = Visibility.Collapsed;
             }
             else if (lastCanceled)
@@ -935,9 +938,8 @@ public partial class ConflictCheckPage : UserControl
                     Loc.Instance["Integrity.ScanCanceled"],
                     PackageTone.Muted);
                 IntegrityMetaText.Visibility = Visibility.Collapsed;
+                IntegrityScopeText.Visibility = Visibility.Collapsed;
                 IntegrityStaleText.Visibility = Visibility.Collapsed;
-                ExternalInjectorText.Visibility = Visibility.Collapsed;
-                IntegrityManagedNoteText.Visibility = Visibility.Collapsed;
                 IntegrityErrorText.Visibility = Visibility.Collapsed;
             }
             else
@@ -957,6 +959,9 @@ public partial class ConflictCheckPage : UserControl
         IntegrityMetaText.Text = IntegrityText.HeaderSummary(report, lang);
         IntegrityMetaText.Visibility = Visibility.Visible;
 
+        IntegrityScopeText.Text = IntegrityText.ScopeNote(lang);
+        IntegrityScopeText.Visibility = Visibility.Visible;
+
         ConflictReport? currentConflictReport = ScanService.PreviewReport;
         bool isStale = IntegrityService.IsStaleFor(
             currentConflictReport?.Workspace.Playset,
@@ -967,16 +972,6 @@ public partial class ConflictCheckPage : UserControl
             isStale ? Loc.Instance["Integrity.StaleNote"] : null,
             PackageTone.Warning);
 
-        SetOptionalToneLine(
-            ExternalInjectorText,
-            IntegrityText.EnvironmentNote(report.Environment, lang),
-            PackageTone.Accent);
-
-        SetOptionalToneLine(
-            IntegrityManagedNoteText,
-            IntegrityText.ManagedUnavailableNote(report.Environment, lang),
-            PackageTone.Muted);
-
         string? errorOrCancelNote = !string.IsNullOrEmpty(lastError)
             ? Loc.Instance.Format("Integrity.ScanFailed", lastError)
             : lastCanceled
@@ -986,9 +981,11 @@ public partial class ConflictCheckPage : UserControl
                     : null;
         PackageTone errorTone = !string.IsNullOrEmpty(lastError)
             ? PackageTone.Error
-            : !string.IsNullOrEmpty(report.PlaysetConfigError)
-                ? PackageTone.Warning
-                : PackageTone.Muted;
+            : lastCanceled
+                ? PackageTone.Muted
+                : !string.IsNullOrEmpty(report.PlaysetConfigError)
+                    ? PackageTone.Warning
+                    : PackageTone.Muted;
         SetOptionalToneLine(IntegrityErrorText, errorOrCancelNote, errorTone);
 
         bool showNotes = IntegrityShowNotesCheckBox.IsChecked == true;

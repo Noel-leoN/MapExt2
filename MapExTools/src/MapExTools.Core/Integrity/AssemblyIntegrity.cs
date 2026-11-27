@@ -14,7 +14,7 @@ public enum IntegritySeverity
     Caution = 1,
 }
 
-/// <summary>单个程序集在静态完整性检查中产出的 13 种语言无关结构化信号类型。</summary>
+/// <summary>单个程序集在静态完整性检查中产出的 14 种语言无关结构化信号类型。</summary>
 public enum AssemblyIntegritySignalKind
 {
     /// <summary>规则 ①：畸形 IL / 方法体 / 元数据表 / 签名 / 嵌套上限 / 嵌入资源偏移异常。</summary>
@@ -29,13 +29,13 @@ public enum AssemblyIntegritySignalKind
     /// <summary>规则 ④：同参异返重载诱导，或 <c>Il1</c> / <c>O0</c> 视觉同形长标识符。</summary>
     OverloadOrHomoglyphRenaming,
 
-    /// <summary>规则 ⑤：非生成标识符（含命名空间）包含控制字符、零宽格式符、私用区、未分配码位或孤立 UTF-16 代理项。</summary>
+    /// <summary>规则 ⑤：标识符（含命名空间与非 <c>&lt;Module&gt;</c> 成员）包含控制字符、零宽格式符、私用区、未分配码位或孤立 UTF-16 代理项。</summary>
     HiddenOrControlIdentifiers,
 
     /// <summary>规则 ⑦：混合模式非纯 IL（未置 <c>CorFlags.ILOnly</c>）。</summary>
     MixedModeNativeCode,
 
-    /// <summary>规则 ⑥：实现 <c>IMod</c> 却冒用引擎/基础库程序集名，或磁盘文件名伪装内置库 / Burst 原生后缀。</summary>
+    /// <summary>规则 ⑥：实现 <c>IMod</c> 却冒用引擎/基础库程序集名，或磁盘文件名伪装保留库名 / <c>0Harmony.dll</c> / Burst 原生后缀。</summary>
     IdentityMasquerade,
 
     /// <summary>规则 ⑧：非豁免程序集声明高危原生内存 / 反调试 <c>P/Invoke</c>。</summary>
@@ -47,6 +47,9 @@ public enum AssemblyIntegritySignalKind
     /// <summary>规则 ⑩：无 CLR 头的原生 DLL 包含明确加壳节名前缀。</summary>
     PackedNativeLibrary,
 
+    /// <summary>独立 <c>0Harmony</c> 版本不是 CS2 通用的 <c>2.2.2</c>、误用 .NET Core 薄包或 SHA-256 与官方 2.2.2 不符。</summary>
+    HarmonyAssemblyIssue,
+
     /// <summary>规则 ⑪：常规内嵌加载器（Costura）、合并 Harmony 或无已知加密/网络触发器的内存字节加载。</summary>
     EmbeddedAssemblyLoader,
 
@@ -57,7 +60,7 @@ public enum AssemblyIntegritySignalKind
     SuppressIldasmOnly,
 }
 
-/// <summary>面向报告渲染层的 15 种语言无关完整性发现种类（与 <see cref="AssemblyIntegritySignalKind"/> 及读头/内置库分流建立无损 1 对 1 映射）。</summary>
+/// <summary>面向报告渲染层的 15 种语言无关完整性发现种类（与 <see cref="AssemblyIntegritySignalKind"/> 及读头分流建立无损 1 对 1 映射）。</summary>
 public enum IntegrityFindingKind
 {
     /// <summary>无法读取或损坏的托管程序集、非 PE <c>.dll</c> 或被本地同名副本覆盖的不可读 DLL。</summary>
@@ -81,7 +84,7 @@ public enum IntegrityFindingKind
     /// <summary>混合模式非纯 IL 托管程序集。</summary>
     MixedModeNativeCode,
 
-    /// <summary>程序集内部名、内置库文件名或 Burst 后缀伪装。</summary>
+    /// <summary>程序集内部名、保留库文件名、<c>0Harmony.dll</c> 文件名或 Burst 后缀伪装。</summary>
     IdentityMasquerade,
 
     /// <summary>高危原生内存 / 反调试 <c>P/Invoke</c> 导入。</summary>
@@ -93,6 +96,9 @@ public enum IntegrityFindingKind
     /// <summary>含明确加壳节的原生 DLL。</summary>
     PackedNativeLibrary,
 
+    /// <summary>随包 <c>0Harmony</c> 版本非 CS2 通用 <c>2.2.2</c>、目标框架不匹配或与官方发行版校验值不符。</summary>
+    HarmonyAssemblyIssue,
+
     /// <summary>内嵌或内存程序集加载（备注）。</summary>
     EmbeddedAssemblyLoader,
 
@@ -101,9 +107,6 @@ public enum IntegrityFindingKind
 
     /// <summary>仅声明 <c>SuppressIldasmAttribute</c> 的轻度备注。</summary>
     SuppressIldasmNotice,
-
-    /// <summary>随包携带与游戏 <c>Managed/</c> 目录同名但构建（MVID）不同的非 <c>IMod</c> 内置库。</summary>
-    BundledBuiltInAssembly,
 }
 
 /// <summary>读头分流中不可读取文件的细分类别。</summary>
@@ -211,6 +214,14 @@ public sealed record AssemblyIntegritySignal(
             AssemblyFileName,
             DetailToken,
             null),
+
+        AssemblyIntegritySignalKind.HarmonyAssemblyIssue => new IntegrityFinding(
+            IntegrityFindingKind.HarmonyAssemblyIssue,
+            Severity,
+            SubKind,
+            AssemblyFileName,
+            DetailToken,
+            SecondaryToken),
 
         AssemblyIntegritySignalKind.EmbeddedAssemblyLoader => new IntegrityFinding(
             IntegrityFindingKind.EmbeddedAssemblyLoader,
@@ -332,13 +343,7 @@ public sealed record ModIntegrityItem(
     IntegritySeverity Severity,
     IReadOnlyList<IntegrityFinding> Findings);
 
-/// <summary>扫描时采集的游戏目录外部注入器与内置库基线环境信息。</summary>
-public sealed record IntegrityEnvironmentInfo(
-    bool ManagedDirectoryAvailable,
-    bool HasExternalInjectorInGameDir,
-    bool HasBepInExHarmonyInGameDir);
-
-/// <summary>完整播放集按需模组完整性检查报告。</summary>
+/// <summary>完整播放集按需模组完整性检查报告（仅只读检查用户配置目录下的已启用模组 DLL）。</summary>
 public sealed record ModIntegrityReport(
     string? EffectivePlaysetId,
     string? EffectivePlaysetName,
@@ -348,7 +353,6 @@ public sealed record ModIntegrityReport(
     int ScannedMethodCount,
     TimeSpan Elapsed,
     DateTime ScannedAtUtc,
-    IntegrityEnvironmentInfo Environment,
     IReadOnlyList<ModIntegrityItem> Items,
     int CautionCount,
     int InfoCount,

@@ -78,10 +78,31 @@ public static class AssemblyIntegrityScanner
     private static readonly SearchValues<string> s_obfuscatorMarkerSearch =
         SearchValues.Create(s_obfuscatorMarkers, StringComparison.Ordinal);
 
+    private static readonly Version s_expectedHarmonyVersion = new(2, 2, 2, 0);
+
+    // 官方 Lib.Harmony 2.2.2（NuGet 与 GitHub Release v2.2.2.0 字节级一致）的 4 个 .NET Framework ILRepack 独立构建
+    private static readonly HashSet<string> s_officialHarmony222FrameworkHashes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "0DE0118C8F1D4408DE389CA33B46D2FF7778F3A8541B430CAE729EC913D899C7", // net48
+        "D04EC5B2590DD1BBB57F0F11DC417B1A5BEBBB36B1F97006D35F2D87C3A2A69F", // net472
+        "6928F117D52C0683C44683C0656CD5A345D21AA45720B11C64DC72A35771CAC5", // net45
+        "9611251F080E4855CD9D5FA54B5E56034DF25B70B374C49BA09550B08A1BF875", // net35
+    };
+
+    // 官方 Lib.Harmony 2.2.2 的 4 个 .NET Core / .NET 5+ 薄包构建（未合并 MonoMod.Common，不兼容 CS2 Unity Mono）
+    private static readonly Dictionary<string, string> s_officialHarmony222CoreThinHashes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["76014DA14770AF38AB3D32553A781A9F642F6FE44EB3451AB49389B4F56D3614"] = "net5.0",
+        ["7172993F57541FE4A4BFAF5DF5774FB6A42C4100DF1457A33C0BC20A914A8C00"] = "net6.0",
+        ["DF478AD53669D5BCA769135E6BE823937F9CBEE2B8A7D34D34D266F7681DC6B0"] = "netcoreapp3.0",
+        ["9D7FC1C44BD940727D1E65C58EC01423D90611131807DC90CE42A19C609F60A5"] = "netcoreapp3.1",
+    };
+
     private static readonly string[] s_harmonyAllowedPrefixes =
     [
         "MonoMod.RuntimeDetour.Platforms.",
         "MonoMod.Core.Platforms.",
+        "MonoMod.Core.Interop.",
         "MonoMod.Utils.",
         "HarmonyLib.",
     ];
@@ -111,28 +132,6 @@ public static class AssemblyIntegrityScanner
         "System.Net.WebRequest",
         "System.Net.HttpWebRequest",
         "UnityEngine.Networking.UnityWebRequest",
-    };
-
-    private static readonly HashSet<string> s_microsoftPublicKeyTokens = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "b77a5c561934e089",
-        "b03f5f7f11d50a3a",
-        "cc7b13ffcd2ddd51",
-        "adb9793829ddae60",
-        "31bf3856ad364e35",
-        "7cec85d7bea7798e",
-    };
-
-    private static readonly Dictionary<string, string> s_exemptExactBaseLibraries = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Newtonsoft.Json"] = "30ad4fe6b2a6aeed",
-        ["ICSharpCode.SharpZipLib"] = "1b03e6acf1164f73",
-        ["Google.Protobuf"] = "a7d26565bac4d604",
-        ["YamlDotNet"] = "ec19458f3c15af5e",
-        ["Castle.Core"] = "407dd0808d44fbdc",
-        ["NLog"] = "5120e14c03d0593c",
-        ["Serilog"] = "24c2f752a8e58a10",
-        ["CsvHelper"] = "8c4959082be5c823",
     };
 
     static AssemblyIntegrityScanner()
@@ -167,7 +166,6 @@ public static class AssemblyIntegrityScanner
     /// <summary>从磁盘只读读取程序集并执行完整静态完整性检查。</summary>
     public static AssemblyIntegrityResult InspectFile(
         string dllPath,
-        IReadOnlySet<string>? builtInManagedNames = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(dllPath);
@@ -182,14 +180,13 @@ public static class AssemblyIntegrityScanner
             fs.ReadExactly(bytes);
         }
 
-        return InspectBytes(bytes, Path.GetFileName(dllPath), builtInManagedNames, cancellationToken);
+        return InspectBytes(bytes, Path.GetFileName(dllPath), cancellationToken);
     }
 
     /// <summary>从内存 PE 字节流执行完整静态完整性检查（<paramref name="assemblyFileName"/> 为 null 时自动回退，绝不抛空参异常）。</summary>
     public static AssemblyIntegrityResult InspectBytes(
         byte[] bytes,
         string? assemblyFileName = null,
-        IReadOnlySet<string>? builtInManagedNames = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(bytes);
@@ -232,21 +229,21 @@ public static class AssemblyIntegrityScanner
         string?[] typeRefNames = BuildTypeRefNameCache(md, tableCounts, counters, out bool hasIModTypeRef);
         var typeProvider = new IntegrityTypeNameProvider(counters, typeRefNames, tableCounts);
 
-        bool refsGameOrEngine = false;
-        foreach (AssemblyReferenceHandle arh in md.AssemblyReferences)
-        {
-            string refName = md.GetString(md.GetAssemblyReference(arh).Name);
-            if (IsGameOrEngineReferenceName(refName))
-            {
-                refsGameOrEngine = true;
-                break;
-            }
-        }
-
         bool implementsIMod = hasIModTypeRef && CheckImplementsIModSafe(md, typeRefNames, tableCounts, counters);
-        string? publicKeyToken = TryComputePublicKeyTokenHex(md, asmDef);
-        bool isStandaloneHarmony = IsStandaloneHarmony(asmName, implementsIMod, refsGameOrEngine);
-        bool isExemptBaseLib = IsExemptBaseLibrary(asmName, publicKeyToken, implementsIMod, refsGameOrEngine);
+
+        // === 规则 ⑥：身份与文件名伪装（始终排在独立 0Harmony 快速路径之前） ===
+        CheckIdentityMasquerade(effectiveFileName, assemblyFileName, asmName, implementsIMod, signals);
+
+        // === 独立 0Harmony 快速通道：限定 CS2 通用 2.2.2 + 官方 SHA-256 防伪（免扫内部 6000+ 方法体） ===
+        if (!implementsIMod && string.Equals(asmName, "0Harmony", StringComparison.OrdinalIgnoreCase))
+        {
+            Version normalizedVersion = PlaysetModScanner.NormalizeEcmaVersion(asmDef.Version);
+            string? product = TryReadAssemblyProduct(md);
+            string sha256Hex = Convert.ToHexString(SHA256.HashData(bytes));
+            if (EvaluateStandaloneHarmony(effectiveFileName, normalizedVersion, product, sha256Hex) is { } harmonySignal)
+                signals.Add(harmonySignal);
+            return new AssemblyIntegrityResult(asmName, signals, 0);
+        }
 
         // === 规则 ⑦：混合模式非 ILOnly ===
         if ((corHeader.Flags & CorFlags.ILOnly) == 0)
@@ -258,9 +255,6 @@ public static class AssemblyIntegrityScanner
                 SubKind: "MixedMode"));
         }
 
-        // === 规则 ⑥：身份与文件名伪装 ===
-        CheckIdentityMasquerade(effectiveFileName, assemblyFileName, asmName, implementsIMod, builtInManagedNames, signals);
-
         // === 规则 ②：托管 PE 节名 / RWX 自修改段 ===
         CheckManagedPeSections(peReader, effectiveFileName, signals);
 
@@ -270,10 +264,10 @@ public static class AssemblyIntegrityScanner
         // === 规则 ②（厂商特性）+ 规则 ①.2（自定义特性签名/Blob 校验）+ 规则 ⑪（SuppressIldasm） ===
         bool hasSuppressIldasm = false;
         var obfuscatorAttrHits = new List<string>();
-        InspectCustomAttributes(md, typeRefNames, tableCounts, counters, isExemptBaseLib, obfuscatorAttrHits, ref hasSuppressIldasm);
+        InspectCustomAttributes(md, typeRefNames, tableCounts, counters, obfuscatorAttrHits, ref hasSuppressIldasm);
 
         // === 预索引 MemberReferences / TypeReferences（供规则 ①.2、⑨、③ 与单遍 IL 扫描共享） ===
-        var memberIndex = BuildMemberRefIndex(md, typeRefNames, tableCounts, voidValidator, typeProvider, counters, isExemptBaseLib);
+        var memberIndex = BuildMemberRefIndex(md, typeRefNames, tableCounts, voidValidator, typeProvider, counters);
 
         // === 遍历全部 TypeDefinition：规则 ②(类型名) / ③(<Module>) / ④(重载+同形) / ⑤(隐藏字符) / ⑧(P/Invoke) / ①(递归+单遍 IL) ===
         int scannedMethodCount = 0;
@@ -291,7 +285,6 @@ public static class AssemblyIntegrityScanner
 
         var memoryLoadCallSites = new List<CallSiteRecord>();
         var dynamicEmitCallSites = new List<CallSiteRecord>();
-        var networkCallSiteTypes = new List<string>();
         var processStartCallers = new List<MethodDefinitionHandle>();
 
         var firstMethodByName = new Dictionary<string, MethodDefinitionHandle>(StringComparer.Ordinal);
@@ -311,83 +304,80 @@ public static class AssemblyIntegrityScanner
             // 规则 ①.6：外层类嵌套链回溯（结束判 !parentHandle.IsNil，并校验行边界防越界崩溃）
             bool outerCapHit = false;
             bool outerInvalidToken = false;
-            if (!isExemptBaseLib)
+            TypeDefinitionHandle parentHandle = td.GetDeclaringType();
+            int outerDepth = 0;
+            while (!parentHandle.IsNil && outerDepth < MaxMetadataRecursionDepth)
             {
-                TypeDefinitionHandle parentHandle = td.GetDeclaringType();
-                int outerDepth = 0;
-                while (!parentHandle.IsNil && outerDepth < MaxMetadataRecursionDepth)
+                int pRow = MetadataTokens.GetRowNumber(parentHandle);
+                if (pRow <= 0 || pRow > tableCounts.TypeDef)
                 {
-                    int pRow = MetadataTokens.GetRowNumber(parentHandle);
-                    if (pRow <= 0 || pRow > tableCounts.TypeDef)
-                    {
-                        counters.InvalidMetadataTokens++;
-                        outerInvalidToken = true;
-                        break;
-                    }
-
-                    outerDepth++;
-                    parentHandle = md.GetTypeDefinition(parentHandle).GetDeclaringType();
+                    counters.InvalidMetadataTokens++;
+                    outerInvalidToken = true;
+                    break;
                 }
 
-                if (!outerInvalidToken && !parentHandle.IsNil)
+                outerDepth++;
+                parentHandle = md.GetTypeDefinition(parentHandle).GetDeclaringType();
+            }
+
+            if (!outerInvalidToken && !parentHandle.IsNil)
+            {
+                int pRow = MetadataTokens.GetRowNumber(parentHandle);
+                if (pRow <= 0 || pRow > tableCounts.TypeDef)
                 {
-                    int pRow = MetadataTokens.GetRowNumber(parentHandle);
-                    if (pRow <= 0 || pRow > tableCounts.TypeDef)
-                    {
-                        counters.InvalidMetadataTokens++;
-                        outerInvalidToken = true;
-                    }
-                    else
-                    {
-                        counters.MetadataRecursionCapHits++;
-                        outerCapHit = true;
-                    }
+                    counters.InvalidMetadataTokens++;
+                    outerInvalidToken = true;
                 }
-
-                // 规则 ①.6：基类继承链回溯上限统一 32 且判 !cur.IsNil（同时校验句柄行边界）
-                EntityHandle curBase = td.BaseType;
-                int baseDepth = 0;
-                bool baseInvalidToken = false;
-                while (!curBase.IsNil && curBase.Kind == HandleKind.TypeDefinition && baseDepth < MaxMetadataRecursionDepth)
+                else
                 {
-                    int bRow = MetadataTokens.GetRowNumber(curBase);
-                    if (bRow <= 0 || bRow > tableCounts.TypeDef)
-                    {
-                        counters.InvalidMetadataTokens++;
-                        baseInvalidToken = true;
-                        break;
-                    }
-
-                    baseDepth++;
-                    curBase = md.GetTypeDefinition((TypeDefinitionHandle)curBase).BaseType;
-                }
-
-                if (!baseInvalidToken && !curBase.IsNil)
-                {
-                    if (curBase.Kind == HandleKind.TypeDefinition)
-                    {
-                        int bRow = MetadataTokens.GetRowNumber(curBase);
-                        if (bRow <= 0 || bRow > tableCounts.TypeDef)
-                            counters.InvalidMetadataTokens++;
-                        else
-                            counters.MetadataRecursionCapHits++;
-                    }
-                    else if (curBase.Kind == HandleKind.TypeReference)
-                    {
-                        int bRow = MetadataTokens.GetRowNumber(curBase);
-                        if (bRow <= 0 || bRow > tableCounts.TypeRef)
-                            counters.InvalidMetadataTokens++;
-                    }
-                    else if (curBase.Kind == HandleKind.TypeSpecification)
-                    {
-                        int bRow = MetadataTokens.GetRowNumber(curBase);
-                        if (bRow <= 0 || bRow > tableCounts.TypeSpec)
-                            counters.InvalidMetadataTokens++;
-                    }
+                    counters.MetadataRecursionCapHits++;
+                    outerCapHit = true;
                 }
             }
 
-            string typeFullName = GetEntityFullTypeName(md, th, tableCounts, (isExemptBaseLib || outerCapHit || outerInvalidToken) ? null : counters) ?? (isModuleType ? "<Module>" : typeName);
+            // 规则 ①.6：基类继承链回溯上限统一 32 且判 !cur.IsNil（同时校验句柄行边界）
+            EntityHandle curBase = td.BaseType;
+            int baseDepth = 0;
+            bool baseInvalidToken = false;
+            while (!curBase.IsNil && curBase.Kind == HandleKind.TypeDefinition && baseDepth < MaxMetadataRecursionDepth)
+            {
+                int bRow = MetadataTokens.GetRowNumber(curBase);
+                if (bRow <= 0 || bRow > tableCounts.TypeDef)
+                {
+                    counters.InvalidMetadataTokens++;
+                    baseInvalidToken = true;
+                    break;
+                }
+
+                baseDepth++;
+                curBase = md.GetTypeDefinition((TypeDefinitionHandle)curBase).BaseType;
+            }
+
+            if (!baseInvalidToken && !curBase.IsNil)
+            {
+                if (curBase.Kind == HandleKind.TypeDefinition)
+                {
+                    int bRow = MetadataTokens.GetRowNumber(curBase);
+                    if (bRow <= 0 || bRow > tableCounts.TypeDef)
+                        counters.InvalidMetadataTokens++;
+                    else
+                        counters.MetadataRecursionCapHits++;
+                }
+                else if (curBase.Kind == HandleKind.TypeReference)
+                {
+                    int bRow = MetadataTokens.GetRowNumber(curBase);
+                    if (bRow <= 0 || bRow > tableCounts.TypeRef)
+                        counters.InvalidMetadataTokens++;
+                }
+                else if (curBase.Kind == HandleKind.TypeSpecification)
+                {
+                    int bRow = MetadataTokens.GetRowNumber(curBase);
+                    if (bRow <= 0 || bRow > tableCounts.TypeSpec)
+                        counters.InvalidMetadataTokens++;
+                }
+            }
+
+            string typeFullName = GetEntityFullTypeName(md, th, tableCounts, (outerCapHit || outerInvalidToken) ? null : counters) ?? (isModuleType ? "<Module>" : typeName);
 
             // 规则 ②：已知混淆器类型名检查
             if (!isModuleType && TryMatchObfuscatorMarker(typeFullName, typeName, out string? obfTypeHit))
@@ -400,8 +390,8 @@ public static class AssemblyIntegrityScanner
                 firstHiddenSample ??= typeNs;
             }
 
-            // 规则 ④/⑤：非生成类型名检查
-            if (!isModuleType && !IsCompilerGeneratedIdentifier(typeName))
+            // 规则 ⑤（全量非 <Module> 类型名，不受编译器生成名门控）与规则 ④（仅非生成类型名）
+            if (!isModuleType)
             {
                 if (HasHiddenOrInvalidCharacters(typeName))
                 {
@@ -409,7 +399,7 @@ public static class AssemblyIntegrityScanner
                     firstHiddenSample ??= typeName;
                 }
 
-                if (IsHomoglyphIdentifier(typeName))
+                if (!IsCompilerGeneratedIdentifier(typeName) && IsHomoglyphIdentifier(typeName))
                 {
                     homoglyphCount++;
                     firstHomoglyphSample ??= typeName;
@@ -422,24 +412,21 @@ public static class AssemblyIntegrityScanner
                 FieldDefinition fd = md.GetFieldDefinition(fh);
                 string fieldName = md.GetString(fd.Name);
 
-                if (!isExemptBaseLib)
+                try
                 {
-                    try
-                    {
-                        _ = fd.DecodeSignature(voidValidator, GenericContext.Empty);
-                    }
-                    catch (Exception ex) when (ex is BadImageFormatException or ArgumentException or NotSupportedException or OverflowException)
-                    {
-                        counters.SignatureDecodeErrors++;
-                    }
+                    _ = fd.DecodeSignature(voidValidator, GenericContext.Empty);
+                }
+                catch (Exception ex) when (ex is BadImageFormatException or ArgumentException or NotSupportedException or OverflowException)
+                {
+                    counters.SignatureDecodeErrors++;
                 }
 
                 if (isModuleType)
                 {
-                    if (!fieldName.StartsWith("Costura", StringComparison.OrdinalIgnoreCase))
+                    if (!(hasCosturaResource && fieldName.StartsWith("Costura", StringComparison.OrdinalIgnoreCase)))
                         moduleGlobalMembers.Add(fieldName);
                 }
-                else if (!IsCompilerGeneratedIdentifier(fieldName))
+                else
                 {
                     if (HasHiddenOrInvalidCharacters(fieldName))
                     {
@@ -447,7 +434,7 @@ public static class AssemblyIntegrityScanner
                         firstHiddenSample ??= fieldName;
                     }
 
-                    if (IsHomoglyphIdentifier(fieldName))
+                    if (!IsCompilerGeneratedIdentifier(fieldName) && IsHomoglyphIdentifier(fieldName))
                     {
                         homoglyphCount++;
                         firstHomoglyphSample ??= fieldName;
@@ -464,15 +451,15 @@ public static class AssemblyIntegrityScanner
                 MethodDefinition mdef = md.GetMethodDefinition(mh);
                 string methodName = md.GetString(mdef.Name);
 
-                // 规则 ③：<Module> 全局方法
+                // 规则 ③：<Module> 全局方法（Costura* 仅在存在 costura.* 嵌入资源时放行）
                 bool isModuleCctor = isModuleType && methodName == ".cctor";
-                if (isModuleType && !isModuleCctor && !methodName.StartsWith("Costura", StringComparison.OrdinalIgnoreCase))
+                if (isModuleType && !isModuleCctor && !(hasCosturaResource && methodName.StartsWith("Costura", StringComparison.OrdinalIgnoreCase)))
                 {
                     moduleGlobalMembers.Add(methodName);
                 }
 
-                // 规则 ④/⑤：非生成方法名检查
-                if (!isModuleType && !IsCompilerGeneratedIdentifier(methodName))
+                // 规则 ⑤（全量非 <Module> 方法名）与规则 ④（仅非生成方法名）
+                if (!isModuleType)
                 {
                     if (HasHiddenOrInvalidCharacters(methodName))
                     {
@@ -480,30 +467,27 @@ public static class AssemblyIntegrityScanner
                         firstHiddenSample ??= methodName;
                     }
 
-                    if (IsHomoglyphIdentifier(methodName))
+                    if (!IsCompilerGeneratedIdentifier(methodName) && IsHomoglyphIdentifier(methodName))
                     {
                         homoglyphCount++;
                         firstHomoglyphSample ??= methodName;
                     }
                 }
 
-                // 规则 ⑧：高危原生内存 / 反调试 P/Invoke（仅非豁免基础库）
-                if (!isExemptBaseLib && (mdef.Attributes & MethodAttributes.PinvokeImpl) != 0)
+                // 规则 ⑧：高危原生内存 / 反调试 P/Invoke
+                if ((mdef.Attributes & MethodAttributes.PinvokeImpl) != 0)
                 {
-                    InspectPInvokeMethod(md, mdef, methodName, typeFullName, isStandaloneHarmony, counters, businessPInvokes, mergedHarmonyPInvokes);
+                    InspectPInvokeMethod(md, mdef, methodName, typeFullName, counters, businessPInvokes, mergedHarmonyPInvokes);
                 }
 
                 // 规则 ①.2：零分配全量方法签名完整性校验
-                if (!isExemptBaseLib)
+                try
                 {
-                    try
-                    {
-                        _ = mdef.DecodeSignature(voidValidator, GenericContext.Empty);
-                    }
-                    catch (Exception ex) when (ex is BadImageFormatException or ArgumentException or NotSupportedException or OverflowException)
-                    {
-                        counters.SignatureDecodeErrors++;
-                    }
+                    _ = mdef.DecodeSignature(voidValidator, GenericContext.Empty);
+                }
+                catch (Exception ex) when (ex is BadImageFormatException or ArgumentException or NotSupportedException or OverflowException)
+                {
+                    counters.SignatureDecodeErrors++;
                 }
 
                 // 规则 ④：仅在同类型内出现重名方法时才按需执行保真签名字符串解码，消除 95%+ 无重载方法的字符串分配
@@ -536,9 +520,6 @@ public static class AssemblyIntegrityScanner
                 if (rva == 0)
                     continue;
 
-                if (isExemptBaseLib && !isModuleCctor)
-                    continue;
-
                 if (rva < 0)
                 {
                     counters.UnreadableMethodBodies++;
@@ -559,7 +540,7 @@ public static class AssemblyIntegrityScanner
                 scannedMethodCount++;
 
                 // 局部变量签名零分配解码检查
-                if (!isExemptBaseLib && !body.LocalSignature.IsNil)
+                if (!body.LocalSignature.IsNil)
                 {
                     int localRow = MetadataTokens.GetRowNumber(body.LocalSignature);
                     if (localRow <= 0 || localRow > tableCounts.StandAloneSig)
@@ -580,7 +561,7 @@ public static class AssemblyIntegrityScanner
                 }
 
                 // 异常处理子句 CatchType 句柄行边界检查
-                if (!isExemptBaseLib && !body.ExceptionRegions.IsEmpty)
+                if (!body.ExceptionRegions.IsEmpty)
                 {
                     foreach (ExceptionRegion region in body.ExceptionRegions)
                     {
@@ -599,7 +580,6 @@ public static class AssemblyIntegrityScanner
                     mh,
                     typeFullName,
                     isModuleCctor,
-                    isExemptBaseLib,
                     tableCounts,
                     voidValidator,
                     memberIndex,
@@ -607,7 +587,6 @@ public static class AssemblyIntegrityScanner
                     ref moduleCctorTamper,
                     memoryLoadCallSites,
                     dynamicEmitCallSites,
-                    networkCallSiteTypes,
                     processStartCallers);
             }
 
@@ -659,7 +638,7 @@ public static class AssemblyIntegrityScanner
         }
 
         // 规则 ①.6 / ①.2：全量 TypeSpecification 与 MethodSpecification 递归及签名健康零分配兜底
-        if (!isExemptBaseLib && tableCounts.TypeSpec > 0)
+        if (tableCounts.TypeSpec > 0)
         {
             for (int row = 1; row <= tableCounts.TypeSpec; row++)
             {
@@ -675,7 +654,7 @@ public static class AssemblyIntegrityScanner
             }
         }
 
-        if (!isExemptBaseLib && tableCounts.MethodSpec > 0)
+        if (tableCounts.MethodSpec > 0)
         {
             for (int row = 1; row <= tableCounts.MethodSpec; row++)
             {
@@ -701,7 +680,7 @@ public static class AssemblyIntegrityScanner
         }
 
         // === 汇总规则 ①、②、③、④、⑤、⑧、⑨.1、⑨.2 信号 ===
-        if (!isExemptBaseLib && counters.HasAny)
+        if (counters.HasAny)
         {
             signals.Add(new AssemblyIntegritySignal(
                 effectiveFileName,
@@ -796,25 +775,20 @@ public static class AssemblyIntegrityScanner
                 DetailToken: string.Join(", ", mergedHarmonyPInvokes.Distinct(StringComparer.OrdinalIgnoreCase).Take(6))));
         }
 
-        // === 规则 ⑨.1 与 ⑨.2（仅非豁免基础库） ===
-        if (!isExemptBaseLib)
-        {
-            EvaluateDynamicPayloadRules(
-                peReader,
-                corHeader,
-                effectiveFileName,
-                isStandaloneHarmony,
-                hasCosturaResource,
-                validResources,
-                memberIndex,
-                memoryLoadCallSites,
-                dynamicEmitCallSites,
-                networkCallSiteTypes,
-                signals);
+        // === 规则 ⑨.1 与 ⑨.2 ===
+        EvaluateDynamicPayloadRules(
+            peReader,
+            corHeader,
+            effectiveFileName,
+            hasCosturaResource,
+            validResources,
+            memberIndex,
+            memoryLoadCallSites,
+            dynamicEmitCallSites,
+            signals);
 
-            // === 规则 ⑨.3（必须在规则 ① 与 ②–⑨.2 全部汇总之后于最末尾执行） ===
-            EvaluateShellExecAddendum(peReader, md, effectiveFileName, processStartCallers, signals);
-        }
+        // === 规则 ⑨.3（必须在规则 ① 与 ②–⑨.2 全部汇总之后于最末尾执行） ===
+        EvaluateShellExecAddendum(peReader, md, effectiveFileName, processStartCallers, signals);
 
         // === 规则 ⑪：仅含 SuppressIldasmAttribute 且无其他任何异常/信号 ===
         if (hasSuppressIldasm && signals.Count == 0)
@@ -863,12 +837,127 @@ public static class AssemblyIntegrityScanner
         ];
     }
 
-    // === 共用谓词 ===
+    // === 共用谓词与独立 0Harmony 2.2.2 防伪校验 ===
 
-    internal static bool IsStandaloneHarmony(string asmName, bool implementsIMod, bool refsGameOrEngine) =>
-        string.Equals(asmName, "0Harmony", StringComparison.OrdinalIgnoreCase) &&
-        !implementsIMod &&
-        !refsGameOrEngine;
+    internal static bool IsOfficialHarmony222FrameworkHash(string sha256Hex) =>
+        !string.IsNullOrEmpty(sha256Hex) && s_officialHarmony222FrameworkHashes.Contains(sha256Hex);
+
+    /// <summary>
+    /// 独立 <c>0Harmony</c>（非 <c>IMod</c>）校验：仅允许官方 <c>Lib.Harmony 2.2.2</c> 的 4 个 .NET Framework 构建；
+    /// 其余版本、误用 .NET Core 薄包、随包 HarmonyX 或 SHA-256 不符的副本均返回 <see cref="IntegritySeverity.Caution"/> 信号。
+    /// </summary>
+    internal static AssemblyIntegritySignal? EvaluateStandaloneHarmony(
+        string effectiveFileName,
+        Version normalizedVersion,
+        string? assemblyProduct,
+        string sha256Hex)
+    {
+        if (normalizedVersion == s_expectedHarmonyVersion)
+        {
+            if (s_officialHarmony222FrameworkHashes.Contains(sha256Hex))
+                return null;
+
+            if (s_officialHarmony222CoreThinHashes.TryGetValue(sha256Hex, out string? thinTfm))
+            {
+                return new AssemblyIntegritySignal(
+                    effectiveFileName,
+                    AssemblyIntegritySignalKind.HarmonyAssemblyIssue,
+                    IntegritySeverity.Caution,
+                    SubKind: "WrongTargetFramework",
+                    DetailToken: thinTfm);
+            }
+
+            string shortHash = sha256Hex.Length > 12 ? sha256Hex[..12] : sha256Hex;
+            return new AssemblyIntegritySignal(
+                effectiveFileName,
+                AssemblyIntegritySignalKind.HarmonyAssemblyIssue,
+                IntegritySeverity.Caution,
+                SubKind: "UnofficialOrModified",
+                DetailToken: shortHash);
+        }
+
+        bool isHarmonyX = !string.IsNullOrEmpty(assemblyProduct) &&
+                          assemblyProduct.Contains("HarmonyX", StringComparison.OrdinalIgnoreCase);
+        string versionText = PlaysetModScanner.FormatAssemblyVersion(normalizedVersion);
+        return new AssemblyIntegritySignal(
+            effectiveFileName,
+            AssemblyIntegritySignalKind.HarmonyAssemblyIssue,
+            IntegritySeverity.Caution,
+            SubKind: isHarmonyX ? "BundledHarmonyX" : "WrongVersion",
+            DetailToken: versionText,
+            SecondaryToken: assemblyProduct);
+    }
+
+    /// <summary>只读提取程序集上的 <c>AssemblyProductAttribute</c> 文本（异常元数据安全回退 null）。</summary>
+    internal static string? TryReadAssemblyProduct(MetadataReader md)
+    {
+        try
+        {
+            AssemblyDefinition asmDef = md.GetAssemblyDefinition();
+            foreach (CustomAttributeHandle cah in asmDef.GetCustomAttributes())
+            {
+                CustomAttribute ca = md.GetCustomAttribute(cah);
+                string? attrTypeName = TryGetCustomAttributeTypeName(md, ca.Constructor);
+                if (!string.Equals(attrTypeName, "System.Reflection.AssemblyProductAttribute", StringComparison.Ordinal))
+                    continue;
+
+                BlobReader br = md.GetBlobReader(ca.Value);
+                if (br.RemainingBytes < 3 || br.ReadUInt16() != 0x0001)
+                    continue;
+
+                string? product = br.ReadSerializedString();
+                if (!string.IsNullOrWhiteSpace(product))
+                    return product.Trim();
+            }
+        }
+        catch (Exception ex) when (ex is BadImageFormatException or ArgumentException or InvalidOperationException or NotSupportedException or OverflowException)
+        {
+            // 损坏的自定义特性安全回退 null
+        }
+
+        return null;
+    }
+
+    private static string? TryGetCustomAttributeTypeName(MetadataReader md, EntityHandle ctorHandle)
+    {
+        switch (ctorHandle.Kind)
+        {
+            case HandleKind.MemberReference:
+            {
+                MemberReference mr = md.GetMemberReference((MemberReferenceHandle)ctorHandle);
+                return mr.Parent.Kind switch
+                {
+                    HandleKind.TypeReference => FormatTypeRefName(md, (TypeReferenceHandle)mr.Parent),
+                    HandleKind.TypeDefinition => FormatTypeDefName(md, (TypeDefinitionHandle)mr.Parent),
+                    _ => null,
+                };
+            }
+            case HandleKind.MethodDefinition:
+            {
+                MethodDefinition mdef = md.GetMethodDefinition((MethodDefinitionHandle)ctorHandle);
+                TypeDefinitionHandle declaring = mdef.GetDeclaringType();
+                return declaring.IsNil ? null : FormatTypeDefName(md, declaring);
+            }
+            default:
+                return null;
+        }
+    }
+
+    private static string FormatTypeRefName(MetadataReader md, TypeReferenceHandle handle)
+    {
+        TypeReference tr = md.GetTypeReference(handle);
+        string ns = md.GetString(tr.Namespace);
+        string name = md.GetString(tr.Name);
+        return string.IsNullOrEmpty(ns) ? name : $"{ns}.{name}";
+    }
+
+    private static string FormatTypeDefName(MetadataReader md, TypeDefinitionHandle handle)
+    {
+        TypeDefinition td = md.GetTypeDefinition(handle);
+        string ns = md.GetString(td.Namespace);
+        string name = md.GetString(td.Name);
+        return string.IsNullOrEmpty(ns) ? name : $"{ns}.{name}";
+    }
 
     internal static bool IsHarmonyAllowedDeclaringType(string? fullTypeName)
     {
@@ -879,41 +968,6 @@ public static class AssemblyIntegrityScanner
         {
             if (fullTypeName.StartsWith(prefix, StringComparison.Ordinal))
                 return true;
-        }
-
-        return false;
-    }
-
-    internal static bool IsExemptBaseLibrary(
-        string asmName,
-        string? publicKeyTokenHex,
-        bool implementsIMod,
-        bool refsGameOrEngine)
-    {
-        if (implementsIMod || refsGameOrEngine || string.IsNullOrEmpty(publicKeyTokenHex))
-            return false;
-
-        if (s_exemptExactBaseLibraries.TryGetValue(asmName, out string? expectedToken))
-            return string.Equals(publicKeyTokenHex, expectedToken, StringComparison.OrdinalIgnoreCase);
-
-        if ((string.Equals(asmName, "Mono.Cecil", StringComparison.OrdinalIgnoreCase) ||
-             asmName.StartsWith("Mono.Cecil.", StringComparison.OrdinalIgnoreCase)) &&
-            string.Equals(publicKeyTokenHex, "50cebf1cceb9d05e", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        if (s_microsoftPublicKeyTokens.Contains(publicKeyTokenHex) &&
-            (string.Equals(asmName, "mscorlib", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(asmName, "netstandard", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(asmName, "System", StringComparison.OrdinalIgnoreCase) ||
-             asmName.StartsWith("System.", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(asmName, "Microsoft", StringComparison.OrdinalIgnoreCase) ||
-             asmName.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(asmName, "WindowsBase", StringComparison.OrdinalIgnoreCase) ||
-             asmName.StartsWith("Presentation", StringComparison.OrdinalIgnoreCase)))
-        {
-            return true;
         }
 
         return false;
@@ -1032,6 +1086,7 @@ public static class AssemblyIntegrityScanner
 
     internal static bool IsReservedMasqueradeAssemblyName(string asmName) =>
         string.Equals(asmName, "0Harmony", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(asmName, "Game", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(asmName, "mscorlib", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(asmName, "netstandard", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(asmName, "System", StringComparison.OrdinalIgnoreCase) ||
@@ -1140,13 +1195,6 @@ public static class AssemblyIntegrityScanner
         };
     }
 
-    private static bool IsGameOrEngineReferenceName(string refName) =>
-        string.Equals(refName, "Game", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(refName, "UnityEngine", StringComparison.OrdinalIgnoreCase) ||
-        refName.StartsWith("UnityEngine.", StringComparison.OrdinalIgnoreCase) ||
-        refName.StartsWith("Unity.", StringComparison.OrdinalIgnoreCase) ||
-        refName.StartsWith("Colossal.", StringComparison.OrdinalIgnoreCase);
-
     private static string?[] BuildTypeRefNameCache(
         MetadataReader md,
         in TableRowCounts tables,
@@ -1216,37 +1264,11 @@ public static class AssemblyIntegrityScanner
         return false;
     }
 
-    private static string? TryComputePublicKeyTokenHex(MetadataReader md, AssemblyDefinition asmDef)
-    {
-        if (asmDef.PublicKey.IsNil)
-            return null;
-
-        byte[] keyBytes = md.GetBlobBytes(asmDef.PublicKey);
-        if (keyBytes.Length == 0)
-            return null;
-
-        byte[] tokenBytes;
-        if ((asmDef.Flags & AssemblyFlags.PublicKey) != 0 || keyBytes.Length != 8)
-        {
-            byte[] hash = SHA1.HashData(keyBytes);
-            tokenBytes = new byte[8];
-            for (int i = 0; i < 8; i++)
-                tokenBytes[i] = hash[hash.Length - 1 - i];
-        }
-        else
-        {
-            tokenBytes = keyBytes;
-        }
-
-        return Convert.ToHexStringLower(tokenBytes);
-    }
-
     private static void CheckIdentityMasquerade(
         string effectiveFileName,
         string? explicitFileName,
         string asmName,
         bool implementsIMod,
-        IReadOnlySet<string>? builtInManagedNames,
         List<AssemblyIntegritySignal> signals)
     {
         if (!string.IsNullOrWhiteSpace(explicitFileName))
@@ -1260,11 +1282,21 @@ public static class AssemblyIntegrityScanner
                     SubKind: "BurstSuffix",
                     DetailToken: asmName));
             }
-            else if (builtInManagedNames != null)
+            else
             {
                 string bareFileName = Path.GetFileNameWithoutExtension(explicitFileName);
-                if (builtInManagedNames.Contains(bareFileName) &&
-                    !string.Equals(bareFileName, asmName, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(bareFileName, "0Harmony", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(asmName, "0Harmony", StringComparison.OrdinalIgnoreCase))
+                {
+                    signals.Add(new AssemblyIntegritySignal(
+                        effectiveFileName,
+                        AssemblyIntegritySignalKind.IdentityMasquerade,
+                        IntegritySeverity.Caution,
+                        SubKind: "HarmonyFileName",
+                        DetailToken: asmName));
+                }
+                else if (IsReservedMasqueradeAssemblyName(bareFileName) &&
+                         !string.Equals(bareFileName, asmName, StringComparison.OrdinalIgnoreCase))
                 {
                     signals.Add(new AssemblyIntegritySignal(
                         effectiveFileName,
@@ -1450,7 +1482,6 @@ public static class AssemblyIntegrityScanner
         string?[] typeRefNames,
         in TableRowCounts tables,
         MalformedIlCounters counters,
-        bool isExemptBaseLib,
         List<string> obfuscatorAttrHits,
         ref bool hasSuppressIldasm)
     {
@@ -1500,7 +1531,7 @@ public static class AssemblyIntegrityScanner
                         continue;
                     }
 
-                    attrTypeName = GetCachedEntityFullTypeName(md, mr.Parent, typeRefNames, tables, isExemptBaseLib ? null : counters);
+                    attrTypeName = GetCachedEntityFullTypeName(md, mr.Parent, typeRefNames, tables, counters);
                 }
                 else if (ca.Constructor.Kind == HandleKind.MethodDefinition)
                 {
@@ -1512,7 +1543,7 @@ public static class AssemblyIntegrityScanner
                     }
 
                     MethodDefinition mdef = md.GetMethodDefinition((MethodDefinitionHandle)ca.Constructor);
-                    attrTypeName = GetEntityFullTypeName(md, mdef.GetDeclaringType(), tables, isExemptBaseLib ? null : counters);
+                    attrTypeName = GetEntityFullTypeName(md, mdef.GetDeclaringType(), tables, counters);
                 }
                 else
                 {
@@ -1605,8 +1636,7 @@ public static class AssemblyIntegrityScanner
         in TableRowCounts tables,
         VoidSignatureValidatorProvider voidValidator,
         IntegrityTypeNameProvider typeProvider,
-        MalformedIlCounters counters,
-        bool isExemptBaseLib)
+        MalformedIlCounters counters)
     {
         var index = new MemberRefIndex();
 
@@ -1626,9 +1656,6 @@ public static class AssemblyIntegrityScanner
                 index.ModuleCctorHandleNames[trh] = "GCHandle";
             }
 
-            if (isExemptBaseLib)
-                continue;
-
             if (s_symmetricCryptoTypes.Contains(fullName))
             {
                 index.SymCryptoHandles ??= [];
@@ -1644,12 +1671,12 @@ public static class AssemblyIntegrityScanner
             }
         }
 
-        // 2. 扫描 MemberReferences（同时对非豁免程序集执行全量零分配签名完整性校验，覆盖特性构造器与泛型父类型成员）
+        // 2. 扫描 MemberReferences（执行全量零分配签名完整性校验，覆盖特性构造器与泛型父类型成员）
         foreach (MemberReferenceHandle mrh in md.MemberReferences)
         {
             MemberReference mr = md.GetMemberReference(mrh);
             string memberName = md.GetString(mr.Name);
-            string? parentType = GetCachedEntityFullTypeName(md, mr.Parent, typeRefNames, tables, isExemptBaseLib ? null : counters);
+            string? parentType = GetCachedEntityFullTypeName(md, mr.Parent, typeRefNames, tables, counters);
 
             MemberReferenceKind mrKind = default;
             bool hasValidKind = false;
@@ -1660,12 +1687,10 @@ public static class AssemblyIntegrityScanner
             }
             catch (Exception ex) when (ex is BadImageFormatException or ArgumentException or NotSupportedException or OverflowException)
             {
-                if (!isExemptBaseLib)
-                    counters.SignatureDecodeErrors++;
+                counters.SignatureDecodeErrors++;
             }
 
             bool isMemoryLoadCandidate =
-                !isExemptBaseLib &&
                 hasValidKind &&
                 mrKind == MemberReferenceKind.Method &&
                 !string.IsNullOrEmpty(parentType) &&
@@ -1673,8 +1698,8 @@ public static class AssemblyIntegrityScanner
                  (parentType == "System.AppDomain" && memberName == "Load") ||
                  (parentType == "System.Runtime.Loader.AssemblyLoadContext" && memberName == "LoadFromStream"));
 
-            // 规则 ①.2：对全部非豁免 MemberReference 执行零分配签名解码（含 CustomAttribute.Constructor 指向的 MemberRef）
-            if (!isExemptBaseLib && hasValidKind && !isMemoryLoadCandidate)
+            // 规则 ①.2：对全部 MemberReference 执行零分配签名解码（含 CustomAttribute.Constructor 指向的 MemberRef）
+            if (hasValidKind && !isMemoryLoadCandidate)
             {
                 try
                 {
@@ -1692,7 +1717,7 @@ public static class AssemblyIntegrityScanner
             if (string.IsNullOrEmpty(parentType))
                 continue;
 
-            // <Module>::.cctor 高危 API 追踪（对全部非豁免/豁免程序集均生效）
+            // <Module>::.cctor 高危 API 追踪
             if (parentType == "System.Runtime.InteropServices.Marshal" &&
                 memberName is "Copy" or "WriteByte" or "WriteInt32" or "WriteInt64" or "WriteIntPtr")
             {
@@ -1716,9 +1741,6 @@ public static class AssemblyIntegrityScanner
                 index.ModuleCctorDangerousHandles.Add(mrh);
                 index.ModuleCctorHandleNames[mrh] = memberName;
             }
-
-            if (isExemptBaseLib)
-                continue;
 
             bool isMethodRef = hasValidKind && mrKind == MemberReferenceKind.Method;
 
@@ -1835,7 +1857,6 @@ public static class AssemblyIntegrityScanner
         MethodDefinition mdef,
         string methodName,
         string declaringTypeFullName,
-        bool isStandaloneHarmony,
         MalformedIlCounters counters,
         List<string> businessPInvokes,
         List<string> mergedHarmonyPInvokes)
@@ -1876,8 +1897,7 @@ public static class AssemblyIntegrityScanner
 
         if (isVirtualMemoryApi && IsHarmonyAllowedDeclaringType(declaringTypeFullName))
         {
-            if (!isStandaloneHarmony)
-                mergedHarmonyPInvokes.Add(entryName);
+            mergedHarmonyPInvokes.Add(entryName);
             return;
         }
 
@@ -1921,7 +1941,6 @@ public static class AssemblyIntegrityScanner
         MethodDefinitionHandle mh,
         string declaringTypeFullName,
         bool isModuleCctor,
-        bool isExemptBaseLib,
         in TableRowCounts tables,
         VoidSignatureValidatorProvider voidValidator,
         MemberRefIndex memberIndex,
@@ -1929,12 +1948,11 @@ public static class AssemblyIntegrityScanner
         ref string? moduleCctorTamper,
         List<CallSiteRecord> memoryLoadCallSites,
         List<CallSiteRecord> dynamicEmitCallSites,
-        List<string> networkCallSiteTypes,
         List<MethodDefinitionHandle> processStartCallers)
     {
         BlobReader reader = body.GetILReader();
         int len = reader.Length;
-        bool trackRefs = !isExemptBaseLib && memberIndex.HasAnyTrackedTargets;
+        bool trackRefs = memberIndex.HasAnyTrackedTargets;
 
         List<(EntityHandle Handle, string Api)>? methodMemoryLoads = null;
         List<(EntityHandle Handle, string Api)>? methodDynamicEmits = null;
@@ -2021,29 +2039,26 @@ public static class AssemblyIntegrityScanner
                 case OperandType.InlineString:
                 {
                     int token = reader.ReadInt32();
-                    if (!isExemptBaseLib)
+                    if ((unchecked((uint)token) & 0xFF000000u) != 0x70000000u)
                     {
-                        if ((unchecked((uint)token) & 0xFF000000u) != 0x70000000u)
+                        counters.InvalidUserStrings++;
+                    }
+                    else
+                    {
+                        UserStringHandle ush = MetadataTokens.UserStringHandle(token & 0x00FFFFFF);
+                        if (ush.IsNil)
                         {
                             counters.InvalidUserStrings++;
                         }
                         else
                         {
-                            UserStringHandle ush = MetadataTokens.UserStringHandle(token & 0x00FFFFFF);
-                            if (ush.IsNil)
+                            try
+                            {
+                                _ = md.GetUserString(ush);
+                            }
+                            catch (Exception ex) when (ex is BadImageFormatException or ArgumentException or ArgumentOutOfRangeException)
                             {
                                 counters.InvalidUserStrings++;
-                            }
-                            else
-                            {
-                                try
-                                {
-                                    _ = md.GetUserString(ush);
-                                }
-                                catch (Exception ex) when (ex is BadImageFormatException or ArgumentException or ArgumentOutOfRangeException)
-                                {
-                                    counters.InvalidUserStrings++;
-                                }
                             }
                         }
                     }
@@ -2060,13 +2075,12 @@ public static class AssemblyIntegrityScanner
                     int token = reader.ReadInt32();
                     if (!TryValidateMetadataToken(token, op.OperandType, tables, out EntityHandle handle))
                     {
-                        if (!isExemptBaseLib)
-                            counters.InvalidMetadataTokens++;
+                        counters.InvalidMetadataTokens++;
                         break;
                     }
 
                     // calli (OperandType.InlineSig) 引用的 StandAloneSig 方法签名完整性校验
-                    if (op.OperandType == OperandType.InlineSig && !isExemptBaseLib)
+                    if (op.OperandType == OperandType.InlineSig)
                     {
                         try
                         {
@@ -2144,9 +2158,6 @@ public static class AssemblyIntegrityScanner
                     break;
             }
         }
-
-        if (methodCallsNetwork)
-            networkCallSiteTypes.Add(declaringTypeFullName);
 
         if (methodCallsProcessStart)
             processStartCallers.Add(mh);
@@ -2252,24 +2263,15 @@ public static class AssemblyIntegrityScanner
         PEReader peReader,
         CorHeader corHeader,
         string fileName,
-        bool isStandaloneHarmony,
         bool hasCosturaResource,
         List<ValidEmbeddedResource>? validResources,
         MemberRefIndex memberIndex,
         List<CallSiteRecord> memoryLoadCallSites,
         List<CallSiteRecord> dynamicEmitCallSites,
-        List<string> networkCallSiteTypes,
         List<AssemblyIntegritySignal> signals)
     {
         bool assemblyHasSymCrypto = memberIndex.SymCryptoHandles != null && memberIndex.SymCryptoHandles.Count > 0;
-        bool assemblyHasNonMonoModNetwork = false;
-        if (memberIndex.NetworkHandles != null && memberIndex.NetworkHandles.Count > 0)
-        {
-            // 仅匹配实际网络 MemberReference，且排除全部调用点均位于 MonoMod.* 内部的情况
-            assemblyHasNonMonoModNetwork = networkCallSiteTypes.Count > 0
-                ? networkCallSiteTypes.Any(t => !t.StartsWith("MonoMod.", StringComparison.Ordinal))
-                : !isStandaloneHarmony;
-        }
+        bool assemblyHasNetwork = memberIndex.NetworkHandles != null && memberIndex.NetworkHandles.Count > 0;
 
         string? highEntropyResName = null;
         bool entropyComputed = false;
@@ -2309,15 +2311,12 @@ public static class AssemblyIntegrityScanner
                 bool allHarmony = memoryLoadCallSites.All(site => IsHarmonyAllowedDeclaringType(site.DeclaringType));
                 if (allHarmony)
                 {
-                    if (!isStandaloneHarmony)
-                    {
-                        signals.Add(new AssemblyIntegritySignal(
-                            fileName,
-                            AssemblyIntegritySignalKind.EmbeddedAssemblyLoader,
-                            IntegritySeverity.Info,
-                            SubKind: "MergedHarmony",
-                            DetailToken: triggerApis));
-                    }
+                    signals.Add(new AssemblyIntegritySignal(
+                        fileName,
+                        AssemblyIntegritySignalKind.EmbeddedAssemblyLoader,
+                        IntegritySeverity.Info,
+                        SubKind: "MergedHarmony",
+                        DetailToken: triggerApis));
                 }
                 else
                 {
@@ -2346,7 +2345,7 @@ public static class AssemblyIntegrityScanner
                         DetailToken: detail));
                     emittedEncryptedOrNetworkCaution = true;
                 }
-                else if (assemblyHasNonMonoModNetwork)
+                else if (assemblyHasNetwork)
                 {
                     signals.Add(new AssemblyIntegritySignal(
                         fileName,
@@ -2396,19 +2395,16 @@ public static class AssemblyIntegrityScanner
 
             if (allHarmonyEmit)
             {
-                if (!isStandaloneHarmony)
-                {
-                    signals.Add(new AssemblyIntegritySignal(
-                        fileName,
-                        AssemblyIntegritySignalKind.DynamicAssemblyEmit,
-                        IntegritySeverity.Info,
-                        SubKind: "MergedHarmony"));
-                }
+                signals.Add(new AssemblyIntegritySignal(
+                    fileName,
+                    AssemblyIntegritySignalKind.DynamicAssemblyEmit,
+                    IntegritySeverity.Info,
+                    SubKind: "MergedHarmony"));
             }
             else
             {
                 string? highEntropyRes = GetHighEntropyResourceName();
-                if (assemblyHasSymCrypto || highEntropyRes != null || assemblyHasNonMonoModNetwork)
+                if (assemblyHasSymCrypto || highEntropyRes != null || assemblyHasNetwork)
                 {
                     if (!emittedEncryptedOrNetworkCaution)
                     {
@@ -2652,6 +2648,7 @@ public static class AssemblyIntegrityScanner
             return null;
         }
 
+        Span<byte> headerBuf = stackalloc byte[16];
         foreach (ValidEmbeddedResource res in validResources)
         {
             if (res.Name.StartsWith("costura.", StringComparison.OrdinalIgnoreCase))
@@ -2660,22 +2657,25 @@ public static class AssemblyIntegrityScanner
             if (res.DataLength < MinHighEntropyResourceBytes)
                 continue;
 
-            byte[] payload;
             try
             {
-                BlobReader br = resSection.GetReader(res.DataOffset, res.DataLength);
-                payload = br.ReadBytes(res.DataLength);
+                // 先读前 16 字节检查常见资源魔数，避免为 PNG/ZIP/UnityFS 等大资源整块分配堆内存
+                int headerLen = Math.Min(16, res.DataLength);
+                BlobReader headerReader = resSection.GetReader(res.DataOffset, headerLen);
+                for (int i = 0; i < headerLen; i++)
+                    headerBuf[i] = headerReader.ReadByte();
+
+                if (HasKnownResourceMagic(headerBuf[..headerLen]))
+                    continue;
+
+                BlobReader fullReader = resSection.GetReader(res.DataOffset, res.DataLength);
+                if (ComputeShannonEntropy(fullReader) > HighEntropyThreshold)
+                    return res.Name;
             }
             catch (Exception ex) when (ex is BadImageFormatException or ArgumentOutOfRangeException)
             {
                 continue;
             }
-
-            if (HasKnownResourceMagic(payload))
-                continue;
-
-            if (ComputeShannonEntropy(payload) > HighEntropyThreshold)
-                return res.Name;
         }
 
         return null;
@@ -2774,7 +2774,26 @@ public static class AssemblyIntegrityScanner
         for (int i = 0; i < data.Length; i++)
             counts[data[i]]++;
 
-        double invLen = 1.0 / data.Length;
+        return FinalizeShannonEntropy(counts, data.Length);
+    }
+
+    private static double ComputeShannonEntropy(BlobReader reader)
+    {
+        int total = reader.Length;
+        if (total <= 0)
+            return 0.0;
+
+        Span<int> counts = stackalloc int[256];
+        counts.Clear();
+        while (reader.RemainingBytes > 0)
+            counts[reader.ReadByte()]++;
+
+        return FinalizeShannonEntropy(counts, total);
+    }
+
+    private static double FinalizeShannonEntropy(ReadOnlySpan<int> counts, int total)
+    {
+        double invLen = 1.0 / total;
         double entropy = 0.0;
         for (int i = 0; i < 256; i++)
         {
