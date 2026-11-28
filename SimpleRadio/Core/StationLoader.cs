@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Colossal.IO.AssetDatabase;
 using Colossal.PSI.Environment;
 using Game.Audio.Radio;
 using HarmonyLib;
+using SimpleRadio.Patches;
 using static Game.Audio.Radio.Radio;
 
 namespace SimpleRadio.Core
@@ -28,10 +30,51 @@ namespace SimpleRadio.Core
         // === Constants ===
         private const string DataFolder = "SimpleRadio";
         internal const string NetworkKey = "SimpleRadio_CustomNetwork";
+        private const int MaxLoggedIgnoredNames = 5;
+        private const int MaxSubDirDepth = 3;
+
+        // 所有本 Mod 认识的音频扩展名（用于在设置关闭时区分“已关闭格式”与“不支持的音频格式”）
+        private static readonly HashSet<string> s_knownSupportedExtensions =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ".ogg",
+                ".mp3",
+                ".wav"
+            };
+
+        // 顶层与子目录统一口径：仅统计常见音频与国内音乐 App 加密音频扩展名，
+        // 封面图（cover.jpg）、歌词（.lrc）、说明文本、icon.svg、.m3u/.m3u8 及系统文件不计入“已忽略”
+        private static readonly HashSet<string> s_audioExtensions =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                // 常规音频格式
+                ".ogg", ".mp3", ".wav", ".flac", ".m4a", ".aac", ".wma", ".opus",
+                ".ape", ".alac", ".aif", ".aiff", ".mka", ".weba", ".m4p", ".ac3", ".dts", ".amr",
+                // 国内常见音乐 App 加密音频格式（.qmc* 变体另由 IsAudioExtension 前缀匹配）
+                ".ncm", ".mflac", ".mflac0", ".mgg", ".mgg1", ".kgm", ".kgma", ".kwm", ".vpr",
+                ".tm0", ".tm2", ".tm3", ".tm6"
+            };
+
+        // UnityWebRequest / new Uri("file://" + path) 会误解析的特殊字符：# 截断、+ 变空格、%xx 二次解码
+        private static readonly Regex s_problematicUriPattern =
+            new Regex(@"[#+]|%[0-9A-Fa-f]{2}", RegexOptions.Compiled);
+
+        private readonly struct SubDirEntry
+        {
+            public readonly string Path;
+            public readonly int Depth;
+
+            public SubDirEntry(string path, int depth)
+            {
+                Path = path;
+                Depth = depth;
+            }
+        }
 
         // === 统计数据（供设置面板展示） ===
         public static int LoadedStations { get; private set; }
         public static int LoadedSongs { get; private set; }
+        public static int IgnoredFiles { get; private set; }
 
         /// <summary>
         /// 保存 Radio 实例引用，供热刷新使用。
@@ -96,11 +139,16 @@ namespace SimpleRadio.Core
         /// </summary>
         public static bool InjectCustomStations(Radio radio)
         {
-            // 保存引用供热刷新使用
+            // 保存引用供热刷新使用，并重置本轮音频加载诊断去重集
             RadioInstance = radio;
+            AudioLoadPatch.ResetDiagnostics();
 
             // === 1. 定位数据目录 ===
             string basePath = GetDataPath();
+            WarnIfProblematicPath(
+                basePath,
+                "数据根目录路径",
+                "Windows 用户名或数据路径包含会被 Unity 音频加载器误解析的字符，可能导致所有自定义歌曲加载失败。");
             if (!Directory.Exists(basePath))
             {
                 try
@@ -147,6 +195,7 @@ namespace SimpleRadio.Core
             // === 4. 扫描子目录并构建电台 ===
             LoadedStations = 0;
             LoadedSongs = 0;
+            IgnoredFiles = 0;
 
             string[] stationDirs;
             try
@@ -176,12 +225,14 @@ namespace SimpleRadio.Core
             // === 5. 清除缓存让 UI 刷新 ===
             traverse.Field("m_CachedRadioChannelDescriptors").SetValue(null);
 
-            Mod.Logger.Info($"[SimpleRadio] 加载完成: {LoadedStations} 个电台, {LoadedSongs} 首歌曲。");
+            Mod.Logger.Info(IgnoredFiles > 0
+                ? $"[SimpleRadio] 加载完成: {LoadedStations} 个电台, {LoadedSongs} 首歌曲（另有 {IgnoredFiles} 个文件被忽略，详见上方日志）。"
+                : $"[SimpleRadio] 加载完成: {LoadedStations} 个电台, {LoadedSongs} 首歌曲。");
 
             // 更新设置面板
             if (Mod.Instance?.Settings != null)
             {
-                Mod.Instance.Settings.UpdateLoadInfo(LoadedStations, LoadedSongs);
+                Mod.Instance.Settings.UpdateLoadInfo(LoadedStations, LoadedSongs, IgnoredFiles);
             }
 
             // 恢復由 RadioLoadPatch 的 Finalizer 執行，等完整 Postfix 鏈注入完成。
@@ -207,12 +258,63 @@ namespace SimpleRadio.Core
                 return true;
             }
 
-            // --- 扫描所有启用格式的音频文件 ---
-            var enabledExts = AudioFormatHelper.GetEnabledExtensions();
+            // 检查电台文件夹名是否含 #/+/%xx 特殊字符（含 # 还会截断自定义 icon.svg 路径）
+            WarnIfProblematicPath(
+                stationName,
+                $"电台文件夹名 '{stationName}'",
+                "请重命名电台文件夹去除 #、+ 或 %xx（含 # 还会导致自定义 icon.svg 无法加载），然后点击「刷新电台」。");
+
+            // --- 精确按扩展名扫描顶层文件（避免 Directory.GetFiles("*.ext") 的 Windows 8.3 短文件名误匹配） ---
+            var enabledExts = new HashSet<string>(
+                AudioFormatHelper.GetEnabledExtensions(),
+                StringComparer.OrdinalIgnoreCase);
+
             var audioFiles = new List<string>();
-            foreach (var ext in enabledExts)
+            var disabledFormatFiles = new List<string>();
+            var unsupportedAudioFiles = new List<string>();
+            var problematicAudioFiles = new List<string>();
+            var problematicTokens = new List<string>(3);
+
+            foreach (var file in Directory.GetFiles(stationDir))
             {
-                audioFiles.AddRange(Directory.GetFiles(stationDir, "*" + ext));
+                string fileName = Path.GetFileName(file);
+                string ext = Path.GetExtension(file);
+
+                if (enabledExts.Contains(ext))
+                {
+                    audioFiles.Add(file);
+                    if (CollectProblematicTokens(fileName, problematicTokens))
+                    {
+                        problematicAudioFiles.Add(fileName);
+                    }
+                    continue;
+                }
+
+                if (s_knownSupportedExtensions.Contains(ext))
+                {
+                    disabledFormatFiles.Add(fileName);
+                }
+                else if (IsAudioExtension(ext))
+                {
+                    unsupportedAudioFiles.Add(fileName);
+                }
+            }
+
+            if (problematicAudioFiles.Count > 0)
+            {
+                Mod.Logger.Warn(
+                    $"路径诊断：电台 '{stationName}' 有 {problematicAudioFiles.Count} 个音频文件名含特殊字符 " +
+                    $"{string.Join("、", problematicTokens)}（{FormatSampleNames(problematicAudioFiles)}）。" +
+                    "请重命名文件去除 #、+ 或 %xx，否则播放时会被跳过，改完点击「刷新电台」。");
+            }
+
+            // 统计电台子文件夹内被忽略的音频文件（跳过链接目录、限制深度并隔离权限异常）
+            int subDirAudioCount = CountSubDirAudioFiles(stationDir, stationName);
+            int stationIgnored = disabledFormatFiles.Count + unsupportedAudioFiles.Count + subDirAudioCount;
+            if (stationIgnored > 0)
+            {
+                IgnoredFiles += stationIgnored;
+                LogStationIgnoredSummary(stationName, disabledFormatFiles, unsupportedAudioFiles, subDirAudioCount);
             }
 
             if (audioFiles.Count == 0)
@@ -286,6 +388,159 @@ namespace SimpleRadio.Core
 
             Mod.Logger.Info($"  ✓ 电台 '{stationName}': {clipsArray.Length} 首歌曲");
             return songs.Count == audioFiles.Count;
+        }
+
+        /// <summary>
+        /// 判断扩展名是否为已知音频或国内音乐 App 加密音频格式（顶层与子目录统一口径）。
+        /// </summary>
+        private static bool IsAudioExtension(string ext)
+        {
+            if (string.IsNullOrEmpty(ext)) return false;
+            return s_audioExtensions.Contains(ext)
+                || ext.StartsWith(".qmc", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsReparsePoint(string path)
+        {
+            try
+            {
+                return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// 统计电台子目录中未被扫描的音频文件数；跳过联接点/符号链接，限制最大深度并隔离单目录访问异常。
+        /// </summary>
+        private static int CountSubDirAudioFiles(string stationDir, string stationName)
+        {
+            int count = 0;
+            string[] topSubDirs;
+            try
+            {
+                topSubDirs = Directory.GetDirectories(stationDir);
+            }
+            catch (Exception e)
+            {
+                Mod.Logger.Warn($"检查电台 '{stationName}' 子文件夹时无访问权限或失败: {e.Message}");
+                return 0;
+            }
+
+            if (topSubDirs.Length == 0) return 0;
+
+            var pendingDirs = new List<SubDirEntry>(topSubDirs.Length);
+            foreach (var subDir in topSubDirs)
+            {
+                if (!IsReparsePoint(subDir))
+                {
+                    pendingDirs.Add(new SubDirEntry(subDir, 1));
+                }
+            }
+
+            while (pendingDirs.Count > 0)
+            {
+                int last = pendingDirs.Count - 1;
+                SubDirEntry entry = pendingDirs[last];
+                pendingDirs.RemoveAt(last);
+                try
+                {
+                    foreach (var file in Directory.GetFiles(entry.Path))
+                    {
+                        if (IsAudioExtension(Path.GetExtension(file)))
+                        {
+                            count++;
+                        }
+                    }
+
+                    if (entry.Depth < MaxSubDirDepth)
+                    {
+                        foreach (var nested in Directory.GetDirectories(entry.Path))
+                        {
+                            if (!IsReparsePoint(nested))
+                            {
+                                pendingDirs.Add(new SubDirEntry(nested, entry.Depth + 1));
+                            }
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    Mod.Logger.Warn($"扫描电台 '{stationName}' 子文件夹 '{Path.GetFileName(entry.Path)}' 时跳过: {e.Message}");
+                }
+            }
+
+            return count;
+        }
+
+        private static void LogStationIgnoredSummary(
+            string stationName,
+            List<string> disabledFormatFiles,
+            List<string> unsupportedAudioFiles,
+            int subDirAudioCount)
+        {
+            var details = new List<string>(3);
+            if (disabledFormatFiles.Count > 0)
+            {
+                details.Add($"设置页已关闭格式 {disabledFormatFiles.Count} 个（{FormatSampleNames(disabledFormatFiles)}，可在「格式」标签开启）");
+            }
+            if (unsupportedAudioFiles.Count > 0)
+            {
+                details.Add($"不支持的音频格式 {unsupportedAudioFiles.Count} 个（{FormatSampleNames(unsupportedAudioFiles)}，支持 .ogg/.mp3/.wav）");
+            }
+            if (subDirAudioCount > 0)
+            {
+                details.Add($"子文件夹内音频 {subDirAudioCount} 个（子文件夹不扫描，请直接放在电台文件夹内）");
+            }
+
+            Mod.Logger.Info($"  ! 电台 '{stationName}' 忽略了 {disabledFormatFiles.Count + unsupportedAudioFiles.Count + subDirAudioCount} 个音频文件：{string.Join("；", details)}");
+        }
+
+        private static string FormatSampleNames(List<string> names)
+        {
+            if (names.Count <= MaxLoggedIgnoredNames)
+            {
+                return string.Join(", ", names);
+            }
+
+            var sample = new string[MaxLoggedIgnoredNames];
+            for (int i = 0; i < MaxLoggedIgnoredNames; i++)
+            {
+                sample[i] = names[i];
+            }
+            return $"{string.Join(", ", sample)} 等 {names.Count} 个";
+        }
+
+        private static void WarnIfProblematicPath(string text, string label, string suggestion)
+        {
+            var tokens = new List<string>(3);
+            if (!CollectProblematicTokens(text, tokens)) return;
+
+            Mod.Logger.Warn($"路径诊断：{label} 含特殊字符 {string.Join("、", tokens)}。{suggestion}");
+        }
+
+        private static bool CollectProblematicTokens(string text, List<string> tokens)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+
+            MatchCollection matches = s_problematicUriPattern.Matches(text);
+            if (matches.Count == 0) return false;
+
+            foreach (Match m in matches)
+            {
+                string token = m.Value == "#"
+                    ? "'#'"
+                    : m.Value == "+"
+                        ? "'+'"
+                        : "'%xx'";
+                if (!tokens.Contains(token))
+                {
+                    tokens.Add(token);
+                }
+            }
+            return true;
         }
     }
 }

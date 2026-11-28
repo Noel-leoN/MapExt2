@@ -36,6 +36,10 @@ namespace SimpleRadio.Settings
                 { m_Setting.GetOptionDescLocaleID(nameof(SimpleRadioSettings.SongInfo)),
                     "所有電台中載入的音訊檔案總數。" },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(SimpleRadioSettings.IgnoredInfo)), "已忽略音訊數" },
+                { m_Setting.GetOptionDescLocaleID(nameof(SimpleRadioSettings.IgnoredInfo)),
+                    "掃描時跳過的音訊檔案數量（不支援的音訊格式、已在格式頁關閉的格式，或放在子資料夾裡的音訊）。具體清單請查看 SimpleRadio.log。" },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(SimpleRadioSettings.DataPath)), "資料目錄" },
                 { m_Setting.GetOptionDescLocaleID(nameof(SimpleRadioSettings.DataPath)),
                     "SimpleRadio 資料目錄路徑。這裡的每個子資料夾是一個電台，音訊檔案（.ogg、.mp3、.wav）須直接放在電台資料夾裡，其中的子資料夾不會被掃描。" },
@@ -93,6 +97,21 @@ namespace SimpleRadio.Settings
                     "可能顯著增加磁碟佔用，且在傳統硬碟（HDD）上切歌時可能出現短暫卡頓。\n\n" +
                     "建議：將 WAV 轉換為 OGG 或 MP3 以獲得更好的效能。\n\n" +
                     "點擊「刷新電台」即可生效。" },
+
+                // === 遊戲內歌單 UI ===
+                { "SimpleRadio.UI.PlaylistTitle", "歌單" },
+                { "SimpleRadio.UI.SongCount", "共 {0} 首" },
+                { "SimpleRadio.UI.ModeShuffle", "隨機" },
+                { "SimpleRadio.UI.ModeSequential", "順序" },
+                { "SimpleRadio.UI.ModeTooltip", "切換全域播放順序（與模組設定同步）" },
+                { "SimpleRadio.UI.LocateCurrent", "定位目前播放曲目" },
+                { "SimpleRadio.UI.EmptyPlaylist", "目前電台沒有歌曲" },
+                { "SimpleRadio.UI.PageInfo", "第 {0} / {1} 頁" },
+                { "SimpleRadio.UI.PrevPage", "上一頁" },
+                { "SimpleRadio.UI.NextPage", "下一頁" },
+                { "SimpleRadio.UI.FallbackButtonTooltip", "SimpleRadio 歌單" },
+                { "SimpleRadio.UI.FallbackNotCustomStation", "請在電台面板中選擇一個 SimpleRadio 自訂電台以檢視歌單。" },
+                { "SimpleRadio.UI.Close", "關閉" },
             };
         }
 

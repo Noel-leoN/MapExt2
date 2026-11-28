@@ -48,6 +48,15 @@ namespace SimpleRadio.Patches
             {
                 Mod.Logger.Warn(e, "記錄電台選擇失敗。");
             }
+
+            try
+            {
+                SimpleRadioUISystem.Instance?.NotifyChannelChanged(__instance);
+            }
+            catch (Exception e)
+            {
+                Mod.Logger.Warn(e, "更新歌单界面失败。");
+            }
         }
     }
 }

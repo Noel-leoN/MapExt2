@@ -8,12 +8,13 @@
 		<Authors>Noel2</Authors>
 		<Copyright>Copyright (c) 2025 Noel2/Noel-leoN</Copyright>
 		<Title>SimpleRadio</Title>
-		<Version>1.0.6</Version>
+		<Version>1.1.0</Version>
 
 		<!--The file where mod information which is required for publishing mod on PDX mods are stored-->
 		<PublishConfigurationPath>Properties\PublishConfiguration.xml</PublishConfigurationPath>
 		
 		<TreatWarningsAsErrors>True</TreatWarningsAsErrors>
+		<DefaultItemExcludes>$(DefaultItemExcludes);UI\node_modules\**</DefaultItemExcludes>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
@@ -62,6 +63,12 @@
 		<Reference Include="Colossal.PSI.Common">
 			<Private>false</Private>
 		</Reference>
+		<Reference Include="Unity.Entities">
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="Unity.Collections">
+			<Private>false</Private>
+		</Reference>
 	</ItemGroup>
 
 	<ItemGroup>
@@ -100,5 +107,18 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>
+
+	<!-- UI Frontend: UI/ 目录为纯前端项目，排除所有内容不参与 C# 编译 -->
+	<ItemGroup>
+		<Compile Remove="UI\**" />
+		<EmbeddedResource Remove="UI\**" />
+		<None Remove="UI\node_modules\**" />
+	</ItemGroup>
+
+	<!-- DeployWIP 清空部署目录之后构建 UI 前端，防止前端产物被删除，并跳过设计时建置与 Update 配置 -->
+	<Target Name="BuildUI" AfterTargets="DeployWIP" Condition="'$(NeedBuild)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+		<Message Importance="high" Text="[SimpleRadio] Building UI frontend..." />
+		<Exec Command="npm run build" WorkingDirectory="$(ProjectDir)UI" />
+	</Target>
 
 </Project>

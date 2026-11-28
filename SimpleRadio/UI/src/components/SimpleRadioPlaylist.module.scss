@@ -1,0 +1,324 @@
+// SimpleRadio 歌单面板样式
+// 嵌入原版 StationDetail 时默认采用原版浅底深字配色（#504c53 + --accentColorDark）；
+// 兜底独立浮窗（.fallbackRoot）通过 CSS 变量切换为深色面板配色。
+
+.root {
+    --sr-heading: var(--accentColorDark, #1e5578);
+    --sr-text: #353238;
+    --sr-muted: rgba(74, 70, 78, 0.75);
+    --sr-border: rgba(0, 0, 0, 0.14);
+    --sr-control-bg: rgba(0, 0, 0, 0.08);
+    --sr-control-hover: rgba(0, 0, 0, 0.14);
+    --sr-row-hover: rgba(0, 0, 0, 0.08);
+    --sr-row-divider: rgba(0, 0, 0, 0.07);
+    --sr-active-bg: rgba(30, 95, 138, 0.16);
+    --sr-active-bg-hover: rgba(30, 95, 138, 0.24);
+    --sr-active-accent: var(--accentColorDark, #1e5f8a);
+    --sr-active-text: #142a3d;
+    --sr-active-btn-text: #ffffff;
+    --sr-footer-bg: rgba(0, 0, 0, 0.06);
+
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    color: var(--sr-text);
+    font-size: 13rem;
+}
+
+// 兜底独立面板模式（仅在 extend StationDetail 失败时启用）
+.fallbackRoot {
+    --sr-heading: rgba(255, 255, 255, 0.96);
+    --sr-text: rgba(238, 242, 248, 0.94);
+    --sr-muted: rgba(192, 206, 224, 0.72);
+    --sr-border: rgba(255, 255, 255, 0.14);
+    --sr-control-bg: rgba(0, 0, 0, 0.28);
+    --sr-control-hover: rgba(255, 255, 255, 0.14);
+    --sr-row-hover: rgba(255, 255, 255, 0.1);
+    --sr-row-divider: rgba(255, 255, 255, 0.06);
+    --sr-active-bg: rgba(64, 158, 255, 0.22);
+    --sr-active-bg-hover: rgba(64, 158, 255, 0.3);
+    --sr-active-accent: var(--accentColorNormal, rgba(84, 178, 255, 1));
+    --sr-active-text: #ffffff;
+    --sr-active-btn-text: #ffffff;
+    --sr-footer-bg: rgba(0, 0, 0, 0.2);
+
+    width: 380rem;
+    height: 460rem;
+    background-color: var(--panelColorNormal, rgba(24, 30, 40, 0.94));
+    border: 1rem solid var(--sr-border);
+    border-radius: 6rem;
+}
+
+.header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    min-width: 0;
+    padding: 8rem 12rem;
+    border-bottom: 1rem solid var(--sr-border);
+}
+
+.stationTitleWrap {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    flex: 1;
+    min-width: 0;
+    margin-right: 8rem;
+}
+
+.stationName {
+    font-size: 14.5rem;
+    font-weight: 600;
+    color: var(--sr-heading);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.countBadge {
+    flex-shrink: 0;
+    margin-left: 8rem;
+    font-size: 11.5rem;
+    color: var(--sr-muted);
+    white-space: nowrap;
+}
+
+.headerControls {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.locateButton {
+    margin-right: 6rem;
+    background-color: var(--sr-control-bg);
+    border: 1rem solid var(--sr-border);
+    border-radius: 4rem;
+    color: var(--sr-text);
+    font-size: 13rem;
+    width: 24rem;
+    height: 24rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+        background-color: var(--sr-control-hover);
+        color: var(--sr-active-accent);
+    }
+}
+
+.locateButtonDisabled {
+    opacity: 0.38;
+    pointer-events: none;
+}
+
+.modeGroup {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--sr-control-bg);
+    border: 1rem solid var(--sr-border);
+    border-radius: 4rem;
+    padding: 2rem;
+}
+
+.modeButton {
+    background-color: transparent;
+    border: none;
+    border-radius: 3rem;
+    color: var(--sr-text);
+    font-size: 11.5rem;
+    padding: 3rem 8rem;
+    white-space: nowrap;
+
+    &:hover {
+        background-color: var(--sr-control-hover);
+    }
+}
+
+.modeButtonActive {
+    background-color: var(--sr-active-accent);
+    color: var(--sr-active-btn-text);
+    font-weight: 600;
+
+    &:hover {
+        background-color: var(--sr-active-accent);
+        color: var(--sr-active-btn-text);
+    }
+}
+
+.closeButton {
+    margin-left: 6rem;
+    background-color: var(--sr-control-bg);
+    border: 1rem solid var(--sr-border);
+    border-radius: 4rem;
+    color: var(--sr-text);
+    font-size: 12rem;
+    width: 24rem;
+    height: 24rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+        background-color: rgba(215, 72, 72, 0.78);
+        color: #ffffff;
+    }
+}
+
+.listContainer {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.scrollable {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+}
+
+.listInner {
+    display: flex;
+    flex-direction: column;
+    padding: 4rem 8rem;
+}
+
+.songRow {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+    padding: 3.5rem 8rem;
+    margin-bottom: 1rem;
+    border: none;
+    border-radius: 3rem;
+    border-left: 3rem solid transparent;
+    border-bottom: 1rem solid var(--sr-row-divider);
+    background-color: transparent;
+    line-height: 1.2;
+    text-align: left;
+
+    &:hover {
+        background-color: var(--sr-row-hover);
+    }
+}
+
+.songRowActive {
+    background-color: var(--sr-active-bg);
+    border-left-color: var(--sr-active-accent);
+
+    &:hover {
+        background-color: var(--sr-active-bg-hover);
+    }
+}
+
+.songIndex {
+    flex-shrink: 0;
+    width: 28rem;
+    margin-right: 6rem;
+    font-size: 11.5rem;
+    color: var(--sr-muted);
+    text-align: right;
+}
+
+.songIndexActive {
+    color: var(--sr-active-accent);
+    font-weight: 700;
+}
+
+.songText {
+    flex: 1;
+    min-width: 0;
+    margin-right: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.songTitle {
+    font-size: 12.5rem;
+    color: var(--sr-text);
+}
+
+.songTitleActive {
+    color: var(--sr-active-text);
+    font-weight: 600;
+}
+
+.songArtist {
+    font-size: 11.5rem;
+    color: var(--sr-muted);
+}
+
+.songDuration {
+    flex-shrink: 0;
+    font-size: 11.5rem;
+    color: var(--sr-muted);
+    white-space: nowrap;
+}
+
+.emptyState {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20rem 16rem;
+    color: var(--sr-muted);
+    font-size: 12.5rem;
+    text-align: center;
+}
+
+.pagination {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding: 5rem 12rem;
+    border-top: 1rem solid var(--sr-border);
+    background-color: var(--sr-footer-bg);
+}
+
+.pageButton {
+    background-color: var(--sr-control-bg);
+    border: 1rem solid var(--sr-border);
+    border-radius: 3rem;
+    color: var(--sr-text);
+    font-size: 11.5rem;
+    padding: 3rem 10rem;
+    white-space: nowrap;
+
+    &:hover {
+        background-color: var(--sr-control-hover);
+    }
+}
+
+.pageButtonDisabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.pageInfo {
+    font-size: 11.5rem;
+    color: var(--sr-muted);
+    white-space: nowrap;
+}
+
+// GameTopLeft 兜底浮窗定位容器
+.fallbackAnchor {
+    position: fixed;
+    top: 56rem;
+    left: 10rem;
+    z-index: 100;
+}

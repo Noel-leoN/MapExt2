@@ -142,6 +142,139 @@ namespace SimpleRadio.Core
         }
 
         /// <summary>
+        /// 获取电台加载时登记的固定歌单序列（用于 UI 展示与点播下标映射）。
+        /// 非本 Mod 电台或未登记时返回空数组。
+        /// </summary>
+        internal static AudioAsset[] GetSongs(RuntimeRadioChannel channel)
+        {
+            if (TryGetSegment(channel, out _, out State state) && state.Songs != null)
+            {
+                return state.Songs;
+            }
+            return Array.Empty<AudioAsset>();
+        }
+
+        /// <summary>
+        /// 为歌单点播准备下一首位置，同时保住随机模式下本轮尚未播放（含排队中）的曲目。
+        /// 返回 true 表示游标与片段顺序已就绪，调用方可继续执行切歌与清队。
+        /// </summary>
+        /// <param name="channel">当前电台频道</param>
+        /// <param name="songIndex">目标歌曲在固定展示序列 <c>State.Songs</c> 中的下标</param>
+        /// <param name="isRegularClipQueued">检查某曲是否仍在 <c>Radio.m_Queue</c> 尚未开播的普通项中</param>
+        internal static bool TryPrepareForPlayback(
+            RuntimeRadioChannel channel,
+            int songIndex,
+            Func<AudioAsset, bool> isRegularClipQueued)
+        {
+            if (!TryGetSegment(channel, out RuntimeSegment segment, out State state)) return false;
+            if (state.Songs == null || songIndex < 0 || songIndex >= state.Songs.Length) return false;
+
+            // 确保 segment.isSetUp == true 且 state.Applied == CurrentMode：
+            // 1. 防止同帧稍后 Radio.Update 执行 StartRound 覆盖刚写好的游标；
+            // 2. 一轮最后一首刚排进队列那一帧，先让 StartRound 刷新 Tail，LastQueued(clips, 0, state) 才能取到上轮末曲。
+            OnSetupSegment(segment);
+
+            if (!TryReadCursor(segment, out int cursor)) return false;
+
+            IReadOnlyList<AudioAsset> clips = segment.clips;
+            if (clips == null || clips.Count == 0) return false;
+
+            AudioAsset target = state.Songs[songIndex];
+            if (target == null) return false;
+
+            // --- 顺序模式：直接把游标定位到目标曲 ---
+            if (state.Applied == PlaybackOrder.Sequential)
+            {
+                int seqIndex = IndexOf(clips, target);
+                if (seqIndex < 0) return false;
+                return TryWriteCursor(segment, seqIndex);
+            }
+
+            // --- 随机模式：完整保序（覆盖 cursor > 0、重听已播曲、cursor == 0 整曲窗口与紧急广播期间） ---
+            AudioAsset lastQueued = LastQueued(clips, cursor, state);
+            bool queuedStillPending = lastQueued != null && isRegularClipQueued != null && isRegularClipQueued(lastQueued);
+            AudioAsset[] round = clips.ToArray();
+
+            if (cursor > 0)
+            {
+                // 若最近排进队列的曲目仍在普通排队项中，先将游标回退一格回收它，免得被 ClearQueue(false) 丢掉
+                if (queuedStillPending)
+                {
+                    cursor--;
+                }
+
+                int idx = Array.IndexOf(round, target);
+                if (idx < 0) return false;
+
+                if (idx >= cursor)
+                {
+                    if (idx != cursor)
+                    {
+                        (round[cursor], round[idx]) = (round[idx], round[cursor]);
+                    }
+                    segment.clips = round;
+                    return TryWriteCursor(segment, cursor);
+                }
+
+                // 重听本轮已播曲（idx < cursor）：把 [idx+1 .. cursor-1] 左移一位，目标放到 cursor-1，
+                // 不挤占 cursor..N-1 的未播曲，并保持轮末 Tail 真实反映播放历史
+                for (int i = idx; i < cursor - 1; i++)
+                {
+                    round[i] = round[i + 1];
+                }
+                round[cursor - 1] = target;
+                segment.clips = round;
+                return TryWriteCursor(segment, cursor - 1);
+            }
+
+            // cursor == 0：上一轮最后一首 E 已排进队列，新一轮已由 StartRound 排好但尚未出队
+            int targetIdx = Array.IndexOf(round, target);
+            if (targetIdx < 0) return false;
+
+            if (queuedStillPending)
+            {
+                if (ReferenceEquals(target, lastQueued))
+                {
+                    // 点的就是排队中的上轮末曲 E：换到新一轮首位，游标保持 0
+                    if (targetIdx > 0)
+                    {
+                        (round[0], round[targetIdx]) = (round[targetIdx], round[0]);
+                    }
+                    segment.clips = round;
+                    return TryWriteCursor(segment, 0);
+                }
+
+                if (round.Length >= 2)
+                {
+                    int eIdx = Array.IndexOf(round, lastQueued);
+                    if (eIdx >= 0)
+                    {
+                        // target 置于 [0]、被清队的上轮末曲 E 置于 [1]，其余曲目保持原顺序顺延
+                        var reordered = new AudioAsset[round.Length];
+                        reordered[0] = target;
+                        reordered[1] = lastQueued;
+                        int pos = 2;
+                        for (int i = 0; i < round.Length; i++)
+                        {
+                            if (i == targetIdx || i == eIdx) continue;
+                            reordered[pos++] = round[i];
+                        }
+                        segment.clips = reordered;
+                        return TryWriteCursor(segment, 0);
+                    }
+                }
+            }
+
+            // E 不在排队中（例如第一轮 Tail 为空，或 E 已开播）：按 idx >= 0 换到首位
+            if (targetIdx > 0)
+            {
+                (round[0], round[targetIdx]) = (round[targetIdx], round[0]);
+            }
+            segment.clips = round;
+            return TryWriteCursor(segment, 0);
+        }
+
+        /// <summary>
         /// 切台前（<c>currentChannel</c> setter 的 Prefix）：记下旧电台队列里排着的那首。
         /// </summary>
         internal static void OnLeavingChannel(Radio radio, RuntimeRadioChannel next)

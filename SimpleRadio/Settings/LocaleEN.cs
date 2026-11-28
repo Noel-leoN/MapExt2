@@ -36,6 +36,10 @@ namespace SimpleRadio.Settings
                 { m_Setting.GetOptionDescLocaleID(nameof(SimpleRadioSettings.SongInfo)),
                     "Total number of audio files loaded across all stations." },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(SimpleRadioSettings.IgnoredInfo)), "Ignored Audio Files" },
+                { m_Setting.GetOptionDescLocaleID(nameof(SimpleRadioSettings.IgnoredInfo)),
+                    "Number of audio files skipped during scanning (unsupported audio formats, disabled formats, or audio files placed inside subfolders). Check SimpleRadio.log for details." },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(SimpleRadioSettings.DataPath)), "Data Folder" },
                 { m_Setting.GetOptionDescLocaleID(nameof(SimpleRadioSettings.DataPath)),
                     "Path to the SimpleRadio data folder. Each subfolder here is a station; put its audio files (.ogg, .mp3, .wav) directly inside, as folders within a station are not scanned." },
@@ -94,6 +98,21 @@ namespace SimpleRadio.Settings
                     "and cause brief stuttering on HDD when switching tracks.\n\n" +
                     "Recommended: Convert WAV to OGG or MP3 for better performance.\n\n" +
                     "Click 'Refresh Stations' to apply." },
+
+                // === In-game Playlist UI ===
+                { "SimpleRadio.UI.PlaylistTitle", "Playlist" },
+                { "SimpleRadio.UI.SongCount", "{0} tracks" },
+                { "SimpleRadio.UI.ModeShuffle", "Shuffle" },
+                { "SimpleRadio.UI.ModeSequential", "Sequential" },
+                { "SimpleRadio.UI.ModeTooltip", "Switch global playback order (synced with mod settings)" },
+                { "SimpleRadio.UI.LocateCurrent", "Locate current track" },
+                { "SimpleRadio.UI.EmptyPlaylist", "No tracks in this station" },
+                { "SimpleRadio.UI.PageInfo", "Page {0} / {1}" },
+                { "SimpleRadio.UI.PrevPage", "Prev" },
+                { "SimpleRadio.UI.NextPage", "Next" },
+                { "SimpleRadio.UI.FallbackButtonTooltip", "SimpleRadio Playlist" },
+                { "SimpleRadio.UI.FallbackNotCustomStation", "Select a SimpleRadio custom station in the radio panel to view its playlist." },
+                { "SimpleRadio.UI.Close", "Close" },
             };
         }
 
