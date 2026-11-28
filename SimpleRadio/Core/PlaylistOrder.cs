@@ -31,7 +31,7 @@ namespace SimpleRadio.Core
     /// 顺序：加载时排好的固定顺序，见 <see cref="StationSequence"/>。
     ///
     /// <para><b>切换即时生效</b></para>
-    /// 设置页改了模式就重排当前电台：已排进队列的那首照常播完，之后按新模式继续。
+    /// 设置页或歌单表头切换播放顺序后立即重排当前电台：已排进队列的那首照常播完，之后按新模式继续。
     /// 其他电台在下次切回时重排。游标读写不了就留到下一轮生效。
     ///
     /// <para><b>切回时补播</b></para>
@@ -70,7 +70,7 @@ namespace SimpleRadio.Core
         // 片段计数：达到 clipsCap 时原版提前结束片段；写游标时清零，免得提前触发
         private static readonly FieldInfo s_capCountField = AccessTools.Field(typeof(RuntimeSegment), "m_CapCount");
 
-        // 只在主线程由 Radio 和设置页调用，共用一个实例即可；
+        // 只在主线程由 Radio、设置页与歌单界面调用，共用一个实例即可；
         // .NET Framework 的 new Random() 以系统 tick 为种子，同一 tick 内新建的实例序列相同
         private static readonly Random s_rng = new Random();
 
@@ -119,7 +119,7 @@ namespace SimpleRadio.Core
         }
 
         /// <summary>
-        /// 设置页改了播放顺序：立即重排当前电台，其他电台在下次切回时重排。
+        /// 设置页或歌单表头切换播放顺序后调用：立即重排当前电台，其他电台在下次切回时重排。
         /// </summary>
         internal static void OnModeChanged()
         {

@@ -1,6 +1,6 @@
 import { ModRegistrar } from "cs2/modding";
 import { FallbackPlaylistButton } from "components/FallbackPlaylistButton";
-import { StationDetailExtend } from "components/StationDetailExtend";
+import { PlaylistDetailWrapper } from "components/PlaylistDetailWrapper";
 import { STATION_DETAIL_EXPORT, STATION_DETAIL_MODULE } from "vanillaModules";
 
 const register: ModRegistrar = (moduleRegistry) => {
@@ -10,7 +10,7 @@ const register: ModRegistrar = (moduleRegistry) => {
             moduleRegistry.extend(
                 STATION_DETAIL_MODULE,
                 STATION_DETAIL_EXPORT,
-                StationDetailExtend
+                PlaylistDetailWrapper
             );
         } catch (extendErr) {
             console.warn(

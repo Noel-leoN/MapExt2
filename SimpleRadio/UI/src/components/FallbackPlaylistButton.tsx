@@ -44,18 +44,16 @@ export const FallbackPlaylistButton: React.FC = () => {
                     ) : (
                         <div className={classNames(styles.root, styles.fallbackRoot)}>
                             <div className={styles.header}>
-                                <div className={styles.headerTop}>
-                                    <span className={styles.stationName}>{tooltip}</span>
-                                    <Tooltip tooltip={closeLabel}>
-                                        <button
-                                            type="button"
-                                            className={styles.closeButton}
-                                            onClick={() => setOpen(false)}
-                                        >
-                                            X
-                                        </button>
-                                    </Tooltip>
-                                </div>
+                                <span className={styles.stationName}>{tooltip}</span>
+                                <Tooltip tooltip={closeLabel}>
+                                    <button
+                                        type="button"
+                                        className={styles.closeButton}
+                                        onClick={() => setOpen(false)}
+                                    >
+                                        X
+                                    </button>
+                                </Tooltip>
                             </div>
                             <div className={styles.emptyState}>{notCustomHint}</div>
                         </div>

@@ -19,7 +19,7 @@ namespace SimpleRadio.Settings
 
     /// <summary>
     /// SimpleRadio 设置面板。
-    /// 提供只读信息展示、打开数据目录、热刷新电台、格式开关功能。
+    /// 提供只读状态统计、打开数据目录、热刷新电台、电台记忆、播放顺序与音频格式开关功能。
     /// </summary>
     /// <remarks>
     /// 類名刻意不叫 <c>ModSettings</c>：<see cref="ModSetting.ApplyAndSave"/> 傳的是

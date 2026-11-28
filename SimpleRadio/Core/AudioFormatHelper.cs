@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Colossal.IO.AssetDatabase;
 using UnityEngine;
 
@@ -59,12 +58,6 @@ namespace SimpleRadio.Core
         /// </summary>
         public static void RegisterExtensions()
         {
-            // --- 记下是否加载了 ExtendedRadio，只为排错时查日志，不影响任何补丁或注册 ---
-            if (AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "ExtendedRadio"))
-            {
-                Mod.Logger.Info("检测到 ExtendedRadio 已加载。");
-            }
-
             // --- 注册扩展名（无条件执行）---
             // 不能因为别的 Mod 也可能注册 .mp3/.wav 就跳过：对方未必真的注册了，而这些扩展名没有类型映射时
             // AssetDatabase.user.AddAsset 返回 null，本 Mod 的 mp3/wav 会全部静默失败。
