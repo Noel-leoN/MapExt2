@@ -33,12 +33,27 @@ namespace SimpleRadio.Core
 
                 AudioAsset audioAsset;
 
-                // --- 幂等性保护：已注册则复用 ---
+                // --- 幂等性保护：已注册则复用（不区分大小写，避免 .MP3/.OGG/.WAV 热刷新重复注册） ---
                 if (AssetDatabase.global.TryGetAsset<AudioAsset>(
-                    SearchFilter<AudioAsset>.ByCondition(a => a.path == normalizedPath),
+                    SearchFilter<AudioAsset>.ByCondition(
+                        a => string.Equals(a.path, normalizedPath, StringComparison.OrdinalIgnoreCase)),
                     out var existing))
                 {
                     audioAsset = existing;
+
+                    // 首次加载若因文件损坏导致 ATL 解析时长为 0，热刷新时补调 PostCreate() 重读修复后的时长与元数据；
+                    // 正常曲目（durationMs > 0）不重复调用，避免原版 AddTag 不去重造成标签累加。
+                    if (existing.durationMs <= 0)
+                    {
+                        try
+                        {
+                            existing.PostCreate();
+                        }
+                        catch (Exception postCreateEx)
+                        {
+                            Mod.Logger.Warn($"重新解析音频元数据失败: {audioFilePath} ({postCreateEx.Message})");
+                        }
+                    }
                 }
                 else
                 {

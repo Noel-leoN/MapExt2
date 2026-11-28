@@ -50,6 +50,7 @@ namespace SimpleRadio
                 GameManager.instance.localizationManager.AddSource("zh-HANT", new LocaleHANT(Settings));
                 AssetDatabase.global.LoadSettings(ModName, Settings, new SimpleRadioSettings(this));
                 StationSelection.Initialize(Settings);
+                updateSystem.UpdateAt<SimpleRadioUISystem>(SystemUpdatePhase.UIUpdate);
 
                 // 2. 解析 Mod 部署目录（通过游戏官方 API，适配本地和 PDX 订阅环境）
                 string modDir = null;
