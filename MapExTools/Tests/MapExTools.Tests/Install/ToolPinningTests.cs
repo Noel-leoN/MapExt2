@@ -113,7 +113,7 @@ public sealed class ToolPinningTests : IDisposable
     [Fact]
     public void Plan_ReadsFileVersions()
     {
-        // 本工程的程序集带版本资源（Directory.Build.props 的 1.1.0）；纯数据文件没有
+        // 本工程的程序集带版本资源（Directory.Build.props 的 1.2.0）；纯数据文件没有
         string assembly = typeof(ToolPinning).Assembly.Location;
         WriteTarget([0]);
 
