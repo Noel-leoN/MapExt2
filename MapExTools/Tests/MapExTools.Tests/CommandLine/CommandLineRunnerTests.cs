@@ -206,7 +206,7 @@ public sealed class CommandLineRunnerTests : IDisposable
         (int code, string output) = Run("--demand", "off", "--launch");
 
         Assert.Equal(ExitCodes.Error, code);
-        Assert.Contains("设定文件格式有误：第 4 行第 5 列：两项之间缺少逗号", output);
+        Assert.Contains("设置文件格式有误：第 4 行第 5 列：两项之间缺少逗号", output);
         Assert.Contains(Text("Cli.LaunchRefusedCoc"), output);
         Assert.Equal(broken, ReadCoc());
         Assert.Empty(_started);
@@ -575,7 +575,7 @@ public sealed class CommandLineRunnerTests : IDisposable
         // 再次激活已是当前激活项的 Beta：AlreadyActive，退出码 0
         (int alreadyCode, string alreadyOut, _) = RunSplit("--activate-playset", "Beta");
         Assert.Equal(ExitCodes.Success, alreadyCode);
-        Assert.Contains("已经是当前激活播放集", alreadyOut, StringComparison.Ordinal);
+        Assert.Contains("已经是当前播放集", alreadyOut, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -623,10 +623,10 @@ public sealed class CommandLineRunnerTests : IDisposable
         Assert.DoesNotContain("Alpha Only Mod", stdout, StringComparison.Ordinal);
         Assert.Contains("尚未下载到本地", stderr, StringComparison.Ordinal);
 
-        // 同时附带 --show、--list-playsets、--list-mods 时，“已将…设为当前激活播放集”始终排在所有查询输出之前
+        // 同时附带 --show、--list-playsets、--list-mods 时，“已将…设为当前播放集”始终排在所有查询输出之前
         (int comboCode, string comboOut, _) = RunSplit("--activate-playset", "Alpha", "--show", "--list-playsets", "--list-mods");
         Assert.Equal(ExitCodes.Success, comboCode);
-        int posActivated = comboOut.IndexOf("已将「Alpha」设为当前激活播放集", StringComparison.Ordinal);
+        int posActivated = comboOut.IndexOf("已将“Alpha”设为当前播放集", StringComparison.Ordinal);
         int posShow = comboOut.IndexOf("地图尺寸模式", StringComparison.Ordinal);
         int posListPlaysets = comboOut.IndexOf("本地播放集", StringComparison.Ordinal);
         int posListMods = comboOut.IndexOf("模组列表 — Alpha", StringComparison.Ordinal);

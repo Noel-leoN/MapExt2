@@ -13,7 +13,7 @@ public sealed class InstallTextTests
     {
         Assert.Equal(@"位置：D:\Tools\MapExTools.exe",
             InstallText.Location(new InstallLocation(@"D:\Tools\MapExTools.exe", InstallLocationKind.Normal), Zh));
-        Assert.Equal(@"位置：D:\Downloads\MapExTools.exe（下载文件夹）",
+        Assert.Equal(@"位置：D:\Downloads\MapExTools.exe（下载目录）",
             InstallText.Location(new InstallLocation(@"D:\Downloads\MapExTools.exe", InstallLocationKind.Downloads), Zh));
 
         foreach (InstallLocationKind kind in Enum.GetValues<InstallLocationKind>())

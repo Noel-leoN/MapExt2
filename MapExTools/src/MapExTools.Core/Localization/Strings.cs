@@ -16,14 +16,14 @@ public static class Strings
             "程序遇到了未预期的错误（{0}）：\n{1}",
             "程式遇到了未預期的錯誤（{0}）：\n{1}",
         ],
-        ["Tab.Launch"] = ["Launch & setup", "启动与设定", "啟動與設定"],
+        ["Tab.Launch"] = ["Launch & setup", "启动与设置", "啟動與設定"],
         ["Tab.Options"] = ["MapEx settings", "MapEx 设置", "MapEx 設定"],
         ["Tab.OptionsDirty"] = ["MapEx settings ● {0}", "MapEx 设置 ● {0}", "MapEx 設定 ● {0}"],
         ["Tab.Conflicts"] = ["Mod Manager", "模组管理", "模組管理"],
         ["Tab.ConflictsAlert"] = ["Mod Manager ● {0}", "模组管理 ● {0}", "模組管理 ● {0}"],
         ["Cli.Usage.CheckConflicts"] = [
             "Read-only scan of the target or active playset and local Mods folder for conflicts",
-            "只读扫描指定或当前激活播放集与本地 Mods 目录的模组冲突",
+            "只读扫描指定或当前播放集与本地 Mods 目录的模组冲突",
             "唯讀掃描指定或目前啟用播放集與本機 Mods 目錄的模組衝突",
         ],
         ["Cli.Usage.CheckIntegrity"] = [
@@ -38,18 +38,18 @@ public static class Strings
         ],
         ["Cli.Usage.ListMods"] = [
             "List all mods in the target or active playset and local Mods folder",
-            "列出指定或当前激活播放集与本地 Mods 目录的模组列表",
+            "列出指定或当前播放集与本地 Mods 目录的模组列表",
             "列出指定或目前啟用播放集與本機 Mods 目錄的模組清單",
         ],
         ["Cli.Usage.PlaysetArg"] = ["<id|name>", "<编号|名称>", "<編號|名稱>"],
         ["Cli.Usage.Playset"] = [
             "Target local playset for --check-conflicts, --check-integrity, or --list-mods (read-only; does not change the active playset)",
-            "指定 --check-conflicts、--check-integrity 或 --list-mods 要读取的本地播放集（只读，不切换游戏激活项）",
+            "指定 --check-conflicts、--check-integrity 或 --list-mods 要读取的本地播放集（只读，不切换当前播放集）",
             "指定 --check-conflicts、--check-integrity 或 --list-mods 要讀取的本機播放集（唯讀，不切換遊戲啟用項）",
         ],
         ["Cli.Usage.ActivatePlayset"] = [
             "Set the game's active local playset (refused while the game is running)",
-            "切换游戏当前激活的本地播放集（游戏运行时拒绝）",
+            "把指定的本地播放集设为游戏的当前播放集（游戏运行时拒绝）",
             "切換遊戲目前啟用的本機播放集（遊戲執行時拒絕）",
         ],
         ["Tab.Logs"] = ["Log diagnostics", "日志诊断", "日誌診斷"],
@@ -80,13 +80,13 @@ public static class Strings
         ["Status.UserData"] = ["User data: {0}", "用户数据目录：{0}", "使用者資料目錄：{0}"],
 
         // === 配置文件 ===
-        ["Config.CorruptTitle"] = ["Settings file damaged", "配置文件已损坏", "設定檔已損毀"],
+        ["Config.CorruptTitle"] = ["Settings file damaged", "工具配置文件已损坏", "設定檔已損毀"],
         ["Config.Corrupt"] = [
             "MapExTools.json could not be read and the defaults are used instead.\n{0}\nA copy of the damaged file was kept at:\n{1}",
             "无法读取 MapExTools.json，已改用默认值。\n{0}\n损坏的文件已另存一份：\n{1}",
             "無法讀取 MapExTools.json，已改用預設值。\n{0}\n損毀的檔案已另存一份：\n{1}",
         ],
-        ["Config.ReadFailedTitle"] = ["Could not read settings file", "无法读取配置文件", "無法讀取設定檔"],
+        ["Config.ReadFailedTitle"] = ["Could not read settings file", "无法读取工具配置文件", "無法讀取設定檔"],
         ["Config.ReadFailed"] = [
             "MapExTools.json could not be opened, so default settings are used for this session and changes to tool preferences will not be saved:\n{0}",
             "无法打开 MapExTools.json，本次运行改用默认配置，且不会将工具偏好写回磁盘（避免覆盖原文件）：\n{0}",
@@ -152,12 +152,12 @@ public static class Strings
         ],
         ["Coc.Err.InvalidEncoding"] = [
             "The settings file is not valid UTF-8 text.",
-            "设定文件不是有效的 UTF-8 文本。",
+            "设置文件不是有效的 UTF-8 文本。",
             "設定檔不是有效的 UTF-8 文字。",
         ],
         ["Coc.Err.FileChanged"] = [
             "The settings file was changed by another program after it was read. Reload it and save again.",
-            "设定文件读取后被其他程序改过，请重新读取后再保存。",
+            "设置文件读取后被其他程序改过，请重新读取后再保存。",
             "設定檔讀取後被其他程式改過，請重新讀取後再儲存。",
         ],
         ["Coc.Err.VerifyFailed"] = [
@@ -167,13 +167,13 @@ public static class Strings
         ],
 
         // === 启动与设定：MapExt 启动设定（计划 2.3）。各项显示名取自 Mod 设置页，去掉树形前缀 ===
-        ["Startup.Title"] = ["MapExt startup settings", "MapExt 启动设定", "MapExt 啟動設定"],
+        ["Startup.Title"] = ["MapExt startup settings", "MapExt 启动设置", "MapExt 啟動設定"],
         ["Startup.Intro"] = [
             "The map size mode and economy switches are read when the game starts; the three options in the middle column are read when you load a save. Change them while the game is closed; saved changes apply at the next launch.",
             "地图尺寸模式和经济开关在游戏启动时读取，中栏三项在读档时读取。请在游戏关闭时修改，保存后下次启动游戏生效。",
             "地圖尺寸模式和經濟開關在遊戲啟動時讀取，中欄三項在讀檔時讀取。請在遊戲關閉時修改，儲存後下次啟動遊戲生效。",
         ],
-        ["Startup.File"] = ["Settings file: {0}", "设定文件：{0}", "設定檔：{0}"],
+        ["Startup.File"] = ["Settings file: {0}", "设置文件：{0}", "設定檔：{0}"],
         ["Startup.EditFile"] = ["Edit in Notepad", "用记事本编辑", "用記事本編輯"],
         ["Startup.EditTip"] = [
             "Open MapExtPDX.coc in Notepad. After you save it, this page reloads the file and checks its format.",
@@ -243,22 +243,22 @@ public static class Strings
         ],
         ["Startup.Running"] = [
             "The game is running, so saving is disabled: it overwrites the file with its in-memory settings when it exits. Quit the game completely first.",
-            "游戏正在运行，不能保存：退出时它会用内存中的设定覆盖文件。请先完全退出游戏。",
+            "游戏正在运行，不能保存：退出时它会用内存中的设置覆盖文件。请先完全退出游戏。",
             "遊戲正在執行，不能儲存：結束時它會用記憶體中的設定覆蓋檔案。請先完全結束遊戲。",
         ],
         ["Startup.FileError"] = [
             "The settings file is malformed ({0}), so saving is disabled. Fix it in Notepad; this page reloads it automatically.",
-            "设定文件格式有误（{0}），暂不能保存。可用记事本修正，本页会自动重新读取。",
+            "设置文件格式有误（{0}），暂不能保存。可用记事本修正，本页会自动重新读取。",
             "設定檔格式有誤（{0}），暫不能儲存。可用記事本修正，本頁會自動重新讀取。",
         ],
         ["Startup.ReadError"] = [
             "Cannot read the settings file ({0}); retrying.",
-            "无法读取设定文件（{0}），稍后自动重试。",
+            "无法读取设置文件（{0}），稍后自动重试。",
             "無法讀取設定檔（{0}），稍後自動重試。",
         ],
         ["Startup.Invalid"] = [
             "The file has values the game cannot read ({0}); saving fixes them.",
-            "设定文件里有游戏读不懂的值（{0}），保存时一并修正。",
+            "设置文件里有游戏读不懂的值（{0}），保存时一并修正。",
             "設定檔裡有遊戲讀不懂的值（{0}），儲存時一併修正。",
         ],
         ["Startup.NoFile"] = [
@@ -279,15 +279,15 @@ public static class Strings
         ["Startup.Saved"] = ["Saved ({0}): {1}", "已保存（{0}）：{1}", "已儲存（{0}）：{1}"],
         ["Startup.NoChanges"] = [
             "The settings already have these values; nothing was written.",
-            "设定已是这些值，无需写入。",
+            "设置已是这些值，无需写入。",
             "設定已是這些值，無需寫入。",
         ],
         ["Startup.GameExited"] = [
             "The game has exited; settings reloaded.",
-            "游戏已退出，已重新读取设定。",
+            "游戏已退出，已重新读取设置。",
             "遊戲已結束，已重新讀取設定。",
         ],
-        ["Startup.FileChanged"] = ["The settings file changed; reloaded.", "设定文件有改动，已重新读取。", "設定檔有變更，已重新讀取。"],
+        ["Startup.FileChanged"] = ["The settings file changed; reloaded.", "设置文件有改动，已重新读取。", "設定檔有變更，已重新讀取。"],
         ["Startup.SaveFailed"] = ["Could not save: {0}", "保存失败：{0}", "儲存失敗：{0}"],
         ["Startup.Applied"] = [
             "In effect at the latest launch ({0}): {1}",
@@ -299,7 +299,7 @@ public static class Strings
         ["Startup.Defaults"] = ["Defaults", "恢复默认", "恢復預設"],
         ["Startup.ReloadTip"] = [
             "Reload the settings file and discard unsaved changes",
-            "重新读取设定文件，放弃未保存的改动",
+            "重新读取设置文件，放弃未保存的改动",
             "重新讀取設定檔，放棄未儲存的變更",
         ],
         ["Startup.DefaultsTip"] = [
@@ -323,8 +323,8 @@ public static class Strings
             "临时位置：直接从压缩包里打开，关掉后可能被清理",
             "暫存位置：直接從壓縮檔裡開啟，關閉後可能被清除",
         ],
-        ["Install.Kind.Downloads"] = ["Downloads folder", "下载文件夹", "下載資料夾"],
-        ["Install.Kind.GameMods"] = ["the game's Mods folder", "游戏的 Mods 文件夹", "遊戲的 Mods 資料夾"],
+        ["Install.Kind.Downloads"] = ["Downloads folder", "下载目录", "下載資料夾"],
+        ["Install.Kind.GameMods"] = ["the game's Mods folder", "游戏的 Mods 目录", "遊戲的 Mods 資料夾"],
         ["Install.Shortcut.Missing"] = ["Desktop shortcut: none", "桌面快捷方式：未创建", "桌面捷徑：未建立"],
         ["Install.Shortcut.Here"] = [
             "Desktop shortcut: points to this copy",
@@ -353,7 +353,7 @@ public static class Strings
         ["Install.DeleteShortcut"] = ["Delete desktop shortcut", "删除桌面快捷方式", "刪除桌面捷徑"],
         ["Install.ShortcutDescription"] = [
             "MapExt companion tool: startup settings, log diagnostics, saves and heightmaps",
-            "MapExt 配套工具：启动设定、日志诊断、存档与高度图",
+            "MapExt 配套工具：启动设置、日志诊断、存档与高度图",
             "MapExt 配套工具：啟動設定、日誌診斷、存檔與高度圖",
         ],
         ["Install.ShortcutFailed"] = [
@@ -379,7 +379,7 @@ public static class Strings
         ],
         ["Install.Banner.Downloads"] = [
             "MapExTools is running from the Downloads folder.",
-            "MapExTools 正在下载文件夹里运行。",
+            "MapExTools 正在下载目录里运行。",
             "MapExTools 正在下載資料夾裡執行。",
         ],
         ["Install.Banner.Hide"] = ["Hide until next start", "本次不再显示", "本次不再顯示"],
@@ -422,12 +422,12 @@ public static class Strings
         ],
         ["Install.ModsPin"] = [
             "MapExTools is running from the game's Mods folder:\n{0}\n\nThe game scans this folder, and a zip left over from unpacking is loaded as an asset pack. Keep the tool apart from your mods.\n\nCopy it to {1}, create a desktop shortcut and reopen it from there? Afterwards, delete MapExTools.exe and the zip from the Mods folder.\n\nChoose No to quit.",
-            "MapExTools 正在游戏的 Mods 文件夹里运行：\n{0}\n\n游戏会扫描这个文件夹，解压时留下的压缩包会被当作资产包加载。工具不要和 Mod 放在一起。\n\n要把它复制到 {1}，在桌面创建快捷方式，然后从新位置重新打开吗？之后请删除 Mods 里的 MapExTools.exe 和压缩包。\n\n选“否”则退出。",
+            "MapExTools 正在游戏的 Mods 目录里运行：\n{0}\n\n游戏会扫描这个目录，解压时留下的压缩包会被当作资产包加载。工具不要和模组放在一起。\n\n要把它复制到 {1}，在桌面创建快捷方式，然后从新位置重新打开吗？之后请删除 Mods 里的 MapExTools.exe 和压缩包。\n\n选“否”则退出。",
             "MapExTools 正在遊戲的 Mods 資料夾裡執行：\n{0}\n\n遊戲會掃描這個資料夾，解壓時留下的壓縮檔會被當作資產包載入。工具不要和 Mod 放在一起。\n\n要把它複製到 {1}，在桌面建立捷徑，然後從新位置重新開啟嗎？之後請刪除 Mods 裡的 MapExTools.exe 和壓縮檔。\n\n選「否」則結束。",
         ],
         ["Install.ModsMoveOut"] = [
             "MapExTools is running from the game's Mods folder:\n{0}\n\nThe game scans this folder, and a zip left over from unpacking is loaded as an asset pack. Move MapExTools to another folder and open it from there.",
-            "MapExTools 正在游戏的 Mods 文件夹里运行：\n{0}\n\n游戏会扫描这个文件夹，解压时留下的压缩包会被当作资产包加载。请把 MapExTools 移到其他文件夹后再打开。",
+            "MapExTools 正在游戏的 Mods 目录里运行：\n{0}\n\n游戏会扫描这个目录，解压时留下的压缩包会被当作资产包加载。请把 MapExTools 移到其他目录后再打开。",
             "MapExTools 正在遊戲的 Mods 資料夾裡執行：\n{0}\n\n遊戲會掃描這個資料夾，解壓時留下的壓縮檔會被當作資產包載入。請把 MapExTools 移到其他資料夾後再開啟。",
         ],
 
@@ -505,10 +505,10 @@ public static class Strings
         ["Launch.Group.General"] = ["General", "常规", "一般"],
         ["Launch.Group.Developer"] = ["Developer", "开发者", "開發者"],
         ["Launch.Opt.DisableUserSection"] = ["Hide the user section of the main menu", "隐藏主菜单的用户资料", "隱藏主選單的使用者資料"],
-        ["Launch.Opt.DisableCodeModding"] = ["Disable code mods (MapExt too)", "禁用代码 Mod（MapExt 也会被禁用）", "停用程式碼 Mod（MapExt 也會被停用）"],
+        ["Launch.Opt.DisableCodeModding"] = ["Disable code mods (MapExt too)", "禁用代码模组（MapExt 也会被禁用）", "停用程式碼 Mod（MapExt 也會被停用）"],
         ["Launch.Opt.DisableModding"] = [
             "Disable all mods, code and assets (MapExt too)",
-            "禁用所有 Mod，含代码与资产（MapExt 也会被禁用）",
+            "禁用所有模组，含代码与资产（MapExt 也会被禁用）",
             "停用所有 Mod，含程式碼與資產（MapExt 也會被停用）",
         ],
         ["Launch.Opt.NoSplash"] = ["Skip splash screens", "跳过开场画面", "跳過開場畫面"],
@@ -591,7 +591,7 @@ public static class Strings
         ],
         ["Launch.ConfirmCocError"] = [
             "The settings file MapExtPDX.coc is malformed ({0}), so the game may not read the MapExt settings. Launch anyway?",
-            "设定文件 MapExtPDX.coc 格式有误（{0}），游戏可能读不进 MapExt 的设定。仍要启动吗？",
+            "设置文件 MapExtPDX.coc 格式有误（{0}），游戏可能读不进 MapExt 的设置。仍要启动吗？",
             "設定檔 MapExtPDX.coc 格式有誤（{0}），遊戲可能讀不進 MapExt 的設定。仍要啟動嗎？",
         ],
         ["Launch.ConfirmRunOnce"] = [
@@ -630,12 +630,12 @@ public static class Strings
         ["Cli.Saved"] = ["Saved: {0}", "已写入：{0}", "已寫入：{0}"],
         ["Cli.FileError"] = [
             "The settings file is malformed: {0}\nFix it in Notepad, or open MapExTools to see the details.",
-            "设定文件格式有误：{0}\n请用记事本修正，或打开 MapExTools 查看。",
+            "设置文件格式有误：{0}\n请用记事本修正，或打开 MapExTools 查看。",
             "設定檔格式有誤：{0}\n請用記事本修正，或開啟 MapExTools 查看。",
         ],
         ["Cli.LaunchRefusedCoc"] = [
             "The game was not launched because the settings file is malformed.",
-            "设定文件格式有误，没有启动游戏。",
+            "设置文件格式有误，没有启动游戏。",
             "設定檔格式有誤，沒有啟動遊戲。",
         ],
         ["Cli.Error"] = ["Error: {0}", "出错：{0}", "出錯：{0}"],
@@ -671,7 +671,7 @@ public static class Strings
         ],
         ["Cli.Usage.Settings"] = [
             "MapExt startup settings (written to MapExtPDX.coc; refused while the game is running):",
-            "MapExt 启动设定（写入 MapExtPDX.coc；游戏运行时拒绝）：",
+            "MapExt 启动设置（写入 MapExtPDX.coc；游戏运行时拒绝）：",
             "MapExt 啟動設定（寫入 MapExtPDX.coc；遊戲執行時拒絕）：",
         ],
         ["Cli.Usage.Reset"] = [
@@ -682,12 +682,12 @@ public static class Strings
         ["Cli.Usage.Other"] = ["Other:", "其他：", "其他："],
         ["Cli.Usage.Launch"] = [
             "After saving, launch the game with the launch method and options set in the window",
-            "保存后按窗口里设定的启动方式与参数启动游戏",
+            "保存后按窗口里设置的启动方式与参数启动游戏",
             "儲存後按視窗裡設定的啟動方式與參數啟動遊戲",
         ],
         ["Cli.Usage.Show"] = [
             "Show the settings, the configuration in effect at the latest launch, and where the game is",
-            "显示当前设定、最近一次启动时生效的配置与游戏位置",
+            "显示当前设置、最近一次启动时生效的设置与游戏位置",
             "顯示目前設定、最近一次啟動時生效的設定與遊戲位置",
         ],
         ["Cli.Usage.Lang"] = ["Language for this run (not saved)", "本次使用的语言（不保存）", "本次使用的語言（不儲存）"],
@@ -777,10 +777,10 @@ public static class Strings
             "没有 MapExtPDX.log：上次运行没有加载 MapExt",
             "沒有 MapExtPDX.log：上次執行沒有載入 MapExt",
         ],
-        ["Logs.Applied"] = ["Settings in effect: {0}", "本会话生效配置：{0}", "本次生效設定：{0}"],
+        ["Logs.Applied"] = ["Settings in effect: {0}", "本会话生效设置：{0}", "本次生效設定：{0}"],
         ["Logs.AppliedMissing"] = [
             "Settings in effect: not recorded (loading may have failed early)",
-            "本会话生效配置：没有记录（可能加载早期就出错了）",
+            "本会话生效设置：没有记录（可能加载早期就出错了）",
             "本次生效設定：沒有紀錄（可能載入初期就出錯了）",
         ],
         ["Logs.Burst.On"] = ["Burst: enabled", "Burst：已启用", "Burst：已啟用"],
@@ -827,7 +827,7 @@ public static class Strings
         ],
         ["Logs.ModsTimeout"] = [
             "This load may have started before subscribed mods finished loading. If the map or simulation looks wrong after entering the city, do not save; quit and load again.",
-            "这次读档时订阅的 Mod 可能还没加载；进城后如果地图或模拟异常，不要存档，退出后重新读档。",
+            "这次读档时订阅的模组可能还没加载；进城后如果地图或模拟异常，不要存档，退出后重新读档。",
             "這次讀檔時訂閱的 Mod 可能還沒載入；進城後如果地圖或模擬異常，不要存檔，結束後重新讀檔。",
         ],
 
@@ -853,7 +853,7 @@ public static class Strings
         ["Saves.Rescan"] = ["Rescan", "重新扫描", "重新掃描"],
         ["Saves.Header"] = [
             "Mode in settings: {0} · Map Extension Conversion: {1}",
-            "设定的模式：{0} · 地图扩展转换：{1}",
+            "设置的模式：{0} · 地图扩展转换：{1}",
             "設定的模式：{0} · 地圖擴展轉換：{1}",
         ],
         ["Saves.HeaderTip"] = [
@@ -865,7 +865,7 @@ public static class Strings
         ["Saves.Off"] = ["off", "关", "關"],
         ["Saves.CocDefault"] = [
             "MapExtPDX.coc not found: MapExt defaults are shown.",
-            "没有 MapExtPDX.coc，按 MapExt 的默认设定显示。",
+            "没有 MapExtPDX.coc，按 MapExt 的默认设置显示。",
             "沒有 MapExtPDX.coc，依 MapExt 的預設設定顯示。",
         ],
         ["Saves.CocError"] = [
@@ -898,7 +898,7 @@ public static class Strings
         ["Saves.Filter.Other"] = ["Stretched or unknown", "会拉伸或未知", "會拉伸或未知"],
         ["Saves.Filter.Damaged"] = ["Damaged", "损坏", "損毀"],
         ["Saves.SwitchTo"] = ["Switch to {0}", "切到 {0}", "切換到 {0}"],
-        ["Saves.SwitchCurrent"] = ["Already the mode in settings", "已是设定的模式", "已是設定的模式"],
+        ["Saves.SwitchCurrent"] = ["Already the mode in settings", "已是设置的模式", "已是設定的模式"],
         ["Saves.SwitchNone"] = ["No matching mode", "没有对应的模式", "沒有對應的模式"],
         ["Saves.ShowInExplorer"] = ["Show in Explorer", "在资源管理器中显示", "在檔案總管中顯示"],
         ["Saves.SwitchConfirm"] = [
@@ -913,7 +913,7 @@ public static class Strings
         ],
         ["Saves.SwitchGameRunning"] = [
             "The game is running. Quit it first: the game writes its settings back when it exits and would undo this change.",
-            "游戏正在运行。请先退出游戏：游戏退出时会写回设定，覆盖这次的修改。",
+            "游戏正在运行。请先退出游戏：游戏退出时会写回设置，覆盖这次的修改。",
             "遊戲正在執行。請先結束遊戲：遊戲結束時會寫回設定，覆蓋這次的修改。",
         ],
         ["Saves.SwitchFailed"] = ["Could not change the mode: {0}", "无法切换模式：{0}", "無法切換模式：{0}"],
@@ -963,7 +963,7 @@ public static class Strings
         ["Saves.Rel.Damaged"] = ["Damaged", "损坏", "損毀"],
         ["Saves.Hint.Match"] = [
             "Loads directly in the mode in settings.",
-            "在设定的模式下可直接载入。",
+            "在设置的模式下可直接载入。",
             "在設定的模式下可直接載入。",
         ],
         ["Saves.Hint.ConvertibleSave"] = [
@@ -993,12 +993,12 @@ public static class Strings
         ],
         ["Saves.Hint.MismatchSave"] = [
             "Loading it is blocked in the mode in settings.",
-            "在设定的模式下读档会被拦下。",
+            "在设置的模式下读档会被拦下。",
             "在設定的模式下讀檔會被攔下。",
         ],
         ["Saves.Hint.MismatchMap"] = [
             "Starting a new city on it is blocked in the mode in settings.",
-            "在设定的模式下用它开新城会被拦下。",
+            "在设置的模式下用它开新城会被拦下。",
             "在設定的模式下用它開新城會被攔下。",
         ],
         ["Saves.Hint.Unchecked"] = [
@@ -1013,7 +1013,7 @@ public static class Strings
         ],
         ["Saves.Hint.UnknownSettings"] = [
             "The mode in settings is unknown.",
-            "读不出设定的模式。",
+            "读不出设置的模式。",
             "讀不出設定的模式。",
         ],
 
@@ -1037,7 +1037,7 @@ public static class Strings
         ["Saves.D.Area"] = ["Area", "面积", "面積"],
         ["Saves.D.Theme"] = ["Theme", "主题", "主題"],
         ["Saves.D.Mode"] = ["MapExt mode", "MapExt 模式", "MapExt 模式"],
-        ["Saves.D.Relation"] = ["With the mode in settings", "与设定模式", "與設定模式"],
+        ["Saves.D.Relation"] = ["With the mode in settings", "与设置模式", "與設定模式"],
         ["Saves.D.AutoSave"] = ["Autosave", "自动存档", "自動存檔"],
         ["Saves.D.Modified"] = ["Modified", "修改时间", "修改時間"],
         ["Saves.D.Size"] = ["Size", "大小", "大小"],
@@ -1205,7 +1205,7 @@ public static class Strings
         ["Heightmaps.Legend.WhiteAtLeast"] = ["White: {0:N0} m and above", "白：{0:N0} 米及以上", "白：{0:N0} 公尺及以上"],
 
         // === 模组设置中心（全量 OptionUI 持久化配置） ===
-        ["Startup.OpenAllOptions"] = ["All MapEx settings ({0}) →", "全部 MapEx 设置 ({0}项) →", "全部 MapEx 設定 ({0}項) →"],
+        ["Startup.OpenAllOptions"] = ["All MapEx settings ({0}) →", "全部 MapEx 设置（{0} 项）→", "全部 MapEx 設定 ({0}項) →"],
         ["Startup.Group.ConvertAndCheck"] = ["Save conversion & check", "存档转换与安全校验", "存檔轉換與安全驗證"],
         ["Startup.MutualExclusion"] = [
             "Map Extension Conversion and Disable World Backdrop are mutually exclusive.",
@@ -1217,7 +1217,7 @@ public static class Strings
         ["Options.ClearSearch"] = ["Clear", "清除", "清除"],
         ["Options.NoMatch"] = [
             "No settings match \"{0}\".",
-            "没有匹配“{0}”的设定项。",
+            "没有匹配“{0}”的设置项。",
             "沒有符合「{0}」的設定項。",
         ],
         ["Options.ResetGroup"] = ["Reset group", "重置本组", "重設本組"],
@@ -1270,17 +1270,17 @@ public static class Strings
         ],
         ["Options.Note.EcoMasterOff"] = [
             "Economy master switch is OFF: economy pathfinding and throughput parameters below remain saved as presets and take effect once the master switch and corresponding groups are enabled.",
-            "经济系统修复总开关当前已关闭：下方参数可预先配置保存，开启总开关及对应子系统后生效。",
+            "经济系统修复总开关当前已关闭：下方参数可先设置并保存，开启总开关及对应子系统后生效。",
             "經濟系統修復總開關目前已關閉：下方參數可預先配置儲存，開啟總開關及對應子系統後生效。",
         ],
         ["Options.Note.SchoolSubgroupOff"] = [
             "\"Vehicle AI and Pathfind Systems\" is currently unchecked: school pathfind limits apply once that group is enabled.",
-            "「载具AI与寻路系统组」当前未勾选：四级学校寻路上限需启用该分组后生效（此处可预先保存）。",
+            "“载具AI与寻路系统组”当前未勾选：四级学校寻路上限需启用该分组后生效（此处可预先保存）。",
             "「載具AI與尋路系統組」目前未勾選：四級學校尋路上限需啟用該分組後生效（此處可預先儲存）。",
         ],
         ["Options.Note.RentMatrixVanillaOff"] = [
             "In None (14km vanilla) mode, \"Household, Property and Rent Systems\" is currently unchecked: the rent formula matrix below remains saved as presets and takes effect once that group is enabled.",
-            "当前为 None（14km 原版）模式且「找房与租金系统组」未勾选：下方租金公式矩阵可预先配置保存，开启该分组后生效。",
+            "当前为 None（14km 原版）模式且“找房与租金系统组”未勾选：下方租金公式矩阵可先设置并保存，开启该分组后生效。",
             "目前為 None（14km 原版）模式且「找房與租金系統組」未勾選：下方租金公式矩陣可預先配置儲存，開啟該分組後生效。",
         ],
         ["Options.Note.NoDogsPurgeInGame"] = [
@@ -1291,9 +1291,9 @@ public static class Strings
 
         // 3×3 租金矩阵行列标题
         ["Options.Matrix.Metric"] = ["Formula term", "调节维度", "調節維度"],
-        ["Options.Matrix.Res"] = ["Residential (R)", "住宅 (R)", "住宅 (R)"],
-        ["Options.Matrix.Com"] = ["Commercial (C)", "商业 (C)", "商業 (C)"],
-        ["Options.Matrix.Ind"] = ["Industrial (I)", "工业 (I)", "工業 (I)"],
+        ["Options.Matrix.Res"] = ["Residential (R)", "住宅（R）", "住宅 (R)"],
+        ["Options.Matrix.Com"] = ["Commercial (C)", "商业（C）", "商業 (C)"],
+        ["Options.Matrix.Ind"] = ["Industrial (I)", "工业（I）", "工業 (I)"],
         ["Options.Matrix.RowRent"] = ["Overall rent multiplier", "租金总乘数", "租金總乘數"],
         ["Options.Matrix.RowLandValue"] = ["Land value weight", "地价贡献系数", "地價貢獻係數"],
         ["Options.Matrix.RowLevel"] = ["Building level weight", "建筑等级系数", "建築等級係數"],
@@ -1422,7 +1422,7 @@ public static class Strings
         ],
         ["Startup.Tip.EnableDownstreamAIEcoSystem"] = [
             "Replaces PersonalCarAI, TaxiAI, Leisure and FindSchool systems to support configurable MaxCost per trip purpose. Default: Off (Beta). In-game changes require a game restart.",
-            "替换私家车AI、出租车AI、休闲与找学校系统以支持分级寻路成本上限，防止远途车辆半途消失。默认关闭（Beta）。游戏内修改后需重启游戏。",
+            "替换私家车 AI、出租车 AI、休闲与找学校系统以支持分级寻路成本上限，防止远途车辆半途消失。默认关闭（Beta）。游戏内修改后需重启游戏。",
             "替換私家車AI、計程車AI、休閒與找學校系統以支援分級尋路成本上限，防止遠途車輛半途消失。預設關閉（Beta）。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.DisableLoadGameValidation"] = [
@@ -1487,7 +1487,7 @@ public static class Strings
         ],
         ["Startup.Tip.EditorCollisionSkip"] = [
             "Skips object collision checks when placing trees or props in the Map Editor. In-game, change it from the main menu; it applies in the Map Editor.",
-            "在地图编辑器中放置物件时跳过碰撞校验；「仅跳过树木」适合大面积快速造林。游戏内只能在主菜单修改，进入地图编辑器后生效。",
+            "在地图编辑器中放置物件时跳过碰撞校验；“仅跳过树木”适合大面积快速造林。游戏内只能在主菜单修改，进入地图编辑器后生效。",
             "在地圖編輯器中放置物件時跳過碰撞驗證；「僅跳過樹木」適合大面積快速造林。遊戲內只能在主選單修改，進入地圖編輯器後生效。",
         ],
         ["Startup.Tip.TerrainBrushRoadBlock"] = [
@@ -1677,37 +1677,37 @@ public static class Strings
         ],
         ["Startup.Tip.DashboardDefaultCityStats"] = [
             "Expand the City Stats section by default when opening the in-game dashboard.",
-            "打开游戏内仪表盘时默认展开「城市统计」区块。",
+            "打开游戏内仪表盘时默认展开“城市统计”区块。",
             "開啟遊戲內儀表板時預設展開「城市統計」區塊。",
         ],
         ["Startup.Tip.DashboardDefaultResidential"] = [
             "Expand the Residential Market section by default when opening the in-game dashboard.",
-            "打开游戏内仪表盘时默认展开「住宅市场」区块。",
+            "打开游戏内仪表盘时默认展开“住宅市场”区块。",
             "開啟遊戲內儀表板時預設展開「住宅市場」區塊。",
         ],
         ["Startup.Tip.DashboardDefaultCommercial"] = [
             "Expand the Commercial Market section by default when opening the in-game dashboard.",
-            "打开游戏内仪表盘时默认展开「商业市场」区块。",
+            "打开游戏内仪表盘时默认展开“商业市场”区块。",
             "開啟遊戲內儀表板時預設展開「商業市場」區塊。",
         ],
         ["Startup.Tip.DashboardDefaultActivity"] = [
             "Expand the Population Activity section by default when opening the in-game dashboard.",
-            "打开游戏内仪表盘时默认展开「人口活动」区块。",
+            "打开游戏内仪表盘时默认展开“人口活动”区块。",
             "開啟遊戲內儀表板時預設展開「人口活動」區塊。",
         ],
         ["Startup.Tip.DashboardDefaultMisc"] = [
             "Expand the Misc section by default when opening the in-game dashboard.",
-            "打开游戏内仪表盘时默认展开「其他」区块。",
+            "打开游戏内仪表盘时默认展开“其他”区块。",
             "開啟遊戲內儀表板時預設展開「其他」區塊。",
         ],
         ["Startup.Tip.HeightmapExportDirection"] = [
             "Row-order orientation preset used when clicking Export Heightmap inside the game's Debug tab.",
-            "游戏内「开发者选项 → 导出高度图」按钮默认采用的行序翻转方向。",
+            "游戏内“开发者选项 → 导出高度图”按钮默认采用的行序翻转方向。",
             "遊戲內「開發者選項 → 匯出高度圖」按鈕預設採用的行序翻轉方向。",
         ],
         ["Startup.Tip.HeightmapExportRaw"] = [
             "Also write a headerless 16-bit .raw file when exporting a heightmap in-game (Map Editor imports .png only).",
-            "游戏内导出高度图时额外输出一份无档头 16-bit .raw 文件（注：地图编辑器只接受 .png）。",
+            "游戏内导出高度图时额外输出一份无文件头的 16-bit .raw 文件（注：地图编辑器只接受 .png）。",
             "遊戲內匯出高度圖時額外輸出一份無檔頭 16-bit .raw 檔案（註：地圖編輯器只接受 .png）。",
         ],
 
@@ -1715,8 +1715,8 @@ public static class Strings
         ["Conflicts.Rescan"] = ["Rescan mods", "重新扫描模组", "重新掃描模組"],
         ["Conflicts.RescanTip"] = [
             "Read-only scan of the active playset and local Mods folder without modifying any files",
-            "只读重扫当前激活 Playset 与本地 Mods 目录，不修改任何文件",
-            "唯讀重掃目前啟用 Playset 與本機 Mods 目錄，不修改任何檔案",
+            "只读重扫当前播放集与本地 Mods 目录，不修改任何文件",
+            "唯讀重掃目前啟用播放集與本機 Mods 目錄，不修改任何檔案",
         ],
         ["Conflicts.Scanning"] = [
             "Scanning enabled mod assemblies in the background…",
@@ -1726,17 +1726,17 @@ public static class Strings
         ["Conflicts.NoActivePlayset"] = ["None (local Mods only)", "未设置（仅本地 Mods）", "未設定（僅本機 Mods）"],
         ["Conflicts.HeaderSummary"] = [
             "Playset: {0} · Enabled code mods: {1} · Scan time: {2} ms",
-            "激活播放集：{0} · 已启用代码模组：{1} 个 · 扫描耗时：{2} ms",
+            "当前播放集：{0} · 已启用代码模组：{1} 个 · 扫描耗时：{2} ms",
             "啟用播放集：{0} · 已啟用程式碼模組：{1} 個 · 掃描耗時：{2} ms",
         ],
         ["Conflicts.UnsavedBasisNote"] = [
             "Evaluated against your current unsaved working settings in MapExTools; save them before launching so the game uses the same configuration.",
-            "当前按 MapExTools 中尚未保存的工作设定评估；启动游戏前请先保存设定，确保游戏读取一致的配置。",
+            "当前按 MapExTools 中尚未保存的设置评估；启动游戏前请先保存设置，确保游戏读取一致的设置。",
             "目前依 MapExTools 中尚未儲存的工作設定評估；啟動遊戲前請先儲存設定，確保遊戲讀取一致的設定。",
         ],
         ["Conflicts.UnsavedBasisWorse"] = [
             "Evaluated against your current unsaved working settings in MapExTools. Under the saved settings, which the game will read, these mods still conflict: {0}. Save your changes before launching.",
-            "当前按 MapExTools 中尚未保存的工作设定评估；按已保存的设定（即游戏读取的设定），以下模组仍有冲突：{0}。启动游戏前请先保存设定。",
+            "当前按 MapExTools 中尚未保存的设置评估；按已保存的设置（即游戏读取的设置），以下模组仍有冲突：{0}。启动游戏前请先保存设置。",
             "目前依 MapExTools 中尚未儲存的工作設定評估；依已儲存的設定（即遊戲讀取的設定），下列模組仍有衝突：{0}。啟動遊戲前請先儲存設定。",
         ],
         ["Conflicts.SavedSeverityItem"] = ["{0} ({1})", "{0}（{1}）", "{0}（{1}）"],
@@ -1752,12 +1752,12 @@ public static class Strings
         ],
         ["Conflicts.Summary.HasWarning"] = [
             "Evaluated for {2}: no hard conflicts; {0} conditional item(s) to review ({1} item(s) already mitigated by current settings).",
-            "按 {2}评估：未检测到硬冲突；有 {0} 项条件冲突或需关注项（另有 {1} 项已被当前设定规避）。",
+            "按 {2}评估：未检测到硬冲突；有 {0} 项条件冲突或需关注项（另有 {1} 项已被当前设置规避）。",
             "依 {2}評估：未偵測到硬衝突；有 {0} 項條件衝突或需留意項（另有 {1} 項已被目前設定規避）。",
         ],
         ["Conflicts.Summary.Clean"] = [
             "Evaluated for {2}: no active conflicts across {0} enabled code mod(s) ({1} item(s) mitigated by current settings).",
-            "按 {2}评估：已扫描 {0} 个启用代码模组，未检测到生效冲突（{1} 项已被当前设定规避）。",
+            "按 {2}评估：已扫描 {0} 个启用代码模组，未检测到生效冲突（{1} 项已被当前设置规避）。",
             "依 {2}評估：已掃描 {0} 個啟用程式碼模組，未偵測到生效衝突（{1} 項已被目前設定規避）。",
         ],
         ["Conflicts.ModeLabel"] = ["{0} ({1})", "{0}（{1}）", "{0}（{1}）"],
@@ -1765,12 +1765,12 @@ public static class Strings
         ["Conflicts.ModeClass.Vanilla"] = ["vanilla size", "原版尺寸", "原版尺寸"],
         ["Conflicts.ModeScope.Expanded"] = [
             "These results apply only to extended map modes (every extended size gives the same results) and to the current group settings; they are re-evaluated automatically when you change the mode or groups.",
-            "结果只适用于扩展地图模式（各扩展尺寸相同）和当前分组设定；改模式或分组后会自动重新评估。",
+            "结果只适用于扩展地图模式（各扩展尺寸相同）和当前分组设置；改模式或分组后会自动重新评估。",
             "結果只適用於擴展地圖模式（各擴展尺寸相同）和目前分組設定；改模式或分組後會自動重新評估。",
         ],
         ["Conflicts.ModeScope.Vanilla"] = [
             "These results apply only to the vanilla size mode and to the current group settings; they are re-evaluated automatically when you change the mode or groups.",
-            "结果只适用于原版尺寸模式和当前分组设定；改模式或分组后会自动重新评估。",
+            "结果只适用于原版尺寸模式和当前分组设置；改模式或分组后会自动重新评估。",
             "結果只適用於原版尺寸模式和目前分組設定；改模式或分組後會自動重新評估。",
         ],
         ["Conflicts.CrossMode.Vanilla"] = [
@@ -1799,7 +1799,7 @@ public static class Strings
         ["Conflicts.Scope.AllModes"] = ["[All modes]", "【所有模式】", "【所有模式】"],
         ["Conflicts.EmptyList"] = [
             "All scanned code mods have no overlapping targets with the current MapExt configuration.",
-            "已扫描的代码模组与当前 MapExt 配置无重叠目标。",
+            "已扫描的代码模组与当前 MapExt 设置无重叠目标。",
             "已掃描的程式碼模組與目前 MapExt 設定無重疊目標。",
         ],
         ["Conflicts.Filter.ShowNotes"] = [
@@ -1828,7 +1828,7 @@ public static class Strings
         ],
         ["Conflicts.Action.DisableGroups"] = [
             "Turn off {0} and save",
-            "关闭「{0}」并保存",
+            "关闭“{0}”并保存",
             "關閉「{0}」並儲存",
         ],
         ["Conflicts.Find.EnabledWrite"] = [
@@ -1858,17 +1858,17 @@ public static class Strings
         ],
         ["Conflicts.Effect.CellOnlyExpanded"] = [
             "In extended map modes MapExt must replace it, so turning off groups cannot avoid this; once the vanilla system's enabled state changes, both versions may run (when the vanilla one runs again, some values are read from the wrong cells, but it does not go out of bounds). In the vanilla size mode this conflict only exists while \"{0}\" is on.",
-            "扩展地图模式下 MapExt 必须替换它，关闭任何分组都无法避免；改动原版的启用状态后，两边的版本可能同时运行（原版重新运行时部分取值错位，但不会越界闪退）。原版尺寸模式下，只有开启「{0}」时才有这项冲突。",
+            "扩展地图模式下 MapExt 必须替换它，关闭任何分组都无法避免；改动原版的启用状态后，两边的版本可能同时运行（原版重新运行时部分取值错位，但不会越界闪退）。原版尺寸模式下，只有开启“{0}”时才有这项冲突。",
             "擴展地圖模式下 MapExt 必須替換它，關閉任何分組都無法避免；改動原版的啟用狀態後，兩邊的版本可能同時執行（原版重新執行時部分取值錯位，但不會越界閃退）。原版尺寸模式下，只有開啟「{0}」時才有這項衝突。",
         ],
         ["Conflicts.Effect.CellOnlyVanilla"] = [
             "In the vanilla size mode MapExt replaces it only while \"{0}\" is on; once the vanilla system's enabled state changes, both versions may run.",
-            "原版尺寸模式下，MapExt 只在开启「{0}」时替换它；改动原版的启用状态后，两边的版本可能同时运行。",
+            "原版尺寸模式下，MapExt 只在开启“{0}”时替换它；改动原版的启用状态后，两边的版本可能同时运行。",
             "原版尺寸模式下，MapExt 只在開啟「{0}」時替換它；改動原版的啟用狀態後，兩邊的版本可能同時執行。",
         ],
         ["Conflicts.Effect.EconomyReplaced"] = [
             "MapExt replaces it while \"{0}\" is on; once the vanilla system's enabled state changes, both versions may run.",
-            "MapExt 在开启「{0}」时替换它；改动原版的启用状态后，两边的版本可能同时运行。",
+            "MapExt 在开启“{0}”时替换它；改动原版的启用状态后，两边的版本可能同时运行。",
             "MapExt 在開啟「{0}」時替換它；改動原版的啟用狀態後，兩邊的版本可能同時執行。",
         ],
         ["Conflicts.Effect.ExpandedHost"] = [
@@ -1878,7 +1878,7 @@ public static class Strings
         ],
         ["Conflicts.Effect.DemandHost"] = [
             "MapExt modifies its calculations while \"{0}\" is on; while it is disabled, those changes do not apply.",
-            "MapExt 在开启「{0}」时修改它的计算；它被停用时，这些修改不起作用。",
+            "MapExt 在开启“{0}”时修改它的计算；它被停用时，这些修改不起作用。",
             "MapExt 在開啟「{0}」時修改它的計算；它被停用時，這些修改不起作用。",
         ],
         ["Conflicts.Find.ReplacedSystemPatch"] = [
@@ -1933,7 +1933,7 @@ public static class Strings
         ],
         ["Conflicts.Find.PendingCloud"] = [
             "Enabled in the active playset ({0}), but its files have not been downloaded locally yet; bytecode was not inspected.",
-            "已在激活播放集中启用（{0}），但本地尚未下载文件，暂未扫描字节码。",
+            "已在当前播放集中启用（{0}），但本地尚未下载文件，暂未扫描字节码。",
             "已在啟用播放集中啟用（{0}），但本機尚未下載檔案，暫未掃描位元組碼。",
         ],
         ["Conflicts.Find.MissingDeps"] = [
@@ -1953,22 +1953,22 @@ public static class Strings
         ],
         ["Conflicts.Note.MitigatedBySettings"] = [
             "[Already mitigated by current MapExt settings.]",
-            "【已被当前 MapExt 设定规避】",
+            "【已被当前 MapExt 设置规避】",
             "【已被目前 MapExt 設定規避】",
         ],
         ["Conflicts.Note.CanDisableGroup"] = [
             "[Can be avoided by turning off: {0}.]",
-            "【可通过关闭「{0}」规避】",
+            "【可通过关闭“{0}”规避】",
             "【可透過關閉「{0}」規避】",
         ],
         ["Conflicts.Rule.RWH"] = [
             "Adjusts BuildingPropertyData household counts and EconomyParameterData values; when enabled together, MapExt automatically turns off its Household and Property group for that session.",
-            "修改建筑户数（BuildingPropertyData）与经济参数（EconomyParameterData）；同时启用时，MapExt 会在本次游戏中自动停用「找房与租金系统组」。",
+            "修改建筑户数（BuildingPropertyData）与经济参数（EconomyParameterData）；同时启用时，MapExt 会在本次游戏中自动停用“找房与租金系统组”。",
             "修改建築戶數（BuildingPropertyData）與經濟參數（EconomyParameterData）；同時啟用時，MapExt 會在本次遊戲中自動停用「找房與租金系統組」。",
         ],
         ["Conflicts.Rule.RoadBuilderDualInstall"] = [
             "Both a local Mods/ copy and an enabled PDX subscribed copy of RoadBuilder are present; disable one copy in your playset to avoid duplicate UI module (.mjs) registration.",
-            "同时检测到本地 Mods/ 副本与已启用的 PDX 订阅版 RoadBuilder；请在播放集中停用订阅版（或移除本地副本），避免前端 .mjs 模块重复挂载。",
+            "同时检测到本地 Mods/ 副本与已启用的 PDX 订阅版 RoadBuilder；请在播放集中禁用订阅版（或移除本地副本），避免前端 .mjs 模块重复挂载。",
             "同時偵測到本機 Mods/ 副本與已啟用的 PDX 訂閱版 RoadBuilder；請在播放集中停用訂閱版（或移除本機副本），避免前端 .mjs 模組重複掛載。",
         ],
         ["Conflicts.Launch.CodeModsDisabled"] = [
@@ -2017,12 +2017,12 @@ public static class Strings
             "详见“模组管理”页",
             "詳見「模組管理」頁",
         ],
-        ["Conflicts.Activate.Button"] = ["Set as active", "设为当前激活", "設為目前啟用"],
-        ["Conflicts.Activate.Active"] = ["Active", "当前已激活", "目前已啟用"],
+        ["Conflicts.Activate.Button"] = ["Set as active", "设为当前播放集", "設為目前啟用"],
+        ["Conflicts.Activate.Active"] = ["Active", "已是当前播放集", "目前已啟用"],
         ["Conflicts.Activate.Activating"] = ["Activating…", "正在切换…", "正在切換…"],
         ["Conflicts.Activate.Tip"] = [
             "Switch the game's active playset locally (close the game and other mod management tools first)",
-            "在本地切换游戏当前激活的播放集（切换前请先关闭游戏和其他模组管理工具）",
+            "在本地把所选播放集设为游戏的当前播放集（切换前请先关闭游戏和其他模组管理工具）",
             "在本機切換遊戲目前啟用的播放集（切換前請先關閉遊戲和其他模組管理工具）",
         ],
         ["Conflicts.OpenPdxWeb"] = ["Paradox Mods ↗", "Paradox Mods 网页 ↗", "Paradox Mods 網頁 ↗"],
@@ -2038,43 +2038,43 @@ public static class Strings
         ],
         ["Conflicts.EditHint"] = [
             "To create playsets or add, remove, enable, or disable mods, use Paradox Mods in the game's main menu or on the web. Close the game and other mod management tools before switching the active playset.",
-            "如需新建播放集、增删或启用/禁用模组，请到游戏主菜单的 Paradox Mods 界面或网页上操作；切换激活播放集前请先关闭游戏和其他模组管理工具。",
+            "如需新建播放集、增删或启用/禁用模组，请到游戏主菜单的 Paradox Mods 界面或网页上操作；切换当前播放集前请先关闭游戏和其他模组管理工具。",
             "如需新建播放集、增刪或啟用/停用模組，請至遊戲主選單的 Paradox Mods 介面或網頁上操作；切換啟用播放集前請先關閉遊戲和其他模組管理工具。",
         ],
         ["Conflicts.Activate.ConfirmNoMapEx"] = [
             "Playset \"{0}\" (together with local Mods/) does not have MapEx enabled. Starting the game with it will not load MapEx, so expanded-size saves will load without size checks and can damage the city (do not save over them).\n\nSet \"{0}\" as the active playset anyway?",
-            "播放集「{0}」（含本地 Mods/）未启用 MapEx。切换后启动游戏不会加载 MapEx，没有读档尺寸校验，直接载入扩展尺寸存档会导致地图与城市异常（切勿覆盖保存）。\n\n仍要将「{0}」设为当前激活播放集吗？",
+            "播放集“{0}”（含本地 Mods/）未启用 MapEx。切换后启动游戏不会加载 MapEx，没有读档尺寸校验，直接载入扩展尺寸存档会导致地图与城市异常（切勿覆盖保存）。\n\n仍要将“{0}”设为当前播放集吗？",
             "播放集「{0}」（含本機 Mods/）未啟用 MapEx。切換後啟動遊戲不會載入 MapEx，沒有讀檔尺寸驗證，直接載入擴展尺寸存檔會導致地圖與城市異常（切勿覆蓋儲存）。\n\n仍要將「{0}」設為目前啟用播放集嗎？",
         ],
         ["Conflicts.Activate.ConfirmPendingMapEx"] = [
             "MapEx in playset \"{0}\" has not been downloaded to disk yet. On the first launch, wait in the main menu for Paradox Mods sync to finish before loading any save (if delayed loading enters a city before the pre-load check runs, MapEx will pause the simulation and block saving until you return to the main menu).\n\nSet \"{0}\" as the active playset?",
-            "播放集「{0}」中的 MapEx 尚未下载到本地。首次进游戏时请先在主菜单等待 Paradox Mods 同步完成再读档（若推迟加载在入口校验前直接进城，MapEx 会在载入后补判、暂停模拟并在返回主菜单前阻止保存）。\n\n确认将「{0}」设为当前激活播放集吗？",
+            "播放集“{0}”中的 MapEx 尚未下载到本地。首次进游戏时请先在主菜单等待 Paradox Mods 同步完成再读档（若推迟加载在入口校验前直接进城，MapEx 会在载入后补判、暂停模拟并在返回主菜单前阻止保存）。\n\n确认将“{0}”设为当前播放集吗？",
             "播放集「{0}」中的 MapEx 尚未下載至本機。首次進遊戲時請先在主選單等待 Paradox Mods 同步完成再讀檔（若延遲載入在入口校驗前直接進城，MapEx 會在載入後補判、暫停模擬並在返回主選單前阻止儲存）。\n\n確認將「{0}」設為目前啟用播放集嗎？",
         ],
         ["Conflicts.Activate.Success"] = [
             "Set \"{0}\" as the active playset (previous file backed up to playset_config.json.bak).",
-            "已将「{0}」设为当前激活播放集（原配置已备份为 playset_config.json.bak）。",
+            "已将“{0}”设为当前播放集（原配置已备份为 playset_config.json.bak）。",
             "已將「{0}」設為目前啟用播放集（原設定已備份為 playset_config.json.bak）。",
         ],
         ["Conflicts.Activate.SuccessWithPending"] = [
             "Set \"{0}\" as the active playset (previous file backed up to playset_config.json.bak). This playset has mods not yet downloaded locally; sign in to your Paradox account online when launching so the game can sync and download them.",
-            "已将「{0}」设为当前激活播放集（原配置已备份为 playset_config.json.bak）。该播放集包含尚未下载到本地的模组，进游戏需登录 Paradox 账号并联网，游戏会先同步下载缺失的模组。",
+            "已将“{0}”设为当前播放集（原配置已备份为 playset_config.json.bak）。该播放集包含尚未下载到本地的模组，进游戏需登录 Paradox 账号并联网，游戏会先同步下载缺失的模组。",
             "已將「{0}」設為目前啟用播放集（原設定已備份為 playset_config.json.bak）。該播放集包含尚未下載至本機的模組，進遊戲需登入 Paradox 帳號並連線，遊戲會先同步下載缺少的模組。",
         ],
         ["Conflicts.Activate.AlreadyActive"] = [
             "\"{0}\" is already the active playset (no changes made).",
-            "「{0}」已经是当前激活播放集，未做改动。",
+            "“{0}”已经是当前播放集，未做改动。",
             "「{0}」已經是目前啟用播放集，未做變更。",
         ],
         ["Conflicts.Activate.UnknownLockHolder"] = ["an unknown application", "未知程序", "未知程式"],
         ["Conflicts.Activate.Err.GameRunning"] = [
             "The game is running; quit it completely before switching the active playset.",
-            "游戏正在运行，请先完全退出游戏再切换激活播放集。",
+            "游戏正在运行，请先完全退出游戏再切换当前播放集。",
             "遊戲正在執行，請先完全結束遊戲再切換啟用播放集。",
         ],
         ["Conflicts.Activate.Err.Locked"] = [
             "Playset configuration is currently locked by {0} (updated: {1}). Close it first and try again.",
-            "播放集配置当前正被「{0}」锁定（更新时间：{1}）。请先关闭该程序后再试。",
+            "播放集配置当前正被“{0}”锁定（更新时间：{1}）。请先关闭该程序后再试。",
             "播放集設定目前正被「{0}」鎖定（更新時間：{1}）。請先關閉該程式後再試。",
         ],
         ["Conflicts.Activate.Err.LockedFileInUse"] = [
@@ -2099,12 +2099,12 @@ public static class Strings
         ],
         ["Conflicts.Activate.Err.NotFound"] = [
             "Playset \"{0}\" was not found in playset_config.json.",
-            "在 playset_config.json 中找不到播放集「{0}」。",
+            "在 playset_config.json 中找不到播放集“{0}”。",
             "在 playset_config.json 中找不到播放集「{0}」。",
         ],
         ["Conflicts.Activate.Err.InvalidId"] = [
             "Invalid playset ID: \"{0}\".",
-            "播放集 ID 无效：「{0}」。",
+            "播放集 ID 无效：“{0}”。",
             "播放集 ID 無效：「{0}」。",
         ],
         ["Conflicts.Activate.Err.WriteFailed"] = [
@@ -2114,7 +2114,7 @@ public static class Strings
         ],
         ["Conflicts.Launch.RescanningActive"] = [
             "Rescanning the newly activated playset for conflicts; launching will be enabled once done…",
-            "正在按新激活播放集重新扫描模组冲突，扫描完成后即可启动游戏…",
+            "正在按新的当前播放集重新扫描模组冲突，扫描完成后即可启动游戏…",
             "正在依新啟用播放集重新掃描模組衝突，掃描完成後即可啟動遊戲…",
         ],
         ["Conflicts.Launch.ScanError"] = [
@@ -2124,16 +2124,16 @@ public static class Strings
         ],
         ["Cli.Activate.WarnNoMapEx"] = [
             "Warning: MapEx is not enabled in \"{0}\" (or local Mods/); launching with it will not load MapEx, so expanded-size saves will load without size checks and can damage the city (do not save over them).",
-            "警告：播放集「{0}」（含本地 Mods/）未启用 MapEx；切换后启动游戏不会加载 MapEx，没有读档尺寸校验，直接载入扩展尺寸存档会导致地图与城市异常（切勿覆盖保存）。",
+            "警告：播放集“{0}”（含本地 Mods/）未启用 MapEx；切换后启动游戏不会加载 MapEx，没有读档尺寸校验，直接载入扩展尺寸存档会导致地图与城市异常（切勿覆盖保存）。",
             "警告：播放集「{0}」（含本機 Mods/）未啟用 MapEx；切換後啟動遊戲不會載入 MapEx，沒有讀檔尺寸驗證，直接載入擴展尺寸存檔會導致地圖與城市異常（切勿覆蓋儲存）。",
         ],
         ["Cli.Activate.WarnPendingMapEx"] = [
             "Warning: MapEx in \"{0}\" has not been downloaded locally yet; wait in the main menu for Paradox Mods sync to finish before loading any save.",
-            "警告：播放集「{0}」中的 MapEx 尚未下载到本地；首次进游戏请先在主菜单等待 Paradox Mods 同步完成再读档。",
+            "警告：播放集“{0}”中的 MapEx 尚未下载到本地；首次进游戏请先在主菜单等待 Paradox Mods 同步完成再读档。",
             "警告：播放集「{0}」中的 MapEx 尚未下載至本機；首次進遊戲請先在主選單等待 Paradox Mods 同步完成再讀檔。",
         ],
         ["Conflicts.Playset.Label"] = ["Playset", "播放集", "播放集"],
-        ["Conflicts.Playset.ItemActive"] = ["{0} (Active · {1}/{2})", "{0}（当前激活 · {1}/{2}）", "{0}（目前啟用 · {1}/{2}）"],
+        ["Conflicts.Playset.ItemActive"] = ["{0} (Active · {1}/{2})", "{0}（当前 · {1}/{2}）", "{0}（目前啟用 · {1}/{2}）"],
         ["Conflicts.Playset.ItemInactive"] = ["{0} ({1}/{2})", "{0}（{1}/{2}）", "{0}（{1}/{2}）"],
         ["Conflicts.Playset.ItemOffdisk"] = [
             "{0} (Off-disk · {1}/{2})",
@@ -2142,12 +2142,12 @@ public static class Strings
         ],
         ["Conflicts.HeaderSummary.Preview"] = [
             "Preview playset (inactive): {0} · Enabled code mods: {1} · Scan time: {2} ms",
-            "预览播放集（未激活）：{0} · 已启用代码模组：{1} 个 · 扫描耗时：{2} ms",
+            "预览播放集（非当前）：{0} · 已启用代码模组：{1} 个 · 扫描耗时：{2} ms",
             "預覽播放集（未啟用）：{0} · 已啟用程式碼模組：{1} 個 · 掃描耗時：{2} ms",
         ],
         ["Conflicts.PreviewInactiveNote"] = [
             "Previewing playset \"{0}\" (read-only; it is not the active playset and will not be switched; Launch & setup still checks the active playset).",
-            "当前正在只读预览播放集“{0}”（它不是当前播放集，不会被切换；“启动与设定”页仍按当前播放集检查）。",
+            "当前正在只读预览播放集“{0}”（它不是当前播放集，不会被切换；“启动与设置”页仍按当前播放集检查）。",
             "目前正在唯讀預覽播放集「{0}」（它不是目前的播放集，不會被切換；「啟動與設定」頁仍依目前的播放集檢查）。",
         ],
         ["Conflicts.OffdiskNote"] = [
@@ -2162,17 +2162,17 @@ public static class Strings
         ],
         ["Conflicts.UnsavedBasisNote.Preview"] = [
             "Evaluated against your current unsaved working settings in MapExTools (shared global MapExtPDX.coc).",
-            "当前按 MapExTools 中尚未保存的工作设定评估（设定保存于全局共用的 MapExtPDX.coc）。",
+            "当前按 MapExTools 中尚未保存的设置评估（设置保存于全局共用的 MapExtPDX.coc）。",
             "目前依 MapExTools 中尚未儲存的工作設定評估（設定儲存於全域共用的 MapExtPDX.coc）。",
         ],
         ["Conflicts.UnsavedBasisWorse.Preview"] = [
             "Evaluated against your current unsaved working settings in MapExTools. Under the saved MapExtPDX.coc on disk, these mods in this playset still conflict: {0}.",
-            "当前按 MapExTools 中尚未保存的工作设定评估；若按磁盘上已保存的全局 MapExtPDX.coc 评估，该播放集中以下模组仍有冲突：{0}。",
+            "当前按 MapExTools 中尚未保存的设置评估；若按磁盘上已保存的全局 MapExtPDX.coc 评估，该播放集中以下模组仍有冲突：{0}。",
             "目前依 MapExTools 中尚未儲存的工作設定評估；若依磁碟上已儲存的全域 MapExtPDX.coc 評估，該播放集中下列模組仍有衝突：{0}。",
         ],
         ["Conflicts.Action.DisableGroupsPreviewTip"] = [
             "Writes to the shared global MapExtPDX.coc file (applies to all playsets)",
-            "将写入全局共用的 MapExtPDX.coc 设定文件（对所有播放集生效）",
+            "将写入全局共用的 MapExtPDX.coc 设置文件（对所有播放集生效）",
             "將寫入全域共用的 MapExtPDX.coc 設定檔（對所有播放集生效）",
         ],
         ["Conflicts.View.Conflicts"] = ["Conflict check ({0})", "冲突预检 ({0})", "衝突預檢 ({0})"],
@@ -2190,7 +2190,7 @@ public static class Strings
             "按模组名称、PDX ID、作者、程序集名或标签筛选",
             "依模組名稱、PDX ID、作者、組件名稱或標籤篩選",
         ],
-        ["Conflicts.Mods.Copy"] = ["Copy list (Markdown)", "复制列表 (Markdown)", "複製清單 (Markdown)"],
+        ["Conflicts.Mods.Copy"] = ["Copy list (Markdown)", "复制列表（Markdown）", "複製清單 (Markdown)"],
         ["Conflicts.Mods.Copied"] = [
             "Mod list copied to the clipboard (Markdown).",
             "模组列表已复制到剪贴板（Markdown）。",
@@ -2243,7 +2243,7 @@ public static class Strings
             "playset_config.json 中沒有任何播放集。",
         ],
         ["Cli.Playsets.Header"] = ["Local playsets ({0}):", "本地播放集（共 {0} 个）：", "本機播放集（共 {0} 個）："],
-        ["Cli.Playsets.ActiveTag"] = [" [Active]", " [当前激活]", " [目前啟用]"],
+        ["Cli.Playsets.ActiveTag"] = [" [Active]", " [当前]", " [目前啟用]"],
         ["Cli.Playsets.OffdiskTag"] = [" [Off-disk]", " [未保留本地文件]", " [未保留本機檔案]"],
         ["Cli.Playsets.Row"] = [
             "  {0}{1}{2} · ID: {3}{4} · Enabled: {5}/{6}",
@@ -2264,7 +2264,7 @@ public static class Strings
         ],
         ["Cli.Playset.ReadOnlyLaunchNote"] = [
             "Note: --playset '{0}' is used for read-only inspection only; --launch still starts the game with the currently active playset.",
-            "注意：--playset '{0}' 仅用于本次只读检查；--launch 启动游戏时仍会加载当前激活播放集。",
+            "注意：--playset '{0}' 仅用于本次只读检查；--launch 启动游戏时仍会加载当前播放集。",
             "注意：--playset '{0}' 僅用於本次唯讀檢查；--launch 啟動遊戲時仍會載入目前啟用播放集。",
         ],
         ["Cli.Mods.CocSkippedWarning"] = [
@@ -2370,12 +2370,12 @@ public static class Strings
         ],
         ["Integrity.HeaderSummary"] = [
             "Playset: {0} · Packages: {1} · DLLs: {2} · Methods: {3} · Elapsed: {4} ms",
-            "激活播放集：{0} · 模组包：{1} 个 · DLL：{2} 个 · 方法：{3} 个 · 耗时：{4} ms",
+            "当前播放集：{0} · 模组包：{1} 个 · DLL：{2} 个 · 方法：{3} 个 · 耗时：{4} ms",
             "啟用播放集：{0} · 模組包：{1} 個 · DLL：{2} 個 · 方法：{3} 個 · 耗時：{4} ms",
         ],
         ["Integrity.HeaderSummary.Preview"] = [
             "Preview playset (inactive): {0} · Packages: {1} · DLLs: {2} · Methods: {3} · Elapsed: {4} ms",
-            "预览播放集（未激活）：{0} · 模组包：{1} 个 · DLL：{2} 个 · 方法：{3} 个 · 耗时：{4} ms",
+            "预览播放集（非当前）：{0} · 模组包：{1} 个 · DLL：{2} 个 · 方法：{3} 个 · 耗时：{4} ms",
             "預覽播放集（未啟用）：{0} · 模組包：{1} 個 · DLL：{2} 個 · 方法：{3} 個 · 耗時：{4} ms",
         ],
         ["Integrity.ScopeNote"] = [
@@ -2412,7 +2412,7 @@ public static class Strings
         ],
         ["Integrity.Find.OverriddenByLocal"] = [
             "File {0} in this package could not be parsed, but this mod is overridden by local package \"{1}\" which provides the same file.",
-            "该包内的 {0} 无法完整解析，但此模组已被本地包「{1}」中的同名副本覆盖，游戏实际加载本地版本。",
+            "该包内的 {0} 无法完整解析，但此模组已被本地包“{1}”中的同名副本覆盖，游戏实际加载本地版本。",
             "該包內的 {0} 無法完整解析，但此模組已被本機包「{1}」中的同名副本覆蓋，遊戲實際載入本機版本。",
         ],
         ["Integrity.Find.MalformedIl"] = [
@@ -2467,22 +2467,22 @@ public static class Strings
         ],
         ["Integrity.Find.MasqueradeAssemblyName"] = [
             "Assembly {0} implements IMod while declaring reserved engine or core library assembly name \"{1}\".",
-            "程序集 {0} 实现了游戏 IMod 入口，却将内部程序集名声明为引擎或核心基础库名称「{1}」。",
+            "程序集 {0} 实现了游戏 IMod 入口，却将内部程序集名声明为引擎或核心基础库名称“{1}”。",
             "組件 {0} 實作了遊戲 IMod 進入點，卻將內部組件名稱宣告為引擎或核心基礎函式庫名稱「{1}」。",
         ],
         ["Integrity.Find.MasqueradeHarmonyFile"] = [
             "File {0} uses the 0Harmony.dll filename, but its internal assembly name is \"{1}\".",
-            "文件 {0} 使用了 0Harmony.dll 文件名，但其内部实际程序集名为「{1}」。",
+            "文件 {0} 使用了 0Harmony.dll 文件名，但其内部实际程序集名为“{1}”。",
             "檔案 {0} 使用了 0Harmony.dll 檔名，但其內部實際組件名稱為「{1}」。",
         ],
         ["Integrity.Find.MasqueradeBuiltInFile"] = [
             "File {0} uses a reserved game or core library filename, but its internal assembly name is \"{1}\".",
-            "文件 {0} 使用了游戏或核心基础库保留文件名，但其内部实际程序集名为「{1}」。",
+            "文件 {0} 使用了游戏或核心基础库保留文件名，但其内部实际程序集名为“{1}”。",
             "檔案 {0} 使用了遊戲或核心基礎函式庫保留檔名，但其內部實際組件名稱為「{1}」。",
         ],
         ["Integrity.Find.MasqueradeBurst"] = [
             "File {0} uses a Burst native library filename suffix, but it is actually a managed CLR assembly (internal name: \"{1}\").",
-            "文件 {0} 使用了 Burst 原生库文件名后缀，但实际内容为托管 CLR 程序集（内部名：「{1}」）。",
+            "文件 {0} 使用了 Burst 原生库文件名后缀，但实际内容为托管 CLR 程序集（内部名：“{1}”）。",
             "檔案 {0} 使用了 Burst 原生函式庫檔名後綴，但實際內容為受控 CLR 組件（內部名稱：「{1}」）。",
         ],
         ["Integrity.Find.PInvokeBusiness"] = [

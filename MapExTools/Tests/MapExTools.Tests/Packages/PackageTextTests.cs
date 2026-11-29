@@ -36,7 +36,7 @@ public sealed class PackageTextTests
     [Fact]
     public void Header_ShowsModeAndConversion()
     {
-        Assert.Equal("设定的模式：ModeB 28km · 地图扩展转换：开", PackageText.Header(new GateSettings("ModeB", 2, true, false), Hans));
+        Assert.Equal("设置的模式：ModeB 28km · 地图扩展转换：开", PackageText.Header(new GateSettings("ModeB", 2, true, false), Hans));
     }
 
     [Theory]
@@ -89,9 +89,9 @@ public sealed class PackageTextTests
 
         IReadOnlyList<DetailLine> lines = PackageText.Details(package, s_modeA, Hans, @"C:\UserData");
 
-        Assert.Equal(["城市", "人口", "资金", "地图", "MapExt 模式", "与设定模式", "自动存档", "修改时间", "大小", "文件", "元数据 guid", "guid 相同的包"],
+        Assert.Equal(["城市", "人口", "资金", "地图", "MapExt 模式", "与设置模式", "自动存档", "修改时间", "大小", "文件", "元数据 guid", "guid 相同的包"],
             lines.Select(l => l.Label));
-        DetailLine relation = lines.Single(l => l.Label == "与设定模式");
+        DetailLine relation = lines.Single(l => l.Label == "与设置模式");
         Assert.StartsWith("开启转换后可转换 · ", relation.Value, StringComparison.Ordinal);
         Assert.Equal(PackageTone.Warning, relation.Tone);
         Assert.Equal("12,345", lines.Single(l => l.Label == "人口").Value);
@@ -118,7 +118,7 @@ public sealed class PackageTextTests
     {
         IReadOnlyList<DetailLine> lines = PackageText.Details(MapPackage(16), settings: null, Hans, @"C:\UserData");
 
-        Assert.Equal("未知 · 读不出设定的模式。", lines.Single(l => l.Label == "与设定模式").Value);
+        Assert.Equal("未知 · 读不出设置的模式。", lines.Single(l => l.Label == "与设置模式").Value);
         Assert.Equal("3,288.3 km²", lines.Single(l => l.Label == "面积").Value);
     }
 
