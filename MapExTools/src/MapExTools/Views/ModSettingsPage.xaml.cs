@@ -96,8 +96,6 @@ public partial class ModSettingsPage : UserControl
         public required OptionCategory Category { get; init; }
         public required Border CardBorder { get; init; }
         public required TextBlock TitleText { get; init; }
-        public required Border TimingBadge { get; init; }
-        public required TextBlock TimingText { get; init; }
         public required Button ResetButton { get; init; }
         public required Border NoteBanner { get; init; }
         public required TextBlock NoteText { get; init; }
@@ -228,25 +226,6 @@ public partial class ModSettingsPage : UserControl
                 VerticalAlignment = VerticalAlignment.Center,
             };
 
-            var timingText = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
-            var timingBadge = new Border
-            {
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(8, 2, 8, 2),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = timingText,
-            };
-            if (StartupSettingsText.IsRestartGroup(group))
-            {
-                timingBadge.SetResourceReference(Border.BackgroundProperty, "SystemFillColorCautionBackgroundBrush");
-                timingText.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCautionBrush");
-            }
-            else
-            {
-                timingBadge.SetResourceReference(Border.BackgroundProperty, "SubtleFillColorSecondaryBrush");
-                timingText.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
-            }
-
             var resetButton = new Button
             {
                 Tag = group,
@@ -259,7 +238,6 @@ public partial class ModSettingsPage : UserControl
             resetButton.Click += OnResetGroupClick;
 
             var headerRight = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            headerRight.Children.Add(timingBadge);
             headerRight.Children.Add(resetButton);
             DockPanel.SetDock(headerRight, Dock.Right);
 
@@ -306,8 +284,6 @@ public partial class ModSettingsPage : UserControl
                 Category = category,
                 CardBorder = cardBorder,
                 TitleText = titleText,
-                TimingBadge = timingBadge,
-                TimingText = timingText,
                 ResetButton = resetButton,
                 NoteBanner = noteBanner,
                 NoteText = noteText,
@@ -814,7 +790,6 @@ public partial class ModSettingsPage : UserControl
         foreach ((OptionGroup group, GroupCardWidgets card) in _groupCards)
         {
             card.TitleText.Text = StartupSettingsText.GroupLabel(group, lang);
-            card.TimingText.Text = StartupSettingsText.GroupTiming(group, lang);
             card.ResetButton.Content = Loc.Instance["Options.ResetGroup"];
             card.ResetButton.ToolTip = Loc.Instance["Options.ResetGroupTip"];
         }

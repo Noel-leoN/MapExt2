@@ -169,9 +169,9 @@ public static class Strings
         // === 启动与设定：MapExt 启动设定（计划 2.3）。各项显示名取自 Mod 设置页，去掉树形前缀 ===
         ["Startup.Title"] = ["MapExt startup settings", "MapExt 启动设定", "MapExt 啟動設定"],
         ["Startup.Intro"] = [
-            "MapExt reads these options only when the game starts: change them while the game is closed, and they take effect at the next launch.",
-            "MapExt 只在游戏启动时读取这些设定：请在游戏关闭时修改，下次启动游戏生效。",
-            "MapExt 只在遊戲啟動時讀取這些設定：請在遊戲關閉時修改，下次啟動遊戲生效。",
+            "The map size mode and economy switches are read when the game starts; the three options in the middle column are read when you load a save. Change them while the game is closed; saved changes apply at the next launch.",
+            "地图尺寸模式和经济开关在游戏启动时读取，中栏三项在读档时读取。请在游戏关闭时修改，保存后下次启动游戏生效。",
+            "地圖尺寸模式和經濟開關在遊戲啟動時讀取，中欄三項在讀檔時讀取。請在遊戲關閉時修改，儲存後下次啟動遊戲生效。",
         ],
         ["Startup.File"] = ["Settings file: {0}", "设定文件：{0}", "設定檔：{0}"],
         ["Startup.EditFile"] = ["Edit in Notepad", "用记事本编辑", "用記事本編輯"],
@@ -236,7 +236,11 @@ public static class Strings
         ["Startup.ListSeparator"] = ["; ", "；", "；"],
         ["Startup.Pending"] = ["Unsaved: {0}", "待保存：{0}", "待儲存：{0}"],
         ["Startup.PendingNone"] = ["No unsaved changes", "没有未保存的改动", "沒有未儲存的變更"],
-        ["Startup.Ready"] = ["The game is not running; you can save.", "游戏未运行，可以保存。", "遊戲未執行，可以儲存。"],
+        ["Startup.Ready"] = [
+            "The game is not running. Saved changes apply the next time it starts.",
+            "游戏未运行，可以保存；保存后下次启动游戏生效。",
+            "遊戲未執行，可以儲存；儲存後下次啟動遊戲生效。",
+        ],
         ["Startup.Running"] = [
             "The game is running, so saving is disabled: it overwrites the file with its in-memory settings when it exits. Quit the game completely first.",
             "游戏正在运行，不能保存：退出时它会用内存中的设定覆盖文件。请先完全退出游戏。",
@@ -1258,11 +1262,6 @@ public static class Strings
         ["Options.Group.DashboardSections"] = ["Dashboard Default Expanded Sections", "仪表盘打开时默认展开区块", "儀表板開啟時預設展開區塊"],
         ["Options.Group.DebugExport"] = ["Heightmap Export Presets (Debug)", "游戏内高度图导出预设", "遊戲內高度圖匯出預設"],
 
-        // 生效时机徽章
-        ["Options.Timing.Restart"] = ["Restart required", "需重启生效", "需重啟生效"],
-        ["Options.Timing.LoadOrRestart"] = ["On launch / load", "启动或读档生效", "啟動或讀檔生效"],
-        ["Options.Timing.Live"] = ["Live in-game", "游戏内实时生效", "遊戲內即時生效"],
-
         // 上下文智能提示
         ["Options.Note.VanillaTerrain"] = [
             "Current mode is None (14km vanilla): terrain buffer pre-allocation, cascade throttle and backdrop downsample gate only mount in expanded modes (28–114 km).",
@@ -1387,64 +1386,64 @@ public static class Strings
 
         // === 全部 65 个设定项的悬停提示（Startup.Tip.<Name>） ===
         ["Startup.Tip.PatchModeChoice"] = [
-            "Target map edge scale applied at game startup. Restart required after changing.",
-            "游戏启动时应用的地图边长倍率模式。修改后下次启动游戏生效。",
-            "遊戲啟動時套用的地圖邊長倍率模式。修改後下次啟動遊戲生效。",
+            "Target map edge scale applied at game startup. In-game changes require a game restart.",
+            "游戏启动时应用的地图边长倍率模式。游戏内修改后需重启游戏。",
+            "遊戲啟動時套用的地圖邊長倍率模式。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.isEnableEconomyFix"] = [
-            "Master switch for MapExt's large-city economy and pathfinding optimizations. Requires restart.",
-            "百万人口级城市经济与寻路优化的总开关。修改后需重启游戏。",
-            "百萬人口級城市經濟與尋路優化的總開關。修改後需重啟遊戲。",
+            "Master switch for MapExt's large-city economy and pathfinding optimizations. In-game changes require a game restart.",
+            "百万人口级城市经济与寻路优化的总开关。游戏内修改后需重启游戏。",
+            "百萬人口級城市經濟與尋路優化的總開關。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableDemandEcoSystem"] = [
-            "Smooths Residential, Commercial and Industrial demand curves for mega-cities. Requires restart.",
-            "平滑住宅、商业、工业需求曲线以适配巨型城市。修改后需重启。",
-            "平滑住宅、商業、工業需求曲線以適配巨型城市。修改後需重啟。",
+            "Smooths Residential, Commercial and Industrial demand curves for mega-cities. In-game changes require a game restart.",
+            "平滑住宅、商业、工业需求曲线以适配巨型城市。游戏内修改后需重启游戏。",
+            "平滑住宅、商業、工業需求曲線以適配巨型城市。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableJobSearchEcoSystem"] = [
-            "Optimizes citizen job-seeking throughput and matching. Overlaps with other mods that replace the same job-search system. Requires restart.",
-            "优化市民求职吞吐与岗位匹配效率；与其他修改同一求职系统的模组存在功能重叠。修改后需重启。",
-            "優化市民求職吞吐與職缺匹配效率；與其他修改同一求職系統的模組存在功能重疊。修改後需重啟。",
+            "Optimizes citizen job-seeking throughput and matching. Overlaps with other mods that replace the same job-search system. In-game changes require a game restart.",
+            "优化市民求职吞吐与岗位匹配效率；与其他修改同一求职系统的模组存在功能重叠。游戏内修改后需重启游戏。",
+            "優化市民求職吞吐與職缺匹配效率；與其他修改同一求職系統的模組存在功能重疊。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableHouseholdPropertyEcoSystem"] = [
-            "Optimizes household home-search, consumption and rent adjustment. Requires restart.",
-            "优化家庭找房寻路、消费行为与租金重算机制。修改后需重启。",
-            "優化家庭找房尋路、消費行為與租金重算機制。修改後需重啟。",
+            "Optimizes household home-search, consumption and rent adjustment. In-game changes require a game restart.",
+            "优化家庭找房寻路、消费行为与租金重算机制。游戏内修改后需重启游戏。",
+            "優化家庭找房尋路、消費行為與租金重算機制。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableResourceBuyerEcoSystem"] = [
-            "Optimizes citizen shopping, company procurement and service coverage pathfinding. Automatically disabled for this session if a known conflicting mod replacing the same system is detected.",
-            "优化市民购物、企业采购与服务覆盖寻路；检测到替换同一系统的已知冲突模组时，本分组在本次游戏中自动停用。",
-            "優化市民購物、企業採購與服務覆蓋尋路；偵測到替換同一系統的已知衝突模組時，本分組在本次遊戲中自動停用。",
+            "Optimizes citizen shopping, company procurement and service coverage pathfinding. Automatically disabled for this session if a known conflicting mod replacing the same system is detected. In-game changes require a game restart.",
+            "优化市民购物、企业采购与服务覆盖寻路；检测到替换同一系统的已知冲突模组时，本分组在本次游戏中自动停用。游戏内修改后需重启游戏。",
+            "優化市民購物、企業採購與服務覆蓋尋路；偵測到替換同一系統的已知衝突模組時，本分組在本次遊戲中自動停用。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableResidentAIEcoSystem"] = [
-            "Mitigates pathfinding wait-time and memory pressure on large maps. Default: Off. Requires restart.",
-            "缓解大地图市民寻路等待逻辑与内存压力。默认关闭，修改后需重启。",
-            "緩解大地圖市民尋路等待邏輯與記憶體壓力。預設關閉，修改後需重啟。",
+            "Mitigates pathfinding wait-time and memory pressure on large maps. Default: Off. In-game changes require a game restart.",
+            "缓解大地图市民寻路等待逻辑与内存压力。默认关闭。游戏内修改后需重启游戏。",
+            "緩解大地圖市民尋路等待邏輯與記憶體壓力。預設關閉。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableDownstreamAIEcoSystem"] = [
-            "Replaces PersonalCarAI, TaxiAI, Leisure and FindSchool systems to support configurable MaxCost per trip purpose. Default: Off (Beta).",
-            "替换私家车AI、出租车AI、休闲与找学校系统以支持分级寻路成本上限，防止远途车辆半途消失。默认关闭（Beta）。",
-            "替換私家車AI、計程車AI、休閒與找學校系統以支援分級尋路成本上限，防止遠途車輛半途消失。預設關閉（Beta）。",
+            "Replaces PersonalCarAI, TaxiAI, Leisure and FindSchool systems to support configurable MaxCost per trip purpose. Default: Off (Beta). In-game changes require a game restart.",
+            "替换私家车AI、出租车AI、休闲与找学校系统以支持分级寻路成本上限，防止远途车辆半途消失。默认关闭（Beta）。游戏内修改后需重启游戏。",
+            "替換私家車AI、計程車AI、休閒與找學校系統以支援分級尋路成本上限，防止遠途車輛半途消失。預設關閉（Beta）。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.DisableLoadGameValidation"] = [
-            "Bypasses map-size validation when loading saves. Risk of save corruption if sizes mismatch! Keep unchecked normally.",
-            "取消读档时的地图尺寸校验；读错尺寸可能损坏存档！仅用于无法识别的旧版存档。",
-            "取消讀檔時的地圖尺寸驗證；讀錯尺寸可能損壞存檔！僅用於無法識別的舊版存檔。",
+            "Bypasses map-size validation when loading saves. Risk of save corruption if sizes mismatch! Keep unchecked normally. In-game changes apply the next time you load a save or start a new city.",
+            "取消读档时的地图尺寸校验；读错尺寸可能损坏存档！仅用于无法识别的旧版存档。游戏内修改后，下次读档或开新城时生效。",
+            "取消讀檔時的地圖尺寸驗證；讀錯尺寸可能損壞存檔！僅用於無法識別的舊版存檔。遊戲內修改後，下次讀檔或開新城時生效。",
         ],
         ["Startup.Tip.EnableVanillaConversion"] = [
-            "Allows extending 14 km vanilla saves/maps to 28/57 km, or 28 km saves to 57 km (saves as a new file). Mutually exclusive with Disable World Backdrop.",
-            "允许将 14km 原版存档/地图扩展至 28/57km，或将 28km 存档扩展至 57km（自动另存新档，不改原档）。与停用背景世界地图互斥。",
-            "允許將 14km 原版存檔/地圖擴展至 28/57km，或將 28km 存檔擴展至 57km（自動另存新檔，不改原檔）。與停用背景世界地圖互斥。",
+            "Allows extending 14 km vanilla saves/maps to 28/57 km, or 28 km saves to 57 km (saves as a new file). Mutually exclusive with Disable World Backdrop. In-game, change it from the main menu; it applies when you load a save or start a new city.",
+            "允许将 14km 原版存档/地图扩展至 28/57km，或将 28km 存档扩展至 57km（自动另存新档，不改原档）。与停用背景世界地图互斥。游戏内只能在主菜单修改，读档或开新城时生效。",
+            "允許將 14km 原版存檔/地圖擴展至 28/57km，或將 28km 存檔擴展至 57km（自動另存新檔，不改原檔）。與停用背景世界地圖互斥。遊戲內只能在主選單修改，讀檔或開新城時生效。",
         ],
         ["Startup.Tip.DisableWorldBackdrop"] = [
-            "Skips loading the world backdrop heightmap (~37 MB VRAM & 0.5–2 ms GPU saved). Warning: saving the city afterwards permanently strips backdrop data!",
-            "读档时阻止加载背景世界地图（省约 37MB 显存与每帧 0.5～2ms GPU）。警告：开启后保存存档将永久丢失远景地形数据！",
-            "讀檔時阻止載入背景世界地圖（省約 37MB 顯示記憶體與每幀 0.5～2ms GPU）。警告：開啟後儲存存檔將永久遺失遠景地形資料！",
+            "Skips loading the world backdrop heightmap (~37 MB VRAM & 0.5–2 ms GPU saved). Warning: saving the city afterwards permanently strips backdrop data! In-game, change it from the main menu; it applies when you load a save or start a new city.",
+            "读档时阻止加载背景世界地图（省约 37MB 显存与每帧 0.5～2ms GPU）。警告：开启后保存存档将永久丢失远景地形数据！游戏内只能在主菜单修改，读档或开新城时生效。",
+            "讀檔時阻止載入背景世界地圖（省約 37MB 顯示記憶體與每幀 0.5～2ms GPU）。警告：開啟後儲存存檔將永久遺失遠景地形資料！遊戲內只能在主選單修改，讀檔或開新城時生效。",
         ],
         ["Startup.Tip.TerrainBufferPrealloc"] = [
-            "Pre-allocates larger GPU StructuredBuffers on the first frame to prevent stutter when panning over dense areas. Recommended: On.",
-            "首帧按地图倍率预分配更大的 GPU 缓冲，避免建筑密集区镜头移动时动态扩容卡顿。建议保持开启。",
-            "首幀按地圖倍率預分配更大的 GPU 緩衝，避免建築密集區鏡頭移動時動態擴容卡頓。建議保持開啟。",
+            "Pre-allocates larger GPU StructuredBuffers on the first frame to prevent stutter when panning over dense areas. Recommended: On. In-game changes apply the next time you load a save or start a new city.",
+            "首帧按地图倍率预分配更大的 GPU 缓冲，避免建筑密集区镜头移动时动态扩容卡顿。建议保持开启。游戏内修改后，下次读档或开新城时生效。",
+            "首幀按地圖倍率預分配更大的 GPU 緩衝，避免建築密集區鏡頭移動時動態擴容卡頓。建議保持開啟。遊戲內修改後，下次讀檔或開新城時生效。",
         ],
         ["Startup.Tip.TerrainCascadeThrottle"] = [
             "Updates distant terrain cascades every 4 frames. May cause brief visual misalignment while moving the camera. Recommended: Off.",
@@ -1487,9 +1486,9 @@ public static class Strings
             "停用 TrafficSpawnerAISystem 與 RandomTrafficDispatchSystem，停止外部連接之間的過境虛擬車流生成，降低尋路負載與高速擁堵。",
         ],
         ["Startup.Tip.EditorCollisionSkip"] = [
-            "Skips object collision checks when placing trees or props in the Map Editor.",
-            "在地图编辑器中放置物件时跳过碰撞校验；「仅跳过树木」适合大面积快速造林。",
-            "在地圖編輯器中放置物件時跳過碰撞驗證；「僅跳過樹木」適合大面積快速造林。",
+            "Skips object collision checks when placing trees or props in the Map Editor. In-game, change it from the main menu; it applies in the Map Editor.",
+            "在地图编辑器中放置物件时跳过碰撞校验；「仅跳过树木」适合大面积快速造林。游戏内只能在主菜单修改，进入地图编辑器后生效。",
+            "在地圖編輯器中放置物件時跳過碰撞驗證；「僅跳過樹木」適合大面積快速造林。遊戲內只能在主選單修改，進入地圖編輯器後生效。",
         ],
         ["Startup.Tip.TerrainBrushRoadBlock"] = [
             "Prevents terrain brushes (raise/level/slope/smooth) from propagating across roads.",

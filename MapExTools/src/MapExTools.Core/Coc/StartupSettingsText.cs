@@ -40,22 +40,6 @@ public static class StartupSettingsText
     public static string GroupLabel(OptionGroup group, string language) =>
         Strings.Get(language, "Options.Group." + group);
 
-    /// <summary>分组卡片右上角的生效时机徽章文字。</summary>
-    public static string GroupTiming(OptionGroup group, string language)
-    {
-        string key = group switch
-        {
-            OptionGroup.ModeAndConvert or OptionGroup.EcoToggles => "Options.Timing.Restart",
-            OptionGroup.EntitiesTraffic => "Options.Timing.LoadOrRestart",
-            _ => "Options.Timing.Live",
-        };
-        return Strings.Get(language, key);
-    }
-
-    /// <summary>该分组是否属于需要重启才完整生效的分组（用于徽章着色强调）。</summary>
-    public static bool IsRestartGroup(OptionGroup group) =>
-        group is OptionGroup.ModeAndConvert or OptionGroup.EcoToggles;
-
     /// <summary>模式单选项的文字，与 Mod 设置页的下拉项一致，如 <c>ModeA 57km (4x4)</c>。</summary>
     public static string ModeChoice(string modeName, string language) => Strings.Get(language, "Startup.Mode." + modeName);
 
