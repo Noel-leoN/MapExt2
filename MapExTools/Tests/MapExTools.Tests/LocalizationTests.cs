@@ -90,29 +90,13 @@ public partial class LocalizationTests
     private static readonly string[] s_hansForbidden =
         ["「", "」", "『", "』", "知情", "落盘", "工作设定", "薄包", "档头", "会话", "仅只读", "用户配置目录", "文件夹", "设定", "激活", "Playset"];
 
-    private static readonly string[] s_hantForbidden = ["優化", "性能", "報錯", "校驗", "響應", "代碼", "補丁", "“", "”"];
+    private static readonly string[] s_hantForbidden =
+        ["優化", "性能", "報錯", "校驗", "響應", "代碼", "補丁", "“", "”", "啟用播放集", "目前啟用", "工作設定", "工作階段", "會話", "使用者設定目錄", "Playset"];
 
     /// <summary>英文里不应出现的中文标点；…—–×·●→ 属英文常规排版符号，不在其列。</summary>
     private const string EnglishForbiddenPunctuation = "，。；：？！（）【】「」『』“”‘’、～";
 
-    private static readonly HashSet<(string Key, int LanguageIndex, string Word)> s_pendingExceptions =
-    [
-        // Phase 6.1：繁中大陆用语
-        ("Launch.Block.SteamNotRunning", s_hantIndex, "報錯"),
-        ("Launch.ConfirmSteamFallback", s_hantIndex, "報錯"),
-        ("Cli.Usage.Footer", s_hantIndex, "代碼"),
-        ("Options.Cat.Performance", s_hantIndex, "性能"),
-        ("Options.Group.TerrainWater", s_hantIndex, "優化"),
-        ("Startup.Tip.isEnableEconomyFix", s_hantIndex, "優化"),
-        ("Startup.Tip.EnableJobSearchEcoSystem", s_hantIndex, "優化"),
-        ("Startup.Tip.EnableHouseholdPropertyEcoSystem", s_hantIndex, "優化"),
-        ("Startup.Tip.EnableResourceBuyerEcoSystem", s_hantIndex, "優化"),
-        ("Startup.Tip.EmergencyMaxCost", s_hantIndex, "響應"),
-        ("Conflicts.Find.UnpatchAllHard", s_hantIndex, "補丁"),
-        ("Conflicts.Find.UnpatchAllCallback", s_hantIndex, "補丁"),
-        ("Conflicts.Impact.UnpatchAll", s_hantIndex, "補丁"),
-        ("Conflicts.Activate.ConfirmPendingMapEx", s_hantIndex, "校驗"),
-    ];
+    private static readonly HashSet<(string Key, int LanguageIndex, string Word)> s_pendingExceptions = [];
 
     [Fact]
     public void Copy_SimplifiedChinese_UsesUnifiedTermsAndPunctuation() =>
