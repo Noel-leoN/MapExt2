@@ -97,15 +97,9 @@ public partial class LocalizationTests
 
     private static readonly HashSet<(string Key, int LanguageIndex, string Word)> s_pendingExceptions =
     [
-        // Phase 3.5：检出说明改写
-        ("Integrity.Find.HarmonyWrongTfm", s_hansIndex, "薄包"),
-        // Phase 3.6：冲突预检去术语
-        ("Conflicts.OffdiskNote", s_hansIndex, "落盘"),
         // Phase 6.1：繁中大陆用语
         ("Launch.Block.SteamNotRunning", s_hantIndex, "報錯"),
         ("Launch.ConfirmSteamFallback", s_hantIndex, "報錯"),
-        ("Conflicts.Find.CrossPhaseSchedule", s_hantIndex, "報錯"),
-        ("Conflicts.Impact.CrossPhase", s_hantIndex, "報錯"),
         ("Cli.Usage.Footer", s_hantIndex, "代碼"),
         ("Options.Cat.Performance", s_hantIndex, "性能"),
         ("Options.Group.TerrainWater", s_hantIndex, "優化"),
@@ -114,13 +108,10 @@ public partial class LocalizationTests
         ("Startup.Tip.EnableHouseholdPropertyEcoSystem", s_hantIndex, "優化"),
         ("Startup.Tip.EnableResourceBuyerEcoSystem", s_hantIndex, "優化"),
         ("Startup.Tip.EmergencyMaxCost", s_hantIndex, "響應"),
-        ("Conflicts.Find.ReplacedSystemPatch", s_hantIndex, "補丁"),
-        ("Conflicts.Find.HarmonyOverlap", s_hantIndex, "補丁"),
         ("Conflicts.Find.UnpatchAllHard", s_hantIndex, "補丁"),
         ("Conflicts.Find.UnpatchAllCallback", s_hantIndex, "補丁"),
         ("Conflicts.Impact.UnpatchAll", s_hantIndex, "補丁"),
         ("Conflicts.Activate.ConfirmPendingMapEx", s_hantIndex, "校驗"),
-        ("Integrity.Find.HarmonyUnofficial", s_hantIndex, "校驗"),
     ];
 
     [Fact]
