@@ -86,8 +86,12 @@ public static class IntegrityText
             elapsedMs);
     }
 
-    /// <summary>检查范围说明：明确仅覆盖用户配置目录下已启用模组 DLL，不读取游戏安装目录。</summary>
-    public static string ScopeNote(string language) => Strings.Get(language, "Integrity.ScopeNote");
+    /// <summary>
+    /// 检查范围说明：只覆盖用户数据目录中已启用模组的 DLL，不读取游戏安装目录；末尾接实验性免责声明。
+    /// 界面结果区、命令行 <c>--check-integrity</c> 输出与复制的 Markdown 报告都用这一处，免责声明因此三处都有。
+    /// </summary>
+    public static string ScopeNote(string language) =>
+        Strings.Get(language, "Integrity.ScopeNote") + Gap(language) + Strings.Get(language, "Integrity.Disclaimer");
 
     /// <summary>按无损 1 对 1 映射表实时将语言无关的 <see cref="IntegrityFinding"/> 渲染为目标语言的中性事实说明。</summary>
     public static string DescribeFinding(IntegrityFinding finding, string language)

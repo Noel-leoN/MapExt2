@@ -718,6 +718,7 @@ public sealed class CommandLineRunnerTests : IDisposable
         Assert.Equal(string.Empty, activeErr);
         Assert.Contains("Active Clean Set", activeOut, StringComparison.Ordinal);
         Assert.Contains(IntegrityText.ScopeNote(Lang), activeOut, StringComparison.Ordinal);
+        Assert.Contains(Strings.Get(Lang, "Integrity.Disclaimer"), activeOut, StringComparison.Ordinal);
         Assert.DoesNotContain("Suspect Alt Mod", activeOut, StringComparison.Ordinal);
 
         // 3. --check-integrity --playset ps-alt：检测出 Caution（RWX）与 Info（非 PE），退出码仍为 0
