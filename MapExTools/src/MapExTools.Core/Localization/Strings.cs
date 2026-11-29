@@ -80,15 +80,15 @@ public static class Strings
         ["Status.UserData"] = ["User data: {0}", "用户数据目录：{0}", "使用者資料目錄：{0}"],
 
         // === 配置文件 ===
-        ["Config.CorruptTitle"] = ["Settings file damaged", "工具配置文件已损坏", "設定檔已損毀"],
+        ["Config.CorruptTitle"] = ["Tool preferences file damaged", "工具配置文件已损坏", "工具設定檔已損毀"],
         ["Config.Corrupt"] = [
             "MapExTools.json could not be read and the defaults are used instead.\n{0}\nA copy of the damaged file was kept at:\n{1}",
             "无法读取 MapExTools.json，已改用默认值。\n{0}\n损坏的文件已另存一份：\n{1}",
             "無法讀取 MapExTools.json，已改用預設值。\n{0}\n損毀的檔案已另存一份：\n{1}",
         ],
-        ["Config.ReadFailedTitle"] = ["Could not read settings file", "无法读取工具配置文件", "無法讀取設定檔"],
+        ["Config.ReadFailedTitle"] = ["Could not read tool preferences file", "无法读取工具配置文件", "無法讀取工具設定檔"],
         ["Config.ReadFailed"] = [
-            "MapExTools.json could not be opened, so default settings are used for this session and changes to tool preferences will not be saved:\n{0}",
+            "MapExTools.json could not be opened, so default settings are used for this run and changes to tool preferences will not be saved:\n{0}",
             "无法打开 MapExTools.json，本次运行改用默认配置，且不会将工具偏好写回磁盘（避免覆盖原文件）：\n{0}",
             "無法開啟 MapExTools.json，本次執行改用預設設定，且不會將工具偏好寫回磁碟（避免覆蓋原檔）：\n{0}",
         ],
@@ -847,8 +847,8 @@ public static class Strings
         ],
 
         // === 存档与地图：页面 ===
-        ["Saves.Tab.Saves"] = ["Saves ({0})", "存档（{0}）", "存檔（{0}）"],
-        ["Saves.Tab.Maps"] = ["Maps ({0})", "地图（{0}）", "地圖（{0}）"],
+        ["Saves.Tab.Saves"] = ["Saves ({0})", "存档 ({0})", "存檔 ({0})"],
+        ["Saves.Tab.Maps"] = ["Maps ({0})", "地图 ({0})", "地圖 ({0})"],
         ["Saves.Keyword"] = ["Filter", "关键词", "關鍵字"],
         ["Saves.Rescan"] = ["Rescan", "重新扫描", "重新掃描"],
         ["Saves.Header"] = [
@@ -1248,7 +1248,7 @@ public static class Strings
         ["Options.Group.ModeAndConvert"] = ["Map size mode & save conversion", "地图尺寸模式与存档转换", "地圖尺寸模式與存檔轉換"],
         ["Options.Group.EcoToggles"] = ["EconomyEX system toggles", "经济子系统开关（EconomyEX）", "經濟子系統開關（EconomyEX）"],
         ["Options.Group.TerrainWater"] = ["Terrain, water & snow GPU optimization", "地形、水体与积雪 GPU 优化", "地形、水體與積雪 GPU 優化"],
-        ["Options.Group.EntitiesTraffic"] = ["Pets (NoDogs) & Through-Traffic", "宠物控制（NoDogs）与过境交通", "寵物控制（NoDogs）與過境交通"],
+        ["Options.Group.EntitiesTraffic"] = ["Pets (NoDogs) & through-traffic", "宠物控制（NoDogs）与过境交通", "寵物控制（NoDogs）與過境交通"],
         ["Options.Group.EditorBrush"] = ["Map Editor & terrain brush", "地图编辑器与地形笔刷", "地圖編輯器與地形筆刷"],
         ["Options.Group.VehicleRescue"] = ["Stuck vehicle rescue", "卡住车辆救援（幽灵车清理）", "卡住車輛救援（幽靈車清理）"],
         ["Options.Group.PathfindDaily"] = ["Daily travel, cargo, jobs & housing", "日常出行、货运、求职与找房", "日常出行、貨運、求職與找房"],
@@ -1264,14 +1264,14 @@ public static class Strings
 
         // 上下文智能提示
         ["Options.Note.VanillaTerrain"] = [
-            "Current mode is None (14km vanilla): terrain buffer pre-allocation, cascade throttle and backdrop downsample gate only mount in expanded modes (28–114 km).",
-            "当前选择的是 None（14km 原版）模式：地形缓冲预分配、级联降频与背景降采样事件化仅在扩展模式（28～114km）下挂载生效。",
-            "目前選擇的是 None（14km 原版）模式：地形緩衝預分配、級聯降頻與背景降採樣事件化僅在擴展模式（28～114km）下掛載生效。",
+            "Current mode is None (14km vanilla): Terrain Buffer Pre-allocation, Terrain Cascade Throttle, and Backdrop Terrain Downsample Throttle only take effect in extended map modes (28–114 km).",
+            "当前选择的是 None（14km 原版）模式：地形缓冲预分配、地形级联降频与背景地形降采样仅在扩展地图模式（28～114km）下生效。",
+            "目前選擇的是 None（14km 原版）模式：地形緩衝預分配、地形級聯降頻與背景地形降採樣僅在擴展地圖模式（28～114km）下生效。",
         ],
         ["Options.Note.EcoMasterOff"] = [
-            "Economy master switch is OFF: economy pathfinding and throughput parameters below remain saved as presets and take effect once the master switch and corresponding groups are enabled.",
+            "Economy master switch is off: economy pathfinding and throughput parameters below remain saved as presets and take effect once the master switch and corresponding groups are enabled.",
             "经济系统修复总开关当前已关闭：下方参数可先设置并保存，开启总开关及对应子系统后生效。",
-            "經濟系統修復總開關目前已關閉：下方參數可預先配置儲存，開啟總開關及對應子系統後生效。",
+            "經濟系統修復總開關目前已關閉：下方參數可先設定並儲存，開啟總開關及對應子系統後生效。",
         ],
         ["Options.Note.SchoolSubgroupOff"] = [
             "\"Vehicle AI and Pathfind Systems\" is currently unchecked: school pathfind limits apply once that group is enabled.",
@@ -1279,9 +1279,9 @@ public static class Strings
             "「載具AI與尋路系統組」目前未勾選：四級學校尋路上限需啟用該分組後生效（此處可預先儲存）。",
         ],
         ["Options.Note.RentMatrixVanillaOff"] = [
-            "In None (14km vanilla) mode, \"Household, Property and Rent Systems\" is currently unchecked: the rent formula matrix below remains saved as presets and takes effect once that group is enabled.",
-            "当前为 None（14km 原版）模式且“找房与租金系统组”未勾选：下方租金公式矩阵可先设置并保存，开启该分组后生效。",
-            "目前為 None（14km 原版）模式且「找房與租金系統組」未勾選：下方租金公式矩陣可預先配置儲存，開啟該分組後生效。",
+            "In None (14km vanilla) mode, \"Household, Property and Rent Systems\" is currently unchecked: the rent factors below remain saved as presets and take effect once that group is enabled.",
+            "当前为 None（14km 原版）模式且“找房与租金系统组”未勾选：下方租金系数可先设置并保存，开启该分组后生效。",
+            "目前為 None（14km 原版）模式且「找房與租金系統組」未勾選：下方租金係數可先設定並儲存，開啟該分組後生效。",
         ],
         ["Options.Note.NoDogsPurgeInGame"] = [
             "The two pet options apply the next time the game starts. In-game, click \"Apply NoDogs Settings\" after changing them. The one-time \"Purge All Existing\" action is only available in-game with a city loaded.",
@@ -1411,19 +1411,19 @@ public static class Strings
             "優化家庭找房尋路、消費行為與租金重算機制。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableResourceBuyerEcoSystem"] = [
-            "Optimizes citizen shopping, company procurement and service coverage pathfinding. Automatically disabled for this session if a known conflicting mod replacing the same system is detected. In-game changes require a game restart.",
-            "优化市民购物、企业采购与服务覆盖寻路；检测到替换同一系统的已知冲突模组时，本分组在本次游戏中自动停用。游戏内修改后需重启游戏。",
-            "優化市民購物、企業採購與服務覆蓋尋路；偵測到替換同一系統的已知衝突模組時，本分組在本次遊戲中自動停用。遊戲內修改後需重新啟動遊戲。",
+            "Optimizes citizen shopping, company procurement and service coverage pathfinding. Automatically disabled for this run if a known conflicting mod replacing the same system is detected. In-game changes require a game restart.",
+            "优化市民购物、企业采购与服务覆盖寻路；检测到替换同一系统的已知冲突模组时，本分组在本次运行中自动停用。游戏内修改后需重启游戏。",
+            "優化市民購物、企業採購與服務覆蓋尋路；偵測到替換同一系統的已知衝突模組時，本分組在本次執行中自動停用。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableResidentAIEcoSystem"] = [
-            "Mitigates pathfinding wait-time and memory pressure on large maps. Default: Off. In-game changes require a game restart.",
+            "Mitigates pathfinding wait-time and memory pressure on large maps. Off by default. In-game changes require a game restart.",
             "缓解大地图市民寻路等待逻辑与内存压力。默认关闭。游戏内修改后需重启游戏。",
             "緩解大地圖市民尋路等待邏輯與記憶體壓力。預設關閉。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableDownstreamAIEcoSystem"] = [
-            "Replaces PersonalCarAI, TaxiAI, Leisure and FindSchool systems to support configurable MaxCost per trip purpose. Default: Off (Beta). In-game changes require a game restart.",
+            "Replaces PersonalCarAI, TaxiAI, Leisure and FindSchool systems to support configurable MaxCost per trip purpose. Off by default (Beta). In-game changes require a game restart.",
             "替换私家车 AI、出租车 AI、休闲与找学校系统以支持分级寻路成本上限，防止远途车辆半途消失。默认关闭（Beta）。游戏内修改后需重启游戏。",
-            "替換私家車AI、計程車AI、休閒與找學校系統以支援分級尋路成本上限，防止遠途車輛半途消失。預設關閉（Beta）。遊戲內修改後需重新啟動遊戲。",
+            "替換私家車 AI、計程車 AI、休閒與找學校系統以支援分級尋路成本上限，防止遠途車輛半途消失。預設關閉（Beta）。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.DisableLoadGameValidation"] = [
             "Bypasses map-size validation when loading saves. Risk of save corruption if sizes mismatch! Keep unchecked normally. In-game changes apply the next time you load a save or start a new city.",
@@ -1441,7 +1441,7 @@ public static class Strings
             "讀檔時阻止載入背景世界地圖（省約 37MB 顯示記憶體與每幀 0.5～2ms GPU）。警告：開啟後儲存存檔將永久遺失遠景地形資料！遊戲內只能在主選單修改，讀檔或開新城時生效。",
         ],
         ["Startup.Tip.TerrainBufferPrealloc"] = [
-            "Pre-allocates larger GPU StructuredBuffers on the first frame to prevent stutter when panning over dense areas. Recommended: On. In-game changes apply the next time you load a save or start a new city.",
+            "Pre-allocates larger GPU StructuredBuffers on the first frame to prevent stutter when panning over dense areas. Recommended on. In-game changes apply the next time you load a save or start a new city.",
             "首帧按地图倍率预分配更大的 GPU 缓冲，避免建筑密集区镜头移动时动态扩容卡顿。建议保持开启。游戏内修改后，下次读档或开新城时生效。",
             "首幀按地圖倍率預分配更大的 GPU 緩衝，避免建築密集區鏡頭移動時動態擴容卡頓。建議保持開啟。遊戲內修改後，下次讀檔或開新城時生效。",
         ],
@@ -1506,9 +1506,9 @@ public static class Strings
             "找出因車位不足卡在原地的「幽靈」私家車：車主有住處的送回家重新停放，無主車輛直接清除。",
         ],
         ["Startup.Tip.EnableRescueDebugLog"] = [
-            "Logs every vehicle rescue, retry or cleanup event. Keep off in large cities to avoid log growth.",
-            "每次执行购车救援或清理时打印详细日志；日常游玩建议关闭以免日志膨胀。",
-            "每次執行購車救援或清理時列印詳細日誌；日常遊玩建議關閉以免日誌膨脹。",
+            "Logs every stuck-vehicle rescue, retry or cleanup event. Keep off in large cities to avoid log growth.",
+            "每次执行卡住车辆救援或清理时记录详细日志；日常游玩建议关闭以免日志膨胀。",
+            "每次執行卡住車輛救援或清除時記錄詳細日誌；日常遊玩建議關閉以免日誌膨脹。",
         ],
         ["Startup.Tip.ShoppingMaxCost"] = [
             "Max travel cost for citizen shopping (1000–200000). Recommended: 8000 (14/28km), 8000–12000 (57/114km).",
@@ -1611,7 +1611,7 @@ public static class Strings
             "吸引力、電信、污染等環境因素計入道路地價的比例（0～100%，預設 40%；0% 最接近原版）。",
         ],
         ["Startup.Tip.ServiceBonusCapMultiplier"] = [
-            "Scales the cap of service coverage bonuses (health, police, education, transit) on Edge land value (0–200%, default 100%).",
+            "Scales the cap of service coverage bonuses (health, police, education, transit) on road land value (0–200%, default 100%).",
             "服务覆盖（医疗、警务、教育、交通）对道路地价加成上限的缩放比例（0～200%，默认 100%）。",
             "服務覆蓋（醫療、警務、教育、交通）對道路地價加成上限的縮放比例（0～200%，預設 100%）。",
         ],
@@ -1631,17 +1631,17 @@ public static class Strings
             "工業租金總體乘數（0～200%，100% 等效原版公式）。",
         ],
         ["Startup.Tip.LandValueFactorResidential"] = [
-            "Weight of Edge land value in residential rent (0–200%, 100% = vanilla weight).",
+            "Weight of road land value in residential rent (0–200%, 100% = vanilla weight).",
             "道路地价对住宅租金的影响权重（0～200%，0% 完全忽略地价，100% 原版权重）。",
             "道路地價對住宅租金的影響權重（0～200%，0% 完全忽略地價，100% 原版權重）。",
         ],
         ["Startup.Tip.LandValueFactorCommercial"] = [
-            "Weight of Edge land value in commercial rent (0–200%, 100% = vanilla weight).",
+            "Weight of road land value in commercial rent (0–200%, 100% = vanilla weight).",
             "道路地价对商业租金的影响权重（0～200%，调低可减轻中心城区商业高租金）。",
             "道路地價對商業租金的影響權重（0～200%，調低可減輕中心城區商業高租金）。",
         ],
         ["Startup.Tip.LandValueFactorIndustrial"] = [
-            "Weight of Edge land value in industrial rent (0–200%, 100% = vanilla weight).",
+            "Weight of road land value in industrial rent (0–200%, 100% = vanilla weight).",
             "道路地价对工业租金的影响权重（0～200%，100% 原版权重）。",
             "道路地價對工業租金的影響權重（0～200%，100% 原版權重）。",
         ],
@@ -1962,9 +1962,9 @@ public static class Strings
             "【可透過關閉「{0}」規避】",
         ],
         ["Conflicts.Rule.RWH"] = [
-            "Adjusts BuildingPropertyData household counts and EconomyParameterData values; when enabled together, MapExt automatically turns off its Household and Property group for that session.",
-            "修改建筑户数（BuildingPropertyData）与经济参数（EconomyParameterData）；同时启用时，MapExt 会在本次游戏中自动停用“找房与租金系统组”。",
-            "修改建築戶數（BuildingPropertyData）與經濟參數（EconomyParameterData）；同時啟用時，MapExt 會在本次遊戲中自動停用「找房與租金系統組」。",
+            "Adjusts BuildingPropertyData household counts and EconomyParameterData values; when enabled together, MapExt automatically turns off its Household and Property group for this run.",
+            "修改建筑户数（BuildingPropertyData）与经济参数（EconomyParameterData）；同时启用时，MapExt 会在本次运行中自动停用“找房与租金系统组”。",
+            "修改建築戶數（BuildingPropertyData）與經濟參數（EconomyParameterData）；同時啟用時，MapExt 會在本次執行中自動停用「找房與租金系統組」。",
         ],
         ["Conflicts.Rule.RoadBuilderDualInstall"] = [
             "Both a local Mods/ copy and an enabled PDX subscribed copy of RoadBuilder are present; disable one copy in your playset to avoid duplicate UI module (.mjs) registration.",
@@ -2042,7 +2042,7 @@ public static class Strings
             "如需新建播放集、增刪或啟用/停用模組，請至遊戲主選單的 Paradox Mods 介面或網頁上操作；切換啟用播放集前請先關閉遊戲和其他模組管理工具。",
         ],
         ["Conflicts.Activate.ConfirmNoMapEx"] = [
-            "Playset \"{0}\" (together with local Mods/) does not have MapEx enabled. Starting the game with it will not load MapEx, so expanded-size saves will load without size checks and can damage the city (do not save over them).\n\nSet \"{0}\" as the active playset anyway?",
+            "Playset \"{0}\" (together with local Mods/) does not have MapEx enabled. Starting the game with it will not load MapEx, so extended-size saves will load without size checks and can damage the city (do not save over them).\n\nSet \"{0}\" as the active playset anyway?",
             "播放集“{0}”（含本地 Mods/）未启用 MapEx。切换后启动游戏不会加载 MapEx，没有读档尺寸校验，直接载入扩展尺寸存档会导致地图与城市异常（切勿覆盖保存）。\n\n仍要将“{0}”设为当前播放集吗？",
             "播放集「{0}」（含本機 Mods/）未啟用 MapEx。切換後啟動遊戲不會載入 MapEx，沒有讀檔尺寸驗證，直接載入擴展尺寸存檔會導致地圖與城市異常（切勿覆蓋儲存）。\n\n仍要將「{0}」設為目前啟用播放集嗎？",
         ],
@@ -2123,7 +2123,7 @@ public static class Strings
             "模組衝突掃描出錯（{0}）；本次啟動前不會進行衝突確認。",
         ],
         ["Cli.Activate.WarnNoMapEx"] = [
-            "Warning: MapEx is not enabled in \"{0}\" (or local Mods/); launching with it will not load MapEx, so expanded-size saves will load without size checks and can damage the city (do not save over them).",
+            "Warning: MapEx is not enabled in \"{0}\" (or local Mods/); launching with it will not load MapEx, so extended-size saves will load without size checks and can damage the city (do not save over them).",
             "警告：播放集“{0}”（含本地 Mods/）未启用 MapEx；切换后启动游戏不会加载 MapEx，没有读档尺寸校验，直接载入扩展尺寸存档会导致地图与城市异常（切勿覆盖保存）。",
             "警告：播放集「{0}」（含本機 Mods/）未啟用 MapEx；切換後啟動遊戲不會載入 MapEx，沒有讀檔尺寸驗證，直接載入擴展尺寸存檔會導致地圖與城市異常（切勿覆蓋儲存）。",
         ],
@@ -2133,10 +2133,10 @@ public static class Strings
             "警告：播放集「{0}」中的 MapEx 尚未下載至本機；首次進遊戲請先在主選單等待 Paradox Mods 同步完成再讀檔。",
         ],
         ["Conflicts.Playset.Label"] = ["Playset", "播放集", "播放集"],
-        ["Conflicts.Playset.ItemActive"] = ["{0} (Active · {1}/{2})", "{0}（当前 · {1}/{2}）", "{0}（目前啟用 · {1}/{2}）"],
+        ["Conflicts.Playset.ItemActive"] = ["{0} (active · {1}/{2})", "{0}（当前 · {1}/{2}）", "{0}（目前啟用 · {1}/{2}）"],
         ["Conflicts.Playset.ItemInactive"] = ["{0} ({1}/{2})", "{0}（{1}/{2}）", "{0}（{1}/{2}）"],
         ["Conflicts.Playset.ItemOffdisk"] = [
-            "{0} (Off-disk · {1}/{2})",
+            "{0} (off-disk · {1}/{2})",
             "{0}（未保留本地文件 · {1}/{2}）",
             "{0}（未保留本機檔案 · {1}/{2}）",
         ],
@@ -2190,7 +2190,7 @@ public static class Strings
             "按模组名称、PDX ID、作者、程序集名或标签筛选",
             "依模組名稱、PDX ID、作者、組件名稱或標籤篩選",
         ],
-        ["Conflicts.Mods.Copy"] = ["Copy list (Markdown)", "复制列表（Markdown）", "複製清單 (Markdown)"],
+        ["Conflicts.Mods.Copy"] = ["Copy list", "复制列表", "複製清單"],
         ["Conflicts.Mods.Copied"] = [
             "Mod list copied to the clipboard (Markdown).",
             "模组列表已复制到剪贴板（Markdown）。",
@@ -2198,8 +2198,8 @@ public static class Strings
         ],
         ["Conflicts.Mods.Empty"] = [
             "No mods in this playset or local Mods folder.",
-            "当前播放集与本地 Mods 目录中没有模组条目。",
-            "目前播放集與本機 Mods 目錄中沒有模組項目。",
+            "所选播放集与本地 Mods 目录中没有模组条目。",
+            "所選播放集與本機 Mods 目錄中沒有模組項目。",
         ],
         ["Conflicts.Mods.NoMatch"] = [
             "No mods match the current filter.",
@@ -2243,8 +2243,8 @@ public static class Strings
             "playset_config.json 中沒有任何播放集。",
         ],
         ["Cli.Playsets.Header"] = ["Local playsets ({0}):", "本地播放集（共 {0} 个）：", "本機播放集（共 {0} 個）："],
-        ["Cli.Playsets.ActiveTag"] = [" [Active]", " [当前]", " [目前啟用]"],
-        ["Cli.Playsets.OffdiskTag"] = [" [Off-disk]", " [未保留本地文件]", " [未保留本機檔案]"],
+        ["Cli.Playsets.ActiveTag"] = [" [active]", " [当前]", " [目前啟用]"],
+        ["Cli.Playsets.OffdiskTag"] = [" [off-disk]", " [未保留本地文件]", " [未保留本機檔案]"],
         ["Cli.Playsets.Row"] = [
             "  {0}{1}{2} · ID: {3}{4} · Enabled: {5}/{6}",
             "  {0}{1}{2} · ID: {3}{4} · 已启用：{5}/{6}",
@@ -2312,9 +2312,9 @@ public static class Strings
             "異常模組檢查（實驗性）",
         ],
         ["Integrity.EmptyState.Description"] = [
-            "Runs only when you click \"Start check\" and does not affect game startup or the conflict check. It reads the DLLs of enabled mods in the current playset from your user data folder (read-only) and lists traits such as obfuscation or packing, damaged structure, misused game or Harmony file names, unofficial 0Harmony, and runtime code loading. It reports what it finds and does not judge whether a mod is safe. This feature is experimental: results may include false positives or misses and are for reference only.",
-            "点击“开始检查”后才会运行，不影响游戏启动和冲突预检。只读检查用户数据目录中当前播放集已启用模组的 DLL，列出混淆或加壳、结构损坏、冒用游戏或 Harmony 文件名、非官方 0Harmony、运行时加载代码等特征。结果只列出检出的特征，不判断模组是否安全；本功能为实验性，可能误报或漏报，仅供参考。",
-            "點擊「開始檢查」後才會執行，不影響遊戲啟動和衝突預檢。以唯讀方式檢查使用者資料目錄中、目前的播放集裡已啟用模組的 DLL，列出混淆或加殼、結構損壞、冒用遊戲或 Harmony 檔名、非官方 0Harmony、執行時載入程式碼等特徵。結果只列出檢出的特徵，不判斷模組是否安全；本功能為實驗性，可能誤報或漏報，僅供參考。",
+            "Runs only when you click \"Start check\" and does not affect game startup or the conflict check. It reads the DLLs of enabled mods in the selected playset and local Mods folder from your user data folder (read-only) and lists traits such as obfuscation or packing, damaged structure, misused game or Harmony file names, unofficial 0Harmony, and runtime code loading. It reports what it finds and does not judge whether a mod is safe. This feature is experimental: results may include false positives or misses and are for reference only.",
+            "点击“开始检查”后才会运行，不影响游戏启动和冲突预检。只读检查用户数据目录中所选播放集已启用模组与本地 Mods 目录的 DLL，列出混淆或加壳、结构损坏、冒用游戏或 Harmony 文件名、非官方 0Harmony、运行时加载代码等特征。结果只列出检出的特征，不判断模组是否安全；本功能为实验性，可能误报或漏报，仅供参考。",
+            "點擊「開始檢查」後才會執行，不影響遊戲啟動和衝突預檢。以唯讀方式檢查使用者資料目錄中所選播放集已啟用模組與本機 Mods 目錄的 DLL，列出混淆或加殼、結構損壞、冒用遊戲或 Harmony 檔名、非官方 0Harmony、執行時載入程式碼等特徵。結果只列出檢出的特徵，不判斷模組是否安全；本功能為實驗性，可能誤報或漏報，僅供參考。",
         ],
         ["Integrity.ProgressIndeterminate"] = [
             "Finding enabled mods and reading DLLs…",
@@ -2349,24 +2349,24 @@ public static class Strings
         ["Integrity.Badge.Caution"] = ["Use with caution", "谨慎使用", "謹慎使用"],
         ["Integrity.Badge.Info"] = ["Note", "备注", "備註"],
         ["Integrity.Summary.HasCaution"] = [
-            "Found {0} mod(s) with obfuscated / packed, malformed, unusual binary characteristics, or Harmony version issues; review the details below and use with caution.",
-            "检测到 {0} 个模组存在混淆 / 加壳、畸形字节码、异常加载或 Harmony 版本异常特征；建议查看下方详情并谨慎使用。",
-            "偵測到 {0} 個模組存在混淆 / 加殼、畸形位元組碼、異常載入或 Harmony 版本異常特徵；建議檢視下方詳情並謹慎使用。",
+            "Found {0} mod(s) with obfuscation / packing, damaged structure, unusual loading, or Harmony version issues; review the details below and use with caution.",
+            "检测到 {0} 个模组存在混淆 / 加壳、结构损坏、异常加载或 Harmony 版本异常特征；建议查看下方详情并谨慎使用。",
+            "偵測到 {0} 個模組存在混淆 / 加殼、結構損壞、異常載入或 Harmony 版本異常特徵；建議檢視下方詳情並謹慎使用。",
         ],
         ["Integrity.Summary.HasCautionWithInfo"] = [
-            "Found {0} mod(s) with obfuscated / packed, malformed, unusual binary characteristics, or Harmony version issues (plus {1} note(s)); review the details below and use with caution.",
-            "检测到 {0} 个模组存在混淆 / 加壳、畸形字节码、异常加载或 Harmony 版本异常特征（另有 {1} 项备注）；建议查看下方详情并谨慎使用。",
-            "偵測到 {0} 個模組存在混淆 / 加殼、畸形位元組碼、異常載入或 Harmony 版本異常特徵（另有 {1} 項備註）；建議檢視下方詳情並謹慎使用。",
+            "Found {0} mod(s) with obfuscation / packing, damaged structure, unusual loading, or Harmony version issues (plus {1} note(s)); review the details below and use with caution.",
+            "检测到 {0} 个模组存在混淆 / 加壳、结构损坏、异常加载或 Harmony 版本异常特征（另有 {1} 项备注）；建议查看下方详情并谨慎使用。",
+            "偵測到 {0} 個模組存在混淆 / 加殼、結構損壞、異常載入或 Harmony 版本異常特徵（另有 {1} 項備註）；建議檢視下方詳情並謹慎使用。",
         ],
         ["Integrity.Summary.InfoOnly"] = [
-            "Checked {0} DLL file(s): no obfuscated / packed or malformed characteristics detected ({1} note(s)).",
-            "已检查 {0} 个 DLL 文件，未发现混淆 / 加壳或畸形异常特征（另有 {1} 项备注）。",
-            "已檢查 {0} 個 DLL 檔案，未發現混淆 / 加殼或畸形異常特徵（另有 {1} 項備註）。",
+            "Checked {0} DLL file(s): no obfuscation / packing or structural damage traits detected ({1} note(s)).",
+            "已检查 {0} 个 DLL 文件，未发现混淆 / 加壳或结构损坏等异常特征（另有 {1} 项备注）。",
+            "已檢查 {0} 個 DLL 檔案，未發現混淆 / 加殼或結構損壞等異常特徵（另有 {1} 項備註）。",
         ],
         ["Integrity.Summary.Clean"] = [
-            "Checked {0} enabled mod package(s) ({1} DLL file(s)): no obfuscated / packed, malformed, or unusual binary characteristics detected.",
-            "已检查 {0} 个已启用模组包（共 {1} 个 DLL 文件），未发现混淆 / 加壳、畸形或异常特征。",
-            "已檢查 {0} 個已啟用模組包（共 {1} 個 DLL 檔案），未發現混淆 / 加殼、畸形或異常特徵。",
+            "Checked {0} enabled mod package(s) ({1} DLL file(s)): no obfuscation / packing, structural damage, or unusual loading traits detected.",
+            "已检查 {0} 个已启用模组包（共 {1} 个 DLL 文件），未发现混淆 / 加壳、结构损坏或异常加载特征。",
+            "已檢查 {0} 個已啟用模組包（共 {1} 個 DLL 檔案），未發現混淆 / 加殼、結構損壞或異常載入特徵。",
         ],
         ["Integrity.HeaderSummary"] = [
             "Playset: {0} · Packages: {1} · DLLs: {2} · Methods: {3} · Elapsed: {4} ms",
@@ -2379,9 +2379,9 @@ public static class Strings
             "預覽播放集（未啟用）：{0} · 模組包：{1} 個 · DLL：{2} 個 · 方法：{3} 個 · 耗時：{4} ms",
         ],
         ["Integrity.ScopeNote"] = [
-            "Scope: enabled mod DLLs of the current playset in your user data folder (read-only); the game installation folder is not read.",
-            "检查范围：只读检查用户数据目录中当前播放集已启用模组的 DLL，不读取游戏安装目录。",
-            "檢查範圍：唯讀檢查使用者資料目錄中目前的播放集裡已啟用模組的 DLL，不讀取遊戲安裝目錄。",
+            "Scope: enabled mod DLLs of the selected playset and local Mods folder in your user data folder (read-only); the game installation folder is not read.",
+            "检查范围：只读检查用户数据目录中所选播放集已启用模组与本地 Mods 目录的 DLL，不读取游戏安装目录。",
+            "檢查範圍：唯讀檢查使用者資料目錄中所選播放集已啟用模組與本機 Mods 目錄的 DLL，不讀取遊戲安裝目錄。",
         ],
         ["Integrity.Disclaimer"] = [
             "Experimental: results are based on static traits and may include false positives or misses. For reference only.",
@@ -2584,6 +2584,11 @@ public static class Strings
             "No caution items or notes were reported.",
             "未报告任何需谨慎使用的模组或备注。",
             "未報告任何需謹慎使用的模組或備註。",
+        ],
+        ["Integrity.Md.CautionOnlyNone"] = [
+            "No caution items were reported; notes were excluded from this export.",
+            "未报告任何需谨慎使用的模组；当前导出未包含备注。",
+            "未報告任何需謹慎使用的模組；目前匯出未包含備註。",
         ],
     };
 

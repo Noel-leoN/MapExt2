@@ -81,53 +81,55 @@ public partial class LocalizationTests
 
     // === 文案守卫（界面文案整改计划 Phase 4.3）===
     // 逐键检查三语文案。设置项名称（Startup.Key.*）照抄游戏内原文（D3-B），不在检查范围。
-    // 已知、待后续阶段修正的条目列在 s_pendingExceptions（键名＋词）；修正后要从名单里删掉。
+    // 已知、待后续阶段修正的条目列在 s_pendingExceptions（键名＋语言索引＋词）；修正后要从名单里删掉。
 
     private const string SettingNamePrefix = "Startup.Key.";
+    private static readonly int s_hansIndex = UiLanguage.IndexOf(UiLanguage.SimplifiedChinese);
+    private static readonly int s_hantIndex = UiLanguage.IndexOf(UiLanguage.TraditionalChinese);
 
     private static readonly string[] s_hansForbidden =
-        ["「", "」", "『", "』", "知情", "落盘", "工作设定", "薄包", "档头", "会话", "仅只读", "用户配置目录", "文件夹", "设定", "Playset"];
+        ["「", "」", "『", "』", "知情", "落盘", "工作设定", "薄包", "档头", "会话", "仅只读", "用户配置目录", "文件夹", "设定", "激活", "Playset"];
 
     private static readonly string[] s_hantForbidden = ["優化", "性能", "報錯", "校驗", "響應", "代碼", "補丁", "“", "”"];
 
     /// <summary>英文里不应出现的中文标点；…—–×·●→ 属英文常规排版符号，不在其列。</summary>
     private const string EnglishForbiddenPunctuation = "，。；：？！（）【】「」『』“”‘’、～";
 
-    private static readonly HashSet<(string Key, string Word)> s_pendingExceptions =
+    private static readonly HashSet<(string Key, int LanguageIndex, string Word)> s_pendingExceptions =
     [
         // Phase 3.5：检出说明改写
-        ("Integrity.Find.HarmonyWrongTfm", "薄包"),
+        ("Integrity.Find.HarmonyWrongTfm", s_hansIndex, "薄包"),
         // Phase 3.6：冲突预检去术语
-        ("Conflicts.OffdiskNote", "落盘"),
+        ("Conflicts.OffdiskNote", s_hansIndex, "落盘"),
         // Phase 6.1：繁中大陆用语
-        ("Launch.Block.SteamNotRunning", "報錯"),
-        ("Launch.ConfirmSteamFallback", "報錯"),
-        ("Conflicts.Find.CrossPhaseSchedule", "報錯"),
-        ("Conflicts.Impact.CrossPhase", "報錯"),
-        ("Cli.Usage.Footer", "代碼"),
-        ("Options.Cat.Performance", "性能"),
-        ("Options.Group.TerrainWater", "優化"),
-        ("Startup.Tip.isEnableEconomyFix", "優化"),
-        ("Startup.Tip.EnableJobSearchEcoSystem", "優化"),
-        ("Startup.Tip.EnableHouseholdPropertyEcoSystem", "優化"),
-        ("Startup.Tip.EnableResourceBuyerEcoSystem", "優化"),
-        ("Startup.Tip.EmergencyMaxCost", "響應"),
-        ("Conflicts.Find.ReplacedSystemPatch", "補丁"),
-        ("Conflicts.Find.HarmonyOverlap", "補丁"),
-        ("Conflicts.Find.UnpatchAllHard", "補丁"),
-        ("Conflicts.Find.UnpatchAllCallback", "補丁"),
-        ("Conflicts.Impact.UnpatchAll", "補丁"),
-        ("Conflicts.Activate.ConfirmPendingMapEx", "校驗"),
-        ("Integrity.Find.HarmonyUnofficial", "校驗"),
+        ("Launch.Block.SteamNotRunning", s_hantIndex, "報錯"),
+        ("Launch.ConfirmSteamFallback", s_hantIndex, "報錯"),
+        ("Conflicts.Find.CrossPhaseSchedule", s_hantIndex, "報錯"),
+        ("Conflicts.Impact.CrossPhase", s_hantIndex, "報錯"),
+        ("Cli.Usage.Footer", s_hantIndex, "代碼"),
+        ("Options.Cat.Performance", s_hantIndex, "性能"),
+        ("Options.Group.TerrainWater", s_hantIndex, "優化"),
+        ("Startup.Tip.isEnableEconomyFix", s_hantIndex, "優化"),
+        ("Startup.Tip.EnableJobSearchEcoSystem", s_hantIndex, "優化"),
+        ("Startup.Tip.EnableHouseholdPropertyEcoSystem", s_hantIndex, "優化"),
+        ("Startup.Tip.EnableResourceBuyerEcoSystem", s_hantIndex, "優化"),
+        ("Startup.Tip.EmergencyMaxCost", s_hantIndex, "響應"),
+        ("Conflicts.Find.ReplacedSystemPatch", s_hantIndex, "補丁"),
+        ("Conflicts.Find.HarmonyOverlap", s_hantIndex, "補丁"),
+        ("Conflicts.Find.UnpatchAllHard", s_hantIndex, "補丁"),
+        ("Conflicts.Find.UnpatchAllCallback", s_hantIndex, "補丁"),
+        ("Conflicts.Impact.UnpatchAll", s_hantIndex, "補丁"),
+        ("Conflicts.Activate.ConfirmPendingMapEx", s_hantIndex, "校驗"),
+        ("Integrity.Find.HarmonyUnofficial", s_hantIndex, "校驗"),
     ];
 
     [Fact]
     public void Copy_SimplifiedChinese_UsesUnifiedTermsAndPunctuation() =>
-        AssertNoForbiddenWords(UiLanguage.IndexOf(UiLanguage.SimplifiedChinese), s_hansForbidden);
+        AssertNoForbiddenWords(s_hansIndex, s_hansForbidden);
 
     [Fact]
     public void Copy_TraditionalChinese_AvoidsMainlandTermsAndCurlyQuotes() =>
-        AssertNoForbiddenWords(UiLanguage.IndexOf(UiLanguage.TraditionalChinese), s_hantForbidden);
+        AssertNoForbiddenWords(s_hantIndex, s_hantForbidden);
 
     [Fact]
     public void Copy_English_HasNoCjkCharactersOrFullWidthPunctuation()
@@ -165,8 +167,8 @@ public partial class LocalizationTests
     {
         var keys = new HashSet<string>(Strings.Keys, StringComparer.Ordinal);
         List<string> stale = s_pendingExceptions
-            .Where(e => !keys.Contains(e.Key) || Strings.GetAll(e.Key).All(v => !v.Contains(e.Word, StringComparison.Ordinal)))
-            .Select(e => $"{e.Key}: {e.Word}")
+            .Where(e => !keys.Contains(e.Key) || !Strings.GetAll(e.Key)[e.LanguageIndex].Contains(e.Word, StringComparison.Ordinal))
+            .Select(e => $"{e.Key}[{UiLanguage.All[e.LanguageIndex]}]: {e.Word}")
             .ToList();
 
         if (stale.Count > 0)
@@ -184,7 +186,7 @@ public partial class LocalizationTests
             string value = Strings.GetAll(key)[languageIndex];
             foreach (string word in forbidden)
             {
-                if (value.Contains(word, StringComparison.Ordinal) && !s_pendingExceptions.Contains((key, word)))
+                if (value.Contains(word, StringComparison.Ordinal) && !s_pendingExceptions.Contains((key, languageIndex, word)))
                     violations.Add($"{key}: {word}");
             }
         }

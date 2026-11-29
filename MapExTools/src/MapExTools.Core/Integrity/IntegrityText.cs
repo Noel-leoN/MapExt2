@@ -199,7 +199,7 @@ public static class IntegrityText
         {
             sb.AppendLine(Strings.Get(
                 language,
-                report.Items.Count > 0 ? "Integrity.NoVisibleItems" : "Integrity.Md.NoItems"));
+                report.Items.Count > 0 ? "Integrity.Md.CautionOnlyNone" : "Integrity.Md.NoItems"));
             return sb.ToString().TrimEnd();
         }
 

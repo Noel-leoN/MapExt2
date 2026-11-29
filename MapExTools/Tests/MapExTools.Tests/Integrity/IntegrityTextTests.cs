@@ -254,7 +254,8 @@ public sealed class IntegrityTextTests
         };
         Assert.Equal(PackageTone.Good, IntegrityText.StatusBanner(infoOnlyReport, lang).Tone);
         string mdNoVisible = IntegrityText.FormatIntegrityMarkdown(infoOnlyReport, includeInfoItems: false, lang);
-        Assert.Contains(Strings.Get(lang, "Integrity.NoVisibleItems"), mdNoVisible, StringComparison.Ordinal);
+        Assert.Contains(Strings.Get(lang, "Integrity.Md.CautionOnlyNone"), mdNoVisible, StringComparison.Ordinal);
+        Assert.DoesNotContain(Strings.Get(lang, "Integrity.NoVisibleItems"), mdNoVisible, StringComparison.Ordinal);
 
         var cleanReport = infoOnlyReport with { Items = [], InfoCount = 0 };
         Assert.Equal(PackageTone.Good, IntegrityText.StatusBanner(cleanReport, lang).Tone);
