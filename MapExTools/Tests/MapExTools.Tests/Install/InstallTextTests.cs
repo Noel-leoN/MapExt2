@@ -83,7 +83,7 @@ public sealed class InstallTextTests
 
         string text = InstallText.PinConfirm(plan, hasUnsavedSettings: true, Zh);
 
-        Assert.EndsWith("\n\n那里已有的一份（版本 1.0.0）会被当前这份（版本 1.1.0）覆盖。\n\n启动设定里未保存的改动会被放弃。", text);
+        Assert.EndsWith("\n\n那里已有的一份（版本 1.0.0）会被当前这份（版本 1.1.0）覆盖。\n\n未保存的设置改动会被放弃。", text);
     }
 
     [Fact]

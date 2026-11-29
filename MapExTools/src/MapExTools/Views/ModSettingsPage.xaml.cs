@@ -833,7 +833,7 @@ public partial class ModSettingsPage : UserControl
                 StartupKeyInfo key = b.Key;
                 string label = StartupSettingsText.KeyLabel(key, lang);
                 string defaultText = StartupSettingsText.Value(key, key.DefaultValue, lang);
-                string tip = $"{StartupSettingsText.KeyTip(key, lang)}\n[{key.Name} · {Loc.Instance["Startup.Defaults"]}: {defaultText}]";
+                string tip = $"{StartupSettingsText.KeyTip(key, lang)}\n{Loc.Instance.Format("Options.TipKeyLine", key.Name, defaultText)}";
 
                 b.RowElement.ToolTip = tip;
                 if (b.LabelText != null)

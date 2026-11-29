@@ -304,9 +304,9 @@ public static class Strings
             "把以上各項恢復為 MapExt 預設值（還需儲存）",
         ],
         ["Startup.ConfirmClose"] = [
-            "The startup settings have unsaved changes. Close anyway?",
-            "启动设定有未保存的改动，确定关闭吗？",
-            "啟動設定有未儲存的變更，確定關閉嗎？",
+            "You have unsaved settings changes. Close anyway?",
+            "有未保存的设置改动，确定关闭吗？",
+            "有未儲存的設定變更，確定關閉嗎？",
         ],
 
         // === 启动与设定：MapExTools 的位置与快捷方式（计划 2.3、§2 第 9 条） ===
@@ -395,9 +395,9 @@ public static class Strings
             "那裡已有的一份較新（版本 {0}），目前是版本 {1}，覆蓋後會退回舊版本。",
         ],
         ["Install.PinUnsaved"] = [
-            "Unsaved startup settings will be discarded.",
-            "启动设定里未保存的改动会被放弃。",
-            "啟動設定裡未儲存的變更會被放棄。",
+            "Unsaved settings changes will be discarded.",
+            "未保存的设置改动会被放弃。",
+            "未儲存的設定變更會被捨棄。",
         ],
         ["Install.VersionUnknown"] = ["unknown", "未知", "未知"],
         ["Install.PinRunning"] = [
@@ -581,9 +581,9 @@ public static class Strings
             "Steam 沒有執行。直接啟動需要 Steam 在背景執行，否則遊戲會報錯結束。",
         ],
         ["Launch.ConfirmUnsaved"] = [
-            "The MapExt startup settings have unsaved changes:\n{0}\n\nSave them before launching?\nYes: save, then launch\nNo: launch without saving\nCancel: do not launch",
-            "MapExt 启动设定有未保存的改动：\n{0}\n\n启动前先保存吗？\n是：保存后启动\n否：不保存，直接启动\n取消：不启动",
-            "MapExt 啟動設定有未儲存的變更：\n{0}\n\n啟動前先儲存嗎？\n是：儲存後啟動\n否：不儲存，直接啟動\n取消：不啟動",
+            "You have unsaved settings changes:\n{0}\n\nSave them before launching?\nYes: save, then launch\nNo: launch without saving\nCancel: do not launch",
+            "有未保存的设置改动：\n{0}\n\n启动前先保存吗？\n是：保存后启动\n否：不保存，直接启动\n取消：不启动",
+            "有未儲存的設定變更：\n{0}\n\n啟動前先儲存嗎？\n是：儲存後啟動\n否：不儲存，直接啟動\n取消：不啟動",
         ],
         ["Launch.ConfirmCocError"] = [
             "The settings file MapExtPDX.coc is malformed ({0}), so the game may not read the MapExt settings. Launch anyway?",
@@ -1229,6 +1229,7 @@ public static class Strings
             "將全部 {0} 項恢復為 MapExt 預設值（需點擊儲存寫入）",
         ],
         ["Options.ResetItemTip"] = ["Reset to default ({0})", "恢复默认值（{0}）", "恢復預設值（{0}）"],
+        ["Options.TipKeyLine"] = ["[{0} · Default: {1}]", "[{0} · 默认值：{1}]", "[{0} · 預設值：{1}]"],
         ["Options.ChangesMore"] = ["{0} (total {1} changes)", "{0}（共 {1} 项改动）", "{0}（共 {1} 項變更）"],
 
         // 一级分类
@@ -1284,9 +1285,9 @@ public static class Strings
             "目前為 None（14km 原版）模式且「找房與租金系統組」未勾選：下方租金公式矩陣可預先配置儲存，開啟該分組後生效。",
         ],
         ["Options.Note.NoDogsPurgeInGame"] = [
-            "Note: one-shot \"Purge All Existing Pets\" requires a loaded city and must be triggered inside the game's Options screen.",
-            "提示：一次性「清除存量宠物」需载入城市后在游戏内设置页点击执行；此处两项在启动与读档时自动生效。",
-            "提示：一次性「清除存量寵物」需載入城市後在遊戲內設定頁點擊執行；此處兩項在啟動與讀檔時自動生效。",
+            "The two pet options apply the next time the game starts. In-game, click \"Apply NoDogs Settings\" after changing them. The one-time \"Purge All Existing\" action is only available in-game with a city loaded.",
+            "宠物两项保存后，下次启动游戏生效；游戏内修改后需点“应用 NoDogs 设置”。一次性的“清除所有存量”只能在游戏内载入城市后执行。",
+            "寵物兩項儲存後，下次啟動遊戲生效；遊戲內修改後需點「套用 NoDogs 設定」。一次性的「清除所有存量」只能在遊戲內載入城市後執行。",
         ],
 
         // 3×3 租金矩阵行列标题
@@ -1471,14 +1472,14 @@ public static class Strings
             "自動檔僅在溫暖無降水的無雪天氣凍結全圖雪深 GPU 計算，轉冷或降水立即自動解凍。",
         ],
         ["Startup.Tip.NoDogsOnStreet"] = [
-            "Disables HouseholdPetSpawnSystem so pets do not spawn, render or pathfind on streets.",
-            "关闭宠物外出生成系统，禁止宠物上街渲染与寻路。",
-            "關閉寵物外出生成系統，禁止寵物上街渲染與尋路。",
+            "Pets no longer go out onto the streets (pet outing spawns are disabled), saving rendering and pathfinding. In-game, click \"Apply NoDogs Settings\" after changing it.",
+            "宠物不再上街（关闭宠物外出生成），减少街上的渲染与寻路。游戏内修改后需点“应用 NoDogs 设置”。",
+            "寵物不再上街（關閉寵物外出生成），減少街上的渲染與尋路。遊戲內修改後需點「套用 NoDogs 設定」。",
         ],
         ["Startup.Tip.NoDogsGeneration"] = [
-            "Sets household pet spawn probabilities to 0% when loading a city so new households bring no pets.",
-            "读档时将新搬入家庭生成宠物的概率设为 0%，已有存量宠物保留不变。",
-            "讀檔時將新搬入家庭生成寵物的機率設為 0%，已有存量寵物保留不變。",
+            "New households arrive without pets (spawn chance set to 0%); existing pets stay. In-game, click \"Apply NoDogs Settings\" after changing it.",
+            "新搬入的家庭不再带宠物（生成概率设为 0%），已有宠物保留。游戏内修改后需点“应用 NoDogs 设置”。",
+            "新搬入的家庭不再帶寵物（生成機率設為 0%），已有寵物保留。遊戲內修改後需點「套用 NoDogs 設定」。",
         ],
         ["Startup.Tip.NoThroughTraffic"] = [
             "Disables TrafficSpawnerAISystem and RandomTrafficDispatchSystem to stop outside-to-outside dummy through-traffic.",
