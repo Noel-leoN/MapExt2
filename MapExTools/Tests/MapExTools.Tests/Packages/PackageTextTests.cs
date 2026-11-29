@@ -27,7 +27,7 @@ public sealed class PackageTextTests
     [InlineData(8, En, "ModeC 114km")]
     [InlineData(3, En, "ModeD 43km")]
     [InlineData(1, Hans, "None 14km（原版）")]
-    [InlineData(16, Hans, "CV=16（不是现行模式）")]
+    [InlineData(16, Hans, "边长 ×16（没有对应的模式）")]
     public void CoreValueLabel(int coreValue, string language, string expected)
     {
         Assert.Equal(expected, PackageText.CoreValueLabel(coreValue, language));
@@ -43,7 +43,7 @@ public sealed class PackageTextTests
     [InlineData(null, true, "原版")]
     [InlineData(new[] { "MapExt2" }, true, "ModeA 57km（旧版）")]
     [InlineData(new[] { "MapExt2", "MapEXT_CoreValue=8" }, true, "ModeC 114km")]
-    [InlineData(new[] { "MapExt2", "MapEXT_CoreValue=8" }, false, "ModeC 114km（标签 CV=8）")]
+    [InlineData(new[] { "MapExt2", "MapEXT_CoreValue=8" }, false, "ModeC 114km（存档标记 ×8）")]
     [InlineData(new[] { "MapExt2", "MapEXT_CoreValue=x" }, true, "标签无效")]
     public void SaveMode(string[]? mods, bool brief, string expected)
     {
@@ -53,11 +53,11 @@ public sealed class PackageTextTests
     [Fact]
     public void MapMode_TrustedAndUntrusted()
     {
-        Assert.Equal("ModeA 57km（按面积推断，比值 16）", PackageText.MapMode(SaveGateRules.InferMap((float)(16 * TileArea)), Hans, brief: false));
-        Assert.Equal("未知：面积比值 256 对不上任何现行模式", PackageText.MapMode(SaveGateRules.InferMap((float)(256 * TileArea)), Hans, brief: false));
+        Assert.Equal("ModeA 57km（按面积推断，是原版的 16 倍）", PackageText.MapMode(SaveGateRules.InferMap((float)(16 * TileArea)), Hans, brief: false));
+        Assert.Equal("未知：面积是原版的 256 倍，对不上任何模式", PackageText.MapMode(SaveGateRules.InferMap((float)(256 * TileArea)), Hans, brief: false));
         Assert.Equal("未知：元数据里没有面积", PackageText.MapMode(SaveGateRules.InferMap(null), Hans, brief: false));
         Assert.Equal("模式未知", PackageText.MapMode(SaveGateRules.InferMap(null), Hans, brief: true));
-        Assert.Equal("面积比值 256", PackageText.MapMode(SaveGateRules.InferMap((float)(256 * TileArea)), Hans, brief: true));
+        Assert.Equal("面积 ×256", PackageText.MapMode(SaveGateRules.InferMap((float)(256 * TileArea)), Hans, brief: true));
         Assert.Equal("ModeB 28km", PackageText.MapMode(SaveGateRules.InferMap((float)(4 * TileArea)), Hans, brief: true));
     }
 
@@ -89,7 +89,7 @@ public sealed class PackageTextTests
 
         IReadOnlyList<DetailLine> lines = PackageText.Details(package, s_modeA, Hans, @"C:\UserData");
 
-        Assert.Equal(["城市", "人口", "资金", "地图", "MapExt 模式", "与设置模式", "自动存档", "修改时间", "大小", "文件", "元数据 guid", "guid 相同的包"],
+        Assert.Equal(["城市", "人口", "资金", "地图", "MapExt 模式", "与设置模式", "自动存档", "修改时间", "大小", "文件", "内部 ID（guid）", "ID 相同的文件"],
             lines.Select(l => l.Label));
         DetailLine relation = lines.Single(l => l.Label == "与设置模式");
         Assert.StartsWith("开启转换后可转换 · ", relation.Value, StringComparison.Ordinal);
@@ -98,7 +98,7 @@ public sealed class PackageTextTests
         Assert.Equal("3.0 MB", lines.Single(l => l.Label == "大小").Value);
         Assert.Equal("2026-11-09 22:11:05", lines.Single(l => l.Label == "修改时间").Value);
         Assert.Equal(Path.Combine("Saves", "id", "Oakdale.cok"), lines.Single(l => l.Label == "文件").Value);
-        Assert.Equal(Path.Combine("Saves", "id", "Oakdale (2).cok"), lines.Single(l => l.Label == "guid 相同的包").Value);
+        Assert.Equal(Path.Combine("Saves", "id", "Oakdale (2).cok"), lines.Single(l => l.Label == "ID 相同的文件").Value);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class PackageTextTests
 
         IReadOnlyList<DetailLine> lines = PackageText.Details(package, s_modeA, En, @"C:\UserData");
 
-        Assert.Equal(new DetailLine("Problem", "Empty package: it contains nothing", PackageTone.Error), lines[0]);
+        Assert.Equal(new DetailLine("Problem", "Empty file: it contains nothing", PackageTone.Error), lines[0]);
         Assert.DoesNotContain(lines, l => l.Label == "With the mode in settings");
     }
 
@@ -136,7 +136,7 @@ public sealed class PackageTextTests
         Assert.Equal("16384×16384，尺寸过大，不解码",
             PackageText.Preview(package, new TextureDecodeResult(TextureDecodeStatus.TooLarge, header with { Width = 16384, Height = 16384 }, false, null, "too large"), null, Hans).Value);
         Assert.Equal("无法读取：locked", PackageText.Preview(package, null, "locked", Hans).Value);
-        Assert.Equal("缺失：包里没有 guid 为 " + CokTestData.PreviewGuid + " 的条目", PackageText.Preview(SavePackage(null, previewEntry: null), null, null, Hans).Value);
+        Assert.Equal("缺失：文件里没有 ID 为 " + CokTestData.PreviewGuid + " 的预览图", PackageText.Preview(SavePackage(null, previewEntry: null), null, null, Hans).Value);
     }
 
     [Theory]

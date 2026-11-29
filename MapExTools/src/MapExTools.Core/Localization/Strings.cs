@@ -220,9 +220,9 @@ public static class Strings
         ],
         ["Startup.Key.DisableLoadGameValidation"] = ["Disable LoadGame Validation", "禁止游戏读取存档验证", "禁止遊戲讀取存檔驗證"],
         ["Startup.EconomyOff"] = [
-            "The master switch is off, so none of these groups are registered.",
-            "总开关已关闭，这些分组都不会注册。",
-            "總開關已關閉，這些分組都不會註冊。",
+            "The master switch is off, so none of these groups take effect.",
+            "总开关已关闭，以下分组都不会生效。",
+            "總開關已關閉，以下分組都不會生效。",
         ],
         ["Startup.ValidationOff"] = [
             "Saves load without the map size check, and a save made for another size can be damaged. Use this only for old saves that MapExt cannot identify.",
@@ -518,7 +518,7 @@ public static class Strings
             "开发者模式 UI（UI 调试器与内存跟踪）",
             "開發者模式 UI（UI 偵錯器與記憶體追蹤）",
         ],
-        ["Launch.Opt.DuplicateLogToDefault"] = ["Also copy all logs into Player.log", "各日志也复制到 Player.log", "各日誌也複製到 Player.log"],
+        ["Launch.Opt.DuplicateLogToDefault"] = ["Also write all logs to Player.log", "把各日志同时写入 Player.log", "把各日誌同時寫入 Player.log"],
         ["Launch.Opt.LogLevel"] = ["Log level", "日志级别", "日誌級別"],
         ["Launch.LogLevel.Default"] = ["Default (not passed)", "默认（不传参）", "預設（不傳參）"],
         ["Launch.Opt.DisableBurst"] = [
@@ -712,7 +712,7 @@ public static class Strings
         ],
 
         // === 日志诊断：会话摘要 ===
-        ["Logs.Summary"] = ["Session summary", "会话摘要", "工作階段摘要"],
+        ["Logs.Summary"] = ["Run summary", "运行摘要", "執行摘要"],
         ["Logs.Refresh"] = ["Refresh", "刷新", "重新整理"],
         ["Logs.Copy"] = ["Copy diagnostics", "复制诊断摘要", "複製診斷摘要"],
         ["Logs.Copied"] = [
@@ -777,17 +777,17 @@ public static class Strings
             "没有 MapExtPDX.log：上次运行没有加载 MapExt",
             "沒有 MapExtPDX.log：上次執行沒有載入 MapExt",
         ],
-        ["Logs.Applied"] = ["Settings in effect: {0}", "本会话生效设置：{0}", "本次生效設定：{0}"],
+        ["Logs.Applied"] = ["Settings in effect this run: {0}", "这次运行生效的设置：{0}", "本次執行生效的設定：{0}"],
         ["Logs.AppliedMissing"] = [
-            "Settings in effect: not recorded (loading may have failed early)",
-            "本会话生效设置：没有记录（可能加载早期就出错了）",
-            "本次生效設定：沒有紀錄（可能載入初期就出錯了）",
+            "Settings in effect this run: not recorded (loading may have failed early)",
+            "这次运行生效的设置：没有记录（可能在加载早期就出错了）",
+            "本次執行生效的設定：沒有紀錄（可能在載入初期就出錯了）",
         ],
         ["Logs.Burst.On"] = ["Burst: enabled", "Burst：已启用", "Burst：已啟用"],
         ["Logs.Burst.Off"] = [
-            "Burst: disabled, jobs run in Mono and the game is much slower",
-            "Burst：已停用，Job 改走 Mono，运行会明显变慢",
-            "Burst：已停用，Job 改走 Mono，執行會明顯變慢",
+            "Burst: disabled — the game runs much slower",
+            "Burst：已关闭，游戏会明显变慢",
+            "Burst：已關閉，遊戲會明顯變慢",
         ],
         ["Logs.Burst.Unknown"] = [
             "Burst: not recorded (MapExt older than v4.12.0)",
@@ -806,15 +806,15 @@ public static class Strings
         ],
         ["Logs.Conflicts.Found"] = ["Conflicts & diagnostics: {0}", "冲突与诊断：{0}", "衝突與診斷：{0}"],
         ["Logs.Conflicts.AutoDisabled"] = [
-            "Groups disabled for this session: {0}",
-            "本会话自动停用：{0}",
-            "本次自動停用：{0}",
+            "Disabled automatically this run: {0}",
+            "这次运行自动停用：{0}",
+            "本次執行自動停用：{0}",
         ],
-        ["Logs.Gate"] = ["Last load check: {0}", "最近一次读档判定：{0}", "最近一次讀檔判定：{0}"],
+        ["Logs.Gate"] = ["Last load check: {0}", "最近一次读档检查：{0}", "最近一次讀檔檢查：{0}"],
         ["Logs.GateNone"] = [
-            "Last load check: none in this session",
-            "最近一次读档判定：本会话没有记录",
-            "最近一次讀檔判定：本次沒有紀錄",
+            "Last load check: none this run",
+            "最近一次读档检查：这次运行没有记录",
+            "最近一次讀檔檢查：本次執行沒有紀錄",
         ],
         ["Logs.Counts"] = ["{0} warnings, {1} errors", "警告 {0} 条，错误 {1} 条", "警告 {0} 筆，錯誤 {1} 筆"],
         ["Logs.SceneFlowMissing"] = ["No SceneFlow.log", "没有 SceneFlow.log", "沒有 SceneFlow.log"],
@@ -836,7 +836,7 @@ public static class Strings
         ["Logs.Level.Warning"] = ["Warnings and errors", "警告及以上", "警告及以上"],
         ["Logs.Level.Error"] = ["Errors only", "仅错误", "僅錯誤"],
         ["Logs.Keyword"] = ["Filter", "关键词", "關鍵字"],
-        ["Logs.Follow"] = ["Follow new lines", "跟随末尾", "跟隨末尾"],
+        ["Logs.Follow"] = ["Auto-scroll", "自动滚到最新", "自動捲到最新"],
         ["Logs.Status"] = ["{0} / {1} lines · {2}", "{0} / {1} 行 · {2}", "{0} / {1} 行 · {2}"],
         ["Logs.StatusMissing"] = ["File not found: {0}", "文件不存在：{0}", "檔案不存在：{0}"],
         ["Logs.StatusError"] = ["Could not read {0}: {1}", "无法读取 {0}：{1}", "無法讀取 {0}：{1}"],
@@ -880,9 +880,9 @@ public static class Strings
         ],
         ["Saves.Scanning"] = ["Scanning saves and maps…", "正在扫描存档与地图…", "正在掃描存檔與地圖…"],
         ["Saves.Status"] = [
-            "{0} packages: {1} saves, {2} maps, {3} damaged, {4} with a duplicate guid · scanned in {5:0.0} s",
-            "共 {0} 个包：存档 {1}、地图 {2}、损坏 {3}、guid 重复 {4} · 扫描用时 {5:0.0} 秒",
-            "共 {0} 個包：存檔 {1}、地圖 {2}、損毀 {3}、guid 重複 {4} · 掃描用時 {5:0.0} 秒",
+            "{0} files: {1} saves, {2} maps, {3} damaged, {4} with a duplicate ID · scanned in {5:0.0} s",
+            "共 {0} 个文件：存档 {1}、地图 {2}、损坏 {3}、ID 重复 {4} · 用时 {5:0.0} 秒",
+            "共 {0} 個檔案：存檔 {1}、地圖 {2}、損毀 {3}、ID 重複 {4} · 用時 {5:0.0} 秒",
         ],
         ["Saves.ScanFailed"] = ["Scan failed: {0}", "扫描失败：{0}", "掃描失敗：{0}"],
         ["Saves.NoSelection"] = [
@@ -920,7 +920,7 @@ public static class Strings
 
         // === 存档与地图：模式与关系 ===
         ["Saves.ModeVanilla"] = ["{0} (vanilla)", "{0}（原版）", "{0}（原版）"],
-        ["Saves.UnknownCv"] = ["CV={0} (not a current mode)", "CV={0}（不是现行模式）", "CV={0}（不是現行模式）"],
+        ["Saves.UnknownCv"] = ["Edge ×{0} (no matching mode)", "边长 ×{0}（没有对应的模式）", "邊長 ×{0}（沒有對應的模式）"],
         ["Saves.Tag.Vanilla"] = [
             "Vanilla save (no MapExt tag)",
             "原版存档（没有 MapExt 标记）",
@@ -933,18 +933,18 @@ public static class Strings
             "舊版 MapExt 存檔，沒有模式標籤，依 {0} 處理",
         ],
         ["Saves.Tag.LegacyShort"] = ["{0} (old)", "{0}（旧版）", "{0}（舊版）"],
-        ["Saves.Tag.Tagged"] = ["{0} (tag CV={1})", "{0}（标签 CV={1}）", "{0}（標籤 CV={1}）"],
+        ["Saves.Tag.Tagged"] = ["{0} (save tag ×{1})", "{0}（存档标记 ×{1}）", "{0}（存檔標記 ×{1}）"],
         ["Saves.Tag.Unparsable"] = ["Unreadable mode tag", "模式标签无法解析", "模式標籤無法解析"],
         ["Saves.Tag.UnparsableShort"] = ["Bad tag", "标签无效", "標籤無效"],
         ["Saves.Map.Inferred"] = [
-            "{0} (inferred from the area, ratio {1:0.###})",
-            "{0}（按面积推断，比值 {1:0.###}）",
-            "{0}（依面積推斷，比值 {1:0.###}）",
+            "{0} (inferred from the area, {1:0.###}× vanilla)",
+            "{0}（按面积推断，是原版的 {1:0.###} 倍）",
+            "{0}（依面積推斷，是原版的 {1:0.###} 倍）",
         ],
         ["Saves.Map.Untrusted"] = [
-            "Unknown: the area ratio {0:0.###} fits no current mode",
-            "未知：面积比值 {0:0.###} 对不上任何现行模式",
-            "未知：面積比值 {0:0.###} 對不上任何現行模式",
+            "Unknown: the area is {0:0.###}× vanilla, which matches no mode",
+            "未知：面积是原版的 {0:0.###} 倍，对不上任何模式",
+            "未知：面積是原版的 {0:0.###} 倍，對不上任何模式",
         ],
         ["Saves.Map.NoArea"] = [
             "Unknown: no area in the metadata",
@@ -952,13 +952,13 @@ public static class Strings
             "未知：中繼資料裡沒有面積",
         ],
         ["Saves.Map.UnknownShort"] = ["Mode unknown", "模式未知", "模式未知"],
-        ["Saves.Map.RatioShort"] = ["Area ratio {0:0.#}", "面积比值 {0:0.#}", "面積比值 {0:0.#}"],
+        ["Saves.Map.RatioShort"] = ["Area ×{0:0.#}", "面积 ×{0:0.#}", "面積 ×{0:0.#}"],
         ["Saves.Rel.Match"] = ["Match", "匹配", "相符"],
         ["Saves.Rel.Convertible"] = ["Convertible", "可转换", "可轉換"],
         ["Saves.Rel.ConvertibleWhenEnabled"] = ["Convertible once enabled", "开启转换后可转换", "開啟轉換後可轉換"],
         ["Saves.Rel.Stretched"] = ["Stretched", "会拉伸", "會拉伸"],
         ["Saves.Rel.Mismatch"] = ["Mismatch", "不符", "不符"],
-        ["Saves.Rel.Unchecked"] = ["Not checked", "不校验", "不驗證"],
+        ["Saves.Rel.Unchecked"] = ["Not checked", "不检查", "不檢查"],
         ["Saves.Rel.Unknown"] = ["Unknown", "未知", "未知"],
         ["Saves.Rel.Damaged"] = ["Damaged", "损坏", "損毀"],
         ["Saves.Hint.Match"] = [
@@ -1019,12 +1019,12 @@ public static class Strings
 
         // === 存档与地图：读不出来的包 ===
         ["Saves.Problem.Unreadable"] = ["Cannot open the file: {0}", "无法打开文件：{0}", "無法開啟檔案：{0}"],
-        ["Saves.Problem.Corrupt"] = ["Not a valid package (ZIP): {0}", "不是有效的包（ZIP）：{0}", "不是有效的包（ZIP）：{0}"],
-        ["Saves.Problem.Empty"] = ["Empty package: it contains nothing", "空包：里面什么都没有", "空包：裡面什麼都沒有"],
+        ["Saves.Problem.Corrupt"] = ["Not a valid save or map file (ZIP): {0}", "不是有效的存档或地图文件（ZIP）：{0}", "不是有效的存檔或地圖檔案（ZIP）：{0}"],
+        ["Saves.Problem.Empty"] = ["Empty file: it contains nothing", "空文件：里面没有内容", "空檔案：裡面沒有內容"],
         ["Saves.Problem.NoMetadata"] = [
-            "No save or map metadata in the package",
-            "包里没有存档或地图元数据",
-            "包裡沒有存檔或地圖中繼資料",
+            "The file has no save or map information",
+            "文件里没有存档或地图信息",
+            "檔案裡沒有存檔或地圖資訊",
         ],
         ["Saves.Problem.BadMetadata"] = ["The metadata cannot be parsed: {0}", "元数据无法解析：{0}", "中繼資料無法解析：{0}"],
 
@@ -1042,16 +1042,16 @@ public static class Strings
         ["Saves.D.Modified"] = ["Modified", "修改时间", "修改時間"],
         ["Saves.D.Size"] = ["Size", "大小", "大小"],
         ["Saves.D.File"] = ["File", "文件", "檔案"],
-        ["Saves.D.Guid"] = ["Metadata guid", "元数据 guid", "中繼資料 guid"],
-        ["Saves.D.Duplicate"] = ["Same guid as", "guid 相同的包", "guid 相同的包"],
+        ["Saves.D.Guid"] = ["Internal ID (guid)", "内部 ID（guid）", "內部 ID（guid）"],
+        ["Saves.D.Duplicate"] = ["Same ID as", "ID 相同的文件", "ID 相同的檔案"],
         ["Saves.D.Problem"] = ["Problem", "问题", "問題"],
         ["Saves.D.Preview"] = ["Preview", "预览图", "預覽圖"],
         ["Saves.Yes"] = ["Yes", "是", "是"],
-        ["Saves.Preview.None"] = ["The package has no preview", "包里没有预览图", "包裡沒有預覽圖"],
+        ["Saves.Preview.None"] = ["The file has no preview", "文件里没有预览图", "檔案裡沒有預覽圖"],
         ["Saves.Preview.Missing"] = [
-            "Missing: no entry with guid {0} in the package",
-            "缺失：包里没有 guid 为 {0} 的条目",
-            "缺失：包裡沒有 guid 為 {0} 的條目",
+            "Missing: the file has no preview with ID {0}",
+            "缺失：文件里没有 ID 为 {0} 的预览图",
+            "缺失：檔案裡沒有 ID 為 {0} 的預覽圖",
         ],
         ["Saves.Preview.Decoded"] = ["{0}×{1}, version {2}, {3}", "{0}×{1}，版本 {2}，{3}", "{0}×{1}，版本 {2}，{3}"],
         ["Saves.Preview.Zstd"] = ["ZSTD-compressed", "ZSTD 压缩", "ZSTD 壓縮"],
@@ -1206,14 +1206,14 @@ public static class Strings
 
         // === 模组设置中心（全量 OptionUI 持久化配置） ===
         ["Startup.OpenAllOptions"] = ["All MapEx settings ({0}) →", "全部 MapEx 设置（{0} 项）→", "全部 MapEx 設定 ({0}項) →"],
-        ["Startup.Group.ConvertAndCheck"] = ["Save conversion & check", "存档转换与安全校验", "存檔轉換與安全驗證"],
+        ["Startup.Group.ConvertAndCheck"] = ["Save conversion and load check", "存档转换与读档检查", "存檔轉換與讀檔檢查"],
         ["Startup.MutualExclusion"] = [
             "Map Extension Conversion and Disable World Backdrop Map are mutually exclusive.",
             "地图扩展转换与禁用背景世界地图互斥。",
             "地圖擴展轉換與停用背景世界地圖互斥。",
         ],
 
-        ["Options.SearchPlaceholder"] = ["Search settings or .coc keys…", "搜索选项名称或 .coc 键名…", "搜尋選項名稱或 .coc 鍵名…"],
+        ["Options.SearchPlaceholder"] = ["Search settings or keys…", "搜索设置名称或键名…", "搜尋設定名稱或鍵名…"],
         ["Options.ClearSearch"] = ["Clear", "清除", "清除"],
         ["Options.NoMatch"] = [
             "No settings match \"{0}\".",
@@ -1240,7 +1240,7 @@ public static class Strings
         ["Options.Cat.Core"] = ["Core & conversion", "核心模式与转换", "核心模式與轉換"],
         ["Options.Cat.Performance"] = ["Performance & tools", "性能、画面与工具", "性能、畫面與工具"],
         ["Options.Cat.Pathfinding"] = ["Pathfinding limits", "寻路成本上限", "尋路成本上限"],
-        ["Options.Cat.EcoBehavior"] = ["Economy & throughput", "经济吞吐与候选", "經濟吞吐與候選"],
+        ["Options.Cat.EcoBehavior"] = ["Economy behavior", "经济行为", "經濟行為"],
         ["Options.Cat.RentControl"] = ["Land value & rent", "地价与租金管控", "地價與租金管控"],
         ["Options.Cat.Interface"] = ["UI & developer", "面板外观与开发", "面板外觀與開發"],
 
@@ -1250,14 +1250,14 @@ public static class Strings
         ["Options.Group.TerrainWater"] = ["Terrain, water & snow GPU optimization", "地形、水体与积雪 GPU 优化", "地形、水體與積雪 GPU 優化"],
         ["Options.Group.EntitiesTraffic"] = ["Pets (NoDogs) & Through-Traffic", "宠物控制（NoDogs）与过境交通", "寵物控制（NoDogs）與過境交通"],
         ["Options.Group.EditorBrush"] = ["Map Editor & terrain brush", "地图编辑器与地形笔刷", "地圖編輯器與地形筆刷"],
-        ["Options.Group.VehicleRescue"] = ["Stuck vehicle rescue", "购车停放救援（幽灵车清理）", "購車停放救援（幽靈車清理）"],
+        ["Options.Group.VehicleRescue"] = ["Stuck vehicle rescue", "卡住车辆救援（幽灵车清理）", "卡住車輛救援（幽靈車清理）"],
         ["Options.Group.PathfindDaily"] = ["Daily travel, cargo, jobs & housing", "日常出行、货运、求职与找房", "日常出行、貨運、求職與找房"],
         ["Options.Group.PathfindSchool"] = ["Education pathfinding (4 tiers)", "四级教育就学范围", "四級教育就學範圍"],
-        ["Options.Group.EcoThroughput"] = ["Job & housing seeker throughput", "求职与找房每轮吞吐上限", "求職與找房每輪吞吐上限"],
+        ["Options.Group.EcoThroughput"] = ["Job and home search: per-update limits", "求职与找房：每轮处理上限", "求職與找房：每輪處理上限"],
         ["Options.Group.EcoConsumption"] = ["Household shopping & consumption", "家庭购物频率与购买量补偿", "家庭購物頻率與購買量補償"],
-        ["Options.Group.EcoCandidates"] = ["Pathfind early-exit candidate caps", "寻路提前退出候选上限", "尋路提前退出候選上限"],
-        ["Options.Group.LandValue"] = ["Edge land value factors", "道路地价传递因子", "道路地價傳遞因子"],
-        ["Options.Group.RentMatrix"] = ["RCI rent formula matrix (3×3)", "住宅／商业／工业 租金公式矩阵", "住宅／商業／工業 租金公式矩陣"],
+        ["Options.Group.EcoCandidates"] = ["Pathfinding candidate limits", "寻路候选目标上限", "尋路候選目標上限"],
+        ["Options.Group.LandValue"] = ["Road land value factors", "道路地价影响因素", "道路地價影響因素"],
+        ["Options.Group.RentMatrix"] = ["Residential, commercial and industrial rent factors", "住宅、商业、工业租金系数", "住宅、商業、工業租金係數"],
         ["Options.Group.PanelSize"] = ["In-game floating panel dimensions", "游戏内悬浮面板尺寸", "遊戲內懸浮面板尺寸"],
         ["Options.Group.DashboardSections"] = ["Dashboard default expanded sections", "仪表盘打开时默认展开区块", "儀表板開啟時預設展開區塊"],
         ["Options.Group.DebugExport"] = ["Heightmap export presets (debug)", "游戏内高度图导出预设", "遊戲內高度圖匯出預設"],
@@ -1290,7 +1290,7 @@ public static class Strings
         ],
 
         // 3×3 租金矩阵行列标题
-        ["Options.Matrix.Metric"] = ["Formula term", "调节维度", "調節維度"],
+        ["Options.Matrix.Metric"] = ["Factor", "系数", "係數"],
         ["Options.Matrix.Res"] = ["Residential (R)", "住宅（R）", "住宅 (R)"],
         ["Options.Matrix.Com"] = ["Commercial (C)", "商业（C）", "商業 (C)"],
         ["Options.Matrix.Ind"] = ["Industrial (I)", "工业（I）", "工業 (I)"],
@@ -1312,7 +1312,7 @@ public static class Strings
         ["Options.Enum.EditorCollisionSkip.TreesOnly"] = ["Trees only", "仅跳过树木", "僅跳過樹木"],
         ["Options.Enum.EditorCollisionSkip.AllObjects"] = ["All objects", "跳过所有对象", "跳過所有物件"],
 
-        ["Options.Enum.HeightmapExportDirection.Native"] = ["Native (no transform)", "原生行序（不翻转）", "原生行序（不翻轉）"],
+        ["Options.Enum.HeightmapExportDirection.Native"] = ["Native (no transform)", "原样（不翻转）", "原樣（不翻轉）"],
         ["Options.Enum.HeightmapExportDirection.FlipVertical"] = ["Flip vertical (N–S)", "垂直翻转（南北对调）", "垂直翻轉（南北對調）"],
         ["Options.Enum.HeightmapExportDirection.FlipHorizontal"] = ["Flip horizontal (E–W)", "水平翻转（东西对调）", "水平翻轉（東西對調）"],
         ["Options.Enum.HeightmapExportDirection.Rotate180"] = ["Rotate 180°", "旋转 180°", "旋轉 180°"],
@@ -1446,14 +1446,14 @@ public static class Strings
             "首幀按地圖倍率預分配更大的 GPU 緩衝，避免建築密集區鏡頭移動時動態擴容卡頓。建議保持開啟。遊戲內修改後，下次讀檔或開新城時生效。",
         ],
         ["Startup.Tip.TerrainCascadeThrottle"] = [
-            "Updates distant terrain cascades every 4 frames. May cause brief visual misalignment while moving the camera. Recommended: Off.",
-            "远距地形级联每 4 帧更新一次以降低 GPU 负载；移动镜头时可能出现短暂地形错位。非严重显卡瓶颈建议关闭。",
-            "遠距地形級聯每 4 幀更新一次以降低 GPU 負載；移動鏡頭時可能出現短暫地形錯位。非嚴重顯示卡瓶頸建議關閉。",
+            "Updates distant terrain every 4 frames to reduce GPU load; distant terrain may briefly misalign while the camera moves. Leave it off unless the GPU is the bottleneck.",
+            "远景地形每 4 帧更新一次，以降低 GPU 负载；移动镜头时远景可能短暂错位。显卡不是瓶颈时建议关闭。",
+            "遠景地形每 4 幀更新一次，以降低 GPU 負載；移動鏡頭時遠景可能短暫錯位。顯示卡不是瓶頸時建議關閉。",
         ],
         ["Startup.Tip.TerrainDownsampleThrottle"] = [
-            "Skips per-frame backdrop heightmap downsampling when cascades have not been redrawn. Effective on saves with a world backdrop.",
-            "地形级联未重绘时跳过每帧背景高度图降采样计算；对含背景世界地图的存档有稳定的小幅 GPU 收益。",
-            "地形級聯未重繪時跳過每幀背景高度圖降採樣計算；對含背景世界地圖的存檔有穩定的小幅 GPU 收益。",
+            "Skips the per-frame backdrop heightmap downsampling while the terrain has not been redrawn; a small GPU gain on saves with a world backdrop.",
+            "地形未重绘时，跳过每帧的背景高度图降采样；对带背景世界地图的存档有小幅 GPU 收益。",
+            "地形未重繪時，跳過每幀的背景高度圖降採樣；對帶背景世界地圖的存檔有小幅 GPU 收益。",
         ],
         ["Startup.Tip.WaterSimQuality"] = [
             "Controls water CPU/GPU simulation frequency. Reduced skips backdrop flow; Minimal runs every 4 frames without backdrop water or blur; Paused freezes flow.",
@@ -1461,9 +1461,9 @@ public static class Strings
             "控制水體計算頻率：降低檔關閉遠景水流；極簡檔每 4 幀計算並關閉背景水與水流模糊；暫停檔凍結水體流動。",
         ],
         ["Startup.Tip.WaterPauseFreeze"] = [
-            "Freezes wasted GPU water simulation dispatches while the game is paused (automatically yields during terrain edits). Recommended: On.",
-            "游戏暂停时冻结空转的水模拟 GPU 管线，地形编辑期间自动让行。近零风险，建议开启。",
-            "遊戲暫停時凍結空轉的水模擬 GPU 管線，地形編輯期間自動讓行。近零風險，建議開啟。",
+            "Stops GPU water simulation while the game is paused and resumes it automatically when you edit terrain. Almost no side effects; turning it on is recommended.",
+            "游戏暂停时停止水模拟的 GPU 计算，编辑地形时自动恢复。几乎没有副作用，建议开启。",
+            "遊戲暫停時停止水模擬的 GPU 運算，編輯地形時自動恢復。幾乎沒有副作用，建議開啟。",
         ],
         ["Startup.Tip.SnowSimFreeze"] = [
             "Auto freezes full-map snow GPU passes during warm snow-free weather and thaws automatically before cold/precipitation.",
@@ -1481,9 +1481,9 @@ public static class Strings
             "新搬入的家庭不再帶寵物（生成機率設為 0%），已有寵物保留。遊戲內修改後需點「套用 NoDogs 設定」。",
         ],
         ["Startup.Tip.NoThroughTraffic"] = [
-            "Disables TrafficSpawnerAISystem and RandomTrafficDispatchSystem to stop outside-to-outside dummy through-traffic.",
-            "禁用 TrafficSpawnerAISystem 与 RandomTrafficDispatchSystem，停止外部连接之间的过境虚拟车流生成，降低寻路负载与高速拥堵。",
-            "停用 TrafficSpawnerAISystem 與 RandomTrafficDispatchSystem，停止外部連接之間的過境虛擬車流生成，降低尋路負載與高速擁堵。",
+            "Stops generating through-traffic that enters from one outside connection and leaves through another, easing pathfinding load and highway congestion (disables TrafficSpawnerAISystem and RandomTrafficDispatchSystem).",
+            "不再生成从外部连接进入、又从外部连接离开的过境车流，减轻寻路负载和高速拥堵（关闭 TrafficSpawnerAISystem 与 RandomTrafficDispatchSystem）。",
+            "不再產生從外部連接進入、又從外部連接離開的過境車流，減輕尋路負載與高速公路壅塞（關閉 TrafficSpawnerAISystem 與 RandomTrafficDispatchSystem）。",
         ],
         ["Startup.Tip.EditorCollisionSkip"] = [
             "Skips object collision checks when placing trees or props in the Map Editor. In-game, change it from the main menu; it applies in the Map Editor.",
@@ -1501,9 +1501,9 @@ public static class Strings
             "道路邊緣兩側額外擴展的地形保護寬度（0～30 m，建議 1～4 m）。",
         ],
         ["Startup.Tip.EnableVehicleRescue"] = [
-            "Teleports personal cars stuck without a parking lane (m_Lane == Null) near their owner's home and cleans up orphaned ghost cars.",
-            "检测因车位不足卡成无车道（m_Lane == Null）的幽灵私家车，有住宅者传送回住处重停，孤儿车安全清理。",
-            "偵測因車位不足卡成無車道（m_Lane == Null）的幽靈私家車，有住宅者傳送回住處重停，孤兒車安全清理。",
+            "Finds \"ghost\" personal cars stuck in place for lack of parking: cars whose owner has a home are sent home to park again, and ownerless cars are removed.",
+            "找出因车位不足卡在原地的“幽灵”私家车：车主有住处的送回家重新停放，无主车辆直接清理。",
+            "找出因車位不足卡在原地的「幽靈」私家車：車主有住處的送回家重新停放，無主車輛直接清除。",
         ],
         ["Startup.Tip.EnableRescueDebugLog"] = [
             "Logs every vehicle rescue, retry or cleanup event. Keep off in large cities to avoid log growth.",
@@ -1591,24 +1591,24 @@ public static class Strings
             "每輪最多處理的無家可歸家庭找房安置數（128～5120，預設 1280）。",
         ],
         ["Startup.Tip.ResourceSellerCandidateCap"] = [
-            "Early-exit cap: max qualified suppliers collected per chunk for company purchasing (3–20, default 8).",
-            "企业采购在每个实体区块收集的合格供应商上限（3～20，默认 8），凑满提前退出区块扫描；稀缺资源自动遍历全城不漏找。",
-            "企業採購在每個實體區塊收集的合格供應商上限（3～20，預設 8），湊滿提前退出區塊掃描；稀缺資源自動遍歷全城不漏找。",
+            "Max suppliers compared per batch when companies buy resources (3–20, default 8); the search stops once enough are found. Scarce resources are still searched citywide.",
+            "企业采购时每批最多比较的供应商数（3～20，默认 8），找够就停止搜索；稀缺资源仍会搜遍全城。",
+            "企業採購時每批最多比較的供應商數（3～20，預設 8），找夠就停止搜尋；稀缺資源仍會搜遍全城。",
         ],
         ["Startup.Tip.LeisureCandidateCap"] = [
-            "Early-exit cap: max qualified leisure venues collected per chunk (3–15, default 6).",
-            "休闲寻路在每个实体区块收集的合格设施上限（3～15，默认 6），凑满提前退出扫描。",
-            "休閒尋路在每個實體區塊收集的合格設施上限（3～15，預設 6），湊滿提前退出掃描。",
+            "Max venues compared per batch for leisure trips (3–15, default 6); the search stops once enough are found.",
+            "休闲出行时每批最多比较的场所数（3～15，默认 6），找够就停止搜索。",
+            "休閒出行時每批最多比較的場所數（3～15，預設 6），找夠就停止搜尋。",
         ],
         ["Startup.Tip.FindHomeCandidateCap"] = [
-            "Early-exit cap: max qualified properties scored per chunk (3–15, default 5). Higher values improve housing quality match at slightly higher CPU cost.",
-            "家庭找房在每个区块打分收集的候选房源上限（3～15，默认 5）。值越高选房质量越优但 CPU 开销略增。",
-            "家庭找房在每個區塊評分收集的候選房源上限（3～15，預設 5）。值越高選房品質越優但 CPU 開銷略增。",
+            "Max homes compared per batch when households look for housing (3–15, default 5); higher values find better homes at slightly higher CPU cost.",
+            "家庭找房时每批最多比较的房源数（3～15，默认 5）；值越大选房越好，CPU 开销略增。",
+            "家庭找房時每批最多比較的房源數（3～15，預設 5）；值越大選房越好，CPU 開銷略增。",
         ],
         ["Startup.Tip.LandValueEnvironmentEffect"] = [
-            "Share of environmental factors (attractiveness, telecom, pollution) passed to road Edge land value (0–100%, default 40%; 0% = near vanilla).",
-            "环境因子（吸引力、电信、污染）传递至道路 Edge 地价的比例（0～100%，默认推荐 40%；0% 最接近原版）。",
-            "環境因子（吸引力、電信、污染）傳遞至道路 Edge 地價的比例（0～100%，預設推薦 40%；0% 最接近原版）。",
+            "Share of environmental factors such as attractiveness, telecom and pollution counted toward road land value (0–100%, default 40%; 0% is closest to vanilla).",
+            "吸引力、电信、污染等环境因素计入道路地价的比例（0～100%，默认 40%；0% 最接近原版）。",
+            "吸引力、電信、污染等環境因素計入道路地價的比例（0～100%，預設 40%；0% 最接近原版）。",
         ],
         ["Startup.Tip.ServiceBonusCapMultiplier"] = [
             "Scales the cap of service coverage bonuses (health, police, education, transit) on Edge land value (0–200%, default 100%).",
@@ -1701,9 +1701,9 @@ public static class Strings
             "開啟遊戲內儀表板時預設展開「其他」區塊。",
         ],
         ["Startup.Tip.HeightmapExportDirection"] = [
-            "Row-order orientation preset used when clicking Export Heightmap inside the game's Debug tab.",
-            "游戏内“开发者选项 → 导出高度图”按钮默认采用的行序翻转方向。",
-            "遊戲內「開發者選項 → 匯出高度圖」按鈕預設採用的行序翻轉方向。",
+            "Image orientation used by Export Heightmap in the game's Debug tab, to line up with external tools.",
+            "游戏内“开发者选项 → 导出高度图”导出的图像方向，便于和外部工具对齐。",
+            "遊戲內「開發者選項 → 匯出高度圖」匯出的影像方向，便於和外部工具對齊。",
         ],
         ["Startup.Tip.HeightmapExportRaw"] = [
             "Also write a headerless 16-bit .raw file when exporting a heightmap in-game (Map Editor imports .png only).",
@@ -1917,9 +1917,9 @@ public static class Strings
             "方法 {0} 在回呼路徑中包含無參 Harmony.UnpatchAll(null)；若在執行期觸發會移除其他模組的補丁。",
         ],
         ["Conflicts.Find.UnpatchAllDispose"] = [
-            "Method {0} contains parameterless Harmony.UnpatchAll(null) on the OnDispose path only (not called during a normal game session unless OnLoad throws).",
-            "方法 {0} 仅在 OnDispose 卸载路径包含无参 Harmony.UnpatchAll(null)（正常游戏会话不触发，仅当该模组自身 OnLoad 异常中断时执行）。",
-            "方法 {0} 僅在 OnDispose 卸載路徑包含無參 Harmony.UnpatchAll(null)（正常遊戲會話不觸發，僅當該模組自身 OnLoad 異常中斷時執行）。",
+            "Method {0} contains parameterless Harmony.UnpatchAll(null) on the OnDispose path only (not called during normal play unless the mod's own OnLoad throws).",
+            "方法 {0} 仅在 OnDispose 卸载路径包含无参 Harmony.UnpatchAll(null)（正常游戏过程中不会触发，仅当该模组自身 OnLoad 异常中断时执行）。",
+            "方法 {0} 僅在 OnDispose 卸載路徑包含無參 Harmony.UnpatchAll(null)（正常遊戲過程中不會觸發，僅當該模組自身 OnLoad 異常中斷時執行）。",
         ],
         ["Conflicts.Find.StaticFieldWrite"] = [
             "Method {0} references \"{1}\" together with FieldInfo.SetValue, indicating possible reflection overwrite of CellMap static size fields.",

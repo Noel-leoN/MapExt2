@@ -99,13 +99,6 @@ public partial class LocalizationTests
         ("Integrity.Find.HarmonyWrongTfm", "薄包"),
         // Phase 3.6：冲突预检去术语
         ("Conflicts.OffdiskNote", "落盘"),
-        // Phase 5.4：会话 → 本次运行
-        ("Logs.Summary", "会话"),
-        ("Logs.Applied", "会话"),
-        ("Logs.AppliedMissing", "会话"),
-        ("Logs.Conflicts.AutoDisabled", "会话"),
-        ("Logs.GateNone", "会话"),
-        ("Conflicts.Find.UnpatchAllDispose", "会话"),
         // Phase 6.1：繁中大陆用语
         ("Launch.Block.SteamNotRunning", "報錯"),
         ("Launch.ConfirmSteamFallback", "報錯"),
