@@ -1441,7 +1441,7 @@ public static class Strings
             "讀檔時阻止載入背景世界地圖（省約 37MB 顯示記憶體與每幀 0.5～2ms GPU）。警告：開啟後儲存存檔將永久遺失遠景地形資料！遊戲內只能在主選單修改，讀檔或開新城時生效。",
         ],
         ["Startup.Tip.TerrainBufferPrealloc"] = [
-            "Pre-allocates larger GPU StructuredBuffers on the first frame to prevent stutter when panning over dense areas. Recommended on. In-game changes apply the next time you load a save or start a new city.",
+            "Pre-allocates larger GPU StructuredBuffers on the first frame to prevent stutter when panning over dense areas. Keeping it on is recommended. In-game changes apply the next time you load a save or start a new city.",
             "首帧按地图倍率预分配更大的 GPU 缓冲，避免建筑密集区镜头移动时动态扩容卡顿。建议保持开启。游戏内修改后，下次读档或开新城时生效。",
             "首幀按地圖倍率預分配更大的 GPU 緩衝，避免建築密集區鏡頭移動時動態擴容卡頓。建議保持開啟。遊戲內修改後，下次讀檔或開新城時生效。",
         ],
@@ -1887,9 +1887,9 @@ public static class Strings
             "當 MapExt 替換原版 {2} 時，原版系統已停用，該模組的 {1} 修改不會生效（{0}）。",
         ],
         ["Conflicts.Find.CrossPhaseSchedule"] = [
-            "Running with MapExt's simulation systems triggers EntityCommandBuffer errors, because this mod schedules vanilla {1} outside Modification5 ({0}).",
-            "与 MapExt 的模拟系统同开会触发报错，因为该模组把原版 {1} 安排在了非 Modification5 阶段（{0}，EntityCommandBuffer）。",
-            "與 MapExt 的模擬系統同開會觸發錯誤，因為該模組把原版 {1} 安排在非 Modification5 階段（{0}，EntityCommandBuffer）。",
+            "Running with MapExt's simulation systems triggers errors, because this mod moves vanilla {1} to another update phase ({0}; outside Modification5, EntityCommandBuffer).",
+            "与 MapExt 的模拟系统同开会触发报错，因为该模组把原版 {1} 移到了其他更新阶段（{0}，非 Modification5，EntityCommandBuffer）。",
+            "與 MapExt 的模擬系統同開會觸發錯誤，因為該模組把原版 {1} 移到了其他更新階段（{0}，非 Modification5，EntityCommandBuffer）。",
         ],
         ["Conflicts.ScanFailed"] = [
             "Conflict scan failed: {0}",
@@ -2148,7 +2148,7 @@ public static class Strings
         ["Conflicts.PreviewInactiveNote"] = [
             "Previewing playset \"{0}\" (read-only; it is not the active playset and will not be switched; Launch & setup still checks the active playset).",
             "当前正在只读预览播放集“{0}”（它不是当前播放集，不会被切换；“启动与设置”页仍按当前播放集检查）。",
-            "目前正在唯讀預覽播放集「{0}」（它不是目前的播放集，不會被切換；「啟動與設定」頁仍依目前的播放集檢查）。",
+            "目前正在唯讀預覽播放集「{0}」（它不是目前播放集，不會被切換；「啟動與設定」頁仍依目前播放集檢查）。",
         ],
         ["Conflicts.OffdiskNote"] = [
             "This playset has \"Keep mods downloaded\" turned off (off-disk); mods not downloaded locally cannot have their DLLs checked and are only matched against known rules.",
@@ -2486,14 +2486,14 @@ public static class Strings
             "{0} 使用了 Burst 原生函式庫的檔名後綴，但內容實際上是 .NET DLL（內部名稱：「{1}」）。",
         ],
         ["Integrity.Find.PInvokeBusiness"] = [
-            "{0} calls low-level Windows memory or anti-debugging APIs ({1}) outside merged Harmony/MonoMod code.",
-            "{0} 在非 Harmony/MonoMod 代码中调用了底层系统内存或反调试接口（{1}）。",
-            "{0} 在非 Harmony/MonoMod 程式碼中呼叫了底層系統記憶體或反除錯介面（{1}）。",
+            "{0} declares low-level Windows memory or anti-debugging APIs ({1}) outside merged Harmony/MonoMod code.",
+            "{0} 在非 Harmony/MonoMod 代码中声明了底层系统内存或反调试接口（{1}）。",
+            "{0} 在非 Harmony/MonoMod 程式碼中宣告了底層系統記憶體或反除錯介面（{1}）。",
         ],
         ["Integrity.Find.PInvokeHarmony"] = [
-            "{0} calls native memory APIs ({1}) only inside merged Harmony/MonoMod helper code (common when Harmony is merged with ILRepack).",
-            "{0} 仅在内置的 Harmony/MonoMod 代码中调用了原生内存接口（{1}），这是打包合并 Harmony 时的常见情况。",
-            "{0} 僅在內建的 Harmony/MonoMod 程式碼中呼叫了原生記憶體介面（{1}），這是打包合併 Harmony 時的常見情況。",
+            "{0} declares native memory APIs ({1}) only inside merged Harmony/MonoMod helper code (common when Harmony is merged with ILRepack).",
+            "{0} 仅在内置的 Harmony/MonoMod 代码中声明了原生内存接口（{1}），这是打包合并 Harmony 时的常见情况。",
+            "{0} 僅在內建的 Harmony/MonoMod 程式碼中宣告了原生記憶體介面（{1}），這是打包合併 Harmony 時的常見情況。",
         ],
         ["Integrity.Find.PayloadEncrypted"] = [
             "{0} combines in-memory code loading with encryption or unrecognized high-entropy data ({1}), so it may decrypt and load undisclosed code at runtime.",
@@ -2511,14 +2511,14 @@ public static class Strings
             "{0} 參考了執行時動態編譯程式碼介面（{1}），可在遊戲執行期間編譯並執行額外程式碼。",
         ],
         ["Integrity.Find.PayloadShellExec"] = [
-            "{0} runs external commands or scripts via Process.Start ({1}) alongside other caution traits.",
-            "{0} 在存在其他异常特征的同时，会通过 Process.Start 调用外部命令或脚本（{1}）。",
-            "{0} 在存在其他異常特徵的同時，會透過 Process.Start 呼叫外部命令或指令碼（{1}）。",
+            "{0} contains Process.Start calls with external command or script text ({1}), alongside other caution traits.",
+            "{0} 在存在其他异常特征的同时，含有通过 Process.Start 运行外部命令或脚本的调用（{1}）。",
+            "{0} 在存在其他異常特徵的同時，含有透過 Process.Start 執行外部命令或指令碼的呼叫（{1}）。",
         ],
         ["Integrity.Find.PayloadShellAddendum"] = [
-            "It also runs external commands or scripts via Process.Start ({0}).",
-            "此外还会通过 Process.Start 调用外部命令或脚本（{0}）。",
-            "此外還會透過 Process.Start 呼叫外部命令或指令碼（{0}）。",
+            "It also contains Process.Start calls with external command or script text ({0}).",
+            "此外还含有通过 Process.Start 运行外部命令或脚本的调用（{0}）。",
+            "此外還含有透過 Process.Start 執行外部命令或指令碼的呼叫（{0}）。",
         ],
         ["Integrity.Find.PackedNative"] = [
             "Native library {0} has known packer section names ({1}).",
@@ -2526,9 +2526,9 @@ public static class Strings
             "原生函式庫 {0} 含有已知加殼工具的區段名稱（{1}）。",
         ],
         ["Integrity.Find.LoaderHarmony"] = [
-            "{0} loads code from memory ({1}) only inside merged Harmony/MonoMod helper code.",
-            "{0} 仅在内置的 Harmony/MonoMod 代码中从内存加载依赖（{1}）。",
-            "{0} 僅在內建的 Harmony/MonoMod 程式碼中從記憶體載入相依庫（{1}）。",
+            "{0} contains calls that load code from memory ({1}), only inside merged Harmony/MonoMod helper code.",
+            "{0} 仅在内置的 Harmony/MonoMod 代码中含有从内存加载代码的调用（{1}）。",
+            "{0} 僅在內建的 Harmony/MonoMod 程式碼中含有從記憶體載入程式碼的呼叫（{1}）。",
         ],
         ["Integrity.Find.LoaderCostura"] = [
             "{0} uses Costura to unpack its bundled dependencies at runtime ({1}), a common packaging method.",
@@ -2536,19 +2536,19 @@ public static class Strings
             "{0} 使用 Costura 在執行時解包隨附的相依函式庫（{1}），這是常見的打包方式。",
         ],
         ["Integrity.Find.LoaderUnknown"] = [
-            "{0} loads code from memory ({1}), without detected encryption, unrecognized high-entropy data, or network download traits.",
-            "{0} 会从内存加载代码（{1}），但未同时检测到加密、不明高熵数据或网络下载特征。",
-            "{0} 會從記憶體載入程式碼（{1}），但未同時偵測到加密、不明高熵資料或網路下載特徵。",
+            "{0} contains calls that load code from memory ({1}), without detected encryption, unrecognized high-entropy data, or network download traits.",
+            "{0} 含有从内存加载代码的调用（{1}），但未同时检测到加密、不明高熵数据或网络下载特征。",
+            "{0} 含有從記憶體載入程式碼的呼叫（{1}），但未同時偵測到加密、不明高熵資料或網路下載特徵。",
         ],
         ["Integrity.Find.DynamicEmitHarmony"] = [
-            "{0} generates code dynamically at runtime (DefineDynamicAssembly) only inside merged Harmony/MonoMod code.",
-            "{0} 仅在内置的 Harmony/MonoMod 代码中动态生成代码（DefineDynamicAssembly）。",
-            "{0} 僅在內建的 Harmony/MonoMod 程式碼中動態產生程式碼（DefineDynamicAssembly）。",
+            "{0} contains calls that generate code at runtime (DefineDynamicAssembly), only inside merged Harmony/MonoMod helper code.",
+            "{0} 仅在内置的 Harmony/MonoMod 代码中含有运行时动态生成代码的调用（DefineDynamicAssembly）。",
+            "{0} 僅在內建的 Harmony/MonoMod 程式碼中含有執行時動態產生程式碼的呼叫（DefineDynamicAssembly）。",
         ],
         ["Integrity.Find.DynamicEmitStandalone"] = [
-            "{0} generates code dynamically at runtime (DefineDynamicAssembly), without accompanying encryption or network loading traits.",
-            "{0} 会在运行时动态生成代码（DefineDynamicAssembly），未伴随加密、高熵数据或网络加载特征。",
-            "{0} 會在執行時動態產生程式碼（DefineDynamicAssembly），未伴隨加密、高熵資料或網路載入特徵。",
+            "{0} contains calls that generate code at runtime (DefineDynamicAssembly), without accompanying encryption, high-entropy data, or network loading traits.",
+            "{0} 含有运行时动态生成代码的调用（DefineDynamicAssembly），未伴随加密、高熵数据或网络加载特征。",
+            "{0} 含有執行時動態產生程式碼的呼叫（DefineDynamicAssembly），未伴隨加密、高熵資料或網路載入特徵。",
         ],
         ["Integrity.Find.SuppressIldasm"] = [
             "{0} carries a SuppressIldasmAttribute marker, with no other obfuscation, packing, or structural damage traits detected.",
