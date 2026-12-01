@@ -233,7 +233,7 @@ public sealed class PlaysetActivatorTests : IDisposable
         Assert.Equal("2026-11-22T11:59:00Z", res.LockUpdatedAt);
 
         string msgZh = ConflictText.FormatActivationResult(res, hasPendingMods: false, UiLanguage.SimplifiedChinese);
-        Assert.Contains("「未知程序」", msgZh, StringComparison.Ordinal);
+        Assert.Contains("“未知程序”", msgZh, StringComparison.Ordinal);
         Assert.DoesNotContain("被 ", msgZh, StringComparison.Ordinal);
 
         // 验证 UTC Z 时间戳在面向用户文本中已转为本地时间 yyyy-MM-dd HH:mm:ss（不再带末尾 Z）

@@ -222,10 +222,16 @@ public sealed class IntegrityTextTests
         Assert.DoesNotContain("Integrity.", scopeNote, StringComparison.Ordinal);
         AssertForbiddenWords(scopeNote);
 
-        // Markdown：仅 Caution vs 含 Info（均包含检查范围说明）
+        // 范围说明末尾接实验性免责声明（界面结果区、命令行输出与复制的报告共用）
+        string disclaimer = Strings.Get(lang, "Integrity.Disclaimer");
+        Assert.StartsWith(Strings.Get(lang, "Integrity.ScopeNote"), scopeNote, StringComparison.Ordinal);
+        Assert.EndsWith(disclaimer, scopeNote, StringComparison.Ordinal);
+
+        // Markdown：仅 Caution vs 含 Info（均包含检查范围说明与免责声明）
         string mdCautionOnly = IntegrityText.FormatIntegrityMarkdown(reportWithBoth, includeInfoItems: false, lang);
         Assert.Contains("Preview Set", mdCautionOnly, StringComparison.Ordinal);
         Assert.Contains(scopeNote, mdCautionOnly, StringComparison.Ordinal);
+        Assert.Contains(disclaimer, mdCautionOnly, StringComparison.Ordinal);
         Assert.Contains("Suspect Mod", mdCautionOnly, StringComparison.Ordinal);
         Assert.Contains("v1.2.3", mdCautionOnly, StringComparison.Ordinal);
         Assert.Contains(IntegrityText.SeverityBadge(IntegritySeverity.Caution, lang), mdCautionOnly, StringComparison.Ordinal);
@@ -248,7 +254,8 @@ public sealed class IntegrityTextTests
         };
         Assert.Equal(PackageTone.Good, IntegrityText.StatusBanner(infoOnlyReport, lang).Tone);
         string mdNoVisible = IntegrityText.FormatIntegrityMarkdown(infoOnlyReport, includeInfoItems: false, lang);
-        Assert.Contains(Strings.Get(lang, "Integrity.NoVisibleItems"), mdNoVisible, StringComparison.Ordinal);
+        Assert.Contains(Strings.Get(lang, "Integrity.Md.CautionOnlyNone"), mdNoVisible, StringComparison.Ordinal);
+        Assert.DoesNotContain(Strings.Get(lang, "Integrity.NoVisibleItems"), mdNoVisible, StringComparison.Ordinal);
 
         var cleanReport = infoOnlyReport with { Items = [], InfoCount = 0 };
         Assert.Equal(PackageTone.Good, IntegrityText.StatusBanner(cleanReport, lang).Tone);

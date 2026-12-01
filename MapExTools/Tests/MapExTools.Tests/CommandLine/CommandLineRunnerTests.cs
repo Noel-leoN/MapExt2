@@ -109,7 +109,7 @@ public sealed class CommandLineRunnerTests : IDisposable
         (int code, string output) = Run("--show");
 
         Assert.Equal(ExitCodes.Success, code);
-        Assert.Contains("  地图尺寸模式：ModeA 57km（默认）", output);
+        Assert.Contains("  选择地图尺寸模式：ModeA 57km（默认）", output);
         Assert.Contains("    RCI需求调节系统组：开（默认）", output);
         Assert.Contains(Text("Startup.NoFile"), output);
         Assert.Contains(@"游戏：D:\Games\Steam\steamapps\common\Cities Skylines II\Cities2.exe（经 Steam 找到）", output);
@@ -153,7 +153,7 @@ public sealed class CommandLineRunnerTests : IDisposable
 
         Assert.Equal(ExitCodes.Success, code);
         Assert.Contains("\"PatchModeChoice\": \"ModeB\"", ReadCoc());
-        Assert.Contains("已写入：地图尺寸模式 ModeA 57km→ModeB 28km", output);
+        Assert.Contains("已写入：选择地图尺寸模式 ModeA 57km→ModeB 28km", output);
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public sealed class CommandLineRunnerTests : IDisposable
         (int code, string output) = Run("--demand", "off", "--launch");
 
         Assert.Equal(ExitCodes.Error, code);
-        Assert.Contains("设定文件格式有误：第 4 行第 5 列：两项之间缺少逗号", output);
+        Assert.Contains("设置文件格式有误：第 4 行第 5 列：两项之间缺少逗号", output);
         Assert.Contains(Text("Cli.LaunchRefusedCoc"), output);
         Assert.Equal(broken, ReadCoc());
         Assert.Empty(_started);
@@ -575,7 +575,7 @@ public sealed class CommandLineRunnerTests : IDisposable
         // 再次激活已是当前激活项的 Beta：AlreadyActive，退出码 0
         (int alreadyCode, string alreadyOut, _) = RunSplit("--activate-playset", "Beta");
         Assert.Equal(ExitCodes.Success, alreadyCode);
-        Assert.Contains("已经是当前激活播放集", alreadyOut, StringComparison.Ordinal);
+        Assert.Contains("已经是当前播放集", alreadyOut, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -623,11 +623,11 @@ public sealed class CommandLineRunnerTests : IDisposable
         Assert.DoesNotContain("Alpha Only Mod", stdout, StringComparison.Ordinal);
         Assert.Contains("尚未下载到本地", stderr, StringComparison.Ordinal);
 
-        // 同时附带 --show、--list-playsets、--list-mods 时，“已将…设为当前激活播放集”始终排在所有查询输出之前
+        // 同时附带 --show、--list-playsets、--list-mods 时，“已将…设为当前播放集”始终排在所有查询输出之前
         (int comboCode, string comboOut, _) = RunSplit("--activate-playset", "Alpha", "--show", "--list-playsets", "--list-mods");
         Assert.Equal(ExitCodes.Success, comboCode);
-        int posActivated = comboOut.IndexOf("已将「Alpha」设为当前激活播放集", StringComparison.Ordinal);
-        int posShow = comboOut.IndexOf("地图尺寸模式", StringComparison.Ordinal);
+        int posActivated = comboOut.IndexOf("已将“Alpha”设为当前播放集", StringComparison.Ordinal);
+        int posShow = comboOut.IndexOf("选择地图尺寸模式", StringComparison.Ordinal);
         int posListPlaysets = comboOut.IndexOf("本地播放集", StringComparison.Ordinal);
         int posListMods = comboOut.IndexOf("模组列表 — Alpha", StringComparison.Ordinal);
         Assert.True(posActivated >= 0 && posActivated < posShow && posShow < posListPlaysets && posListPlaysets < posListMods,
@@ -718,6 +718,7 @@ public sealed class CommandLineRunnerTests : IDisposable
         Assert.Equal(string.Empty, activeErr);
         Assert.Contains("Active Clean Set", activeOut, StringComparison.Ordinal);
         Assert.Contains(IntegrityText.ScopeNote(Lang), activeOut, StringComparison.Ordinal);
+        Assert.Contains(Strings.Get(Lang, "Integrity.Disclaimer"), activeOut, StringComparison.Ordinal);
         Assert.DoesNotContain("Suspect Alt Mod", activeOut, StringComparison.Ordinal);
 
         // 3. --check-integrity --playset ps-alt：检测出 Caution（RWX）与 Info（非 PE），退出码仍为 0

@@ -161,7 +161,8 @@
                         ToolTip="{Binding [Integrity.Action.StartTip], Source={x:Static svc:Loc.Instance}}" />
                 <CheckBox x:Name="IntegrityShowNotesCheckBox" VerticalAlignment="Center" Margin="0,2,10,2"
                           Checked="OnIntegrityShowNotesChanged" Unchecked="OnIntegrityShowNotesChanged"
-                          Content="{Binding [Integrity.Filter.ShowNotes], Source={x:Static svc:Loc.Instance}}" />
+                          Content="{Binding [Integrity.Filter.ShowNotes], Source={x:Static svc:Loc.Instance}}"
+                          ToolTip="{Binding [Integrity.Filter.ShowNotesTip], Source={x:Static svc:Loc.Instance}}" />
                 <Button x:Name="CopyIntegrityReportButton" Padding="10,5" Margin="0,2,0,2"
                         VerticalAlignment="Center" Click="OnCopyIntegrityReportClick" IsEnabled="False"
                         Content="{Binding [Integrity.Action.Copy], Source={x:Static svc:Loc.Instance}}" />

@@ -135,7 +135,7 @@ public sealed class CocSettingsManagerTests : IDisposable
         CocFormatException ex = Assert.Throws<CocFormatException>(() => CreateManager().Read());
         Assert.Equal(CocErrorKind.InvalidEncoding, ex.Kind);
         Assert.Equal(0, ex.Line);
-        Assert.Equal("设定文件不是有效的 UTF-8 文本。", ex.GetMessage(UiLanguage.SimplifiedChinese));
+        Assert.Equal("设置文件不是有效的 UTF-8 文本。", ex.GetMessage(UiLanguage.SimplifiedChinese));
         Assert.Equal(bytes, File.ReadAllBytes(CocPath));
     }
 
@@ -223,7 +223,7 @@ public sealed class CocSettingsManagerTests : IDisposable
         CocSaveException ex = Assert.Throws<CocSaveException>(() =>
             manager.Save(state, new Dictionary<string, object> { ["EnableDemandEcoSystem"] = false }));
         Assert.Equal(CocSaveFailure.FileChanged, ex.Failure);
-        Assert.Equal("设定文件读取后被其他程序改过，请重新读取后再保存。", ex.GetMessage(UiLanguage.SimplifiedChinese));
+        Assert.Equal("设置文件读取后被其他程序改过，请重新读取后再保存。", ex.GetMessage(UiLanguage.SimplifiedChinese));
         Assert.Equal(edited, File.ReadAllText(CocPath));
         Assert.False(File.Exists(manager.BackupPath));
     }

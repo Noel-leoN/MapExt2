@@ -587,7 +587,7 @@ public partial class ConflictCheckPage : UserControl
         ActivatePlaysetButton.Content = Loc.Instance["Conflicts.Activate.Button"];
         ActivatePlaysetButton.IsEnabled = canActivate;
         ActivatePlaysetButton.ToolTip = Coc.GameRunning
-            ? Loc.Instance["Startup.Running"]
+            ? Loc.Instance["Conflicts.Activate.Err.GameRunning"]
             : Loc.Instance["Conflicts.Activate.Tip"];
     }
 

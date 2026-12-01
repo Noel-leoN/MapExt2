@@ -53,9 +53,9 @@ public sealed class StartupSettingsTextTests
 
         IReadOnlyList<StartupSettingChange> changes = CocSettingsManager.GetChanges(state, target);
 
-        Assert.Equal("地图尺寸模式 ModeA 57km→ModeB 28km；消费采购与服务覆盖寻路系统组 关→开",
+        Assert.Equal("选择地图尺寸模式 ModeA 57km→ModeB 28km；消费采购与服务覆盖寻路系统组 关→开",
             StartupSettingsText.ChangeList(changes, UiLanguage.SimplifiedChinese));
-        Assert.Equal("Map size mode: ModeA 57km → ModeB 28km; Consumer and Service Pathing Systems: off → on",
+        Assert.Equal("Select MapSize Mode: ModeA 57km → ModeB 28km; Consumer and Service Pathing Systems: off → on",
             StartupSettingsText.ChangeList(changes, UiLanguage.English));
     }
 
@@ -66,9 +66,9 @@ public sealed class StartupSettingsTextTests
 
         IReadOnlyList<StartupSettingChange> changes = CocSettingsManager.GetChanges(state, state.GetValues());
 
-        Assert.Equal("地图尺寸模式 修正无效值→ModeA 57km；经济系统修复与性能优化（总开关） 修正无效值→开",
+        Assert.Equal("选择地图尺寸模式 修正无效值→ModeA 57km；经济系统修复与性能优化 (Beta 总开关) 修正无效值→开",
             StartupSettingsText.ChangeList(changes, UiLanguage.SimplifiedChinese));
-        Assert.Equal("地图尺寸模式；经济系统修复与性能优化（总开关）", StartupSettingsText.InvalidList(state, UiLanguage.SimplifiedChinese));
+        Assert.Equal("选择地图尺寸模式；经济系统修复与性能优化 (Beta 总开关)", StartupSettingsText.InvalidList(state, UiLanguage.SimplifiedChinese));
     }
 
     [Fact]

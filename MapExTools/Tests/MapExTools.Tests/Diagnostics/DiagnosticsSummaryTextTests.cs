@@ -42,15 +42,15 @@ public sealed class DiagnosticsSummaryTextTests : IDisposable
         Assert.Equal(SummarySeverity.Warning, Find(sections, "Player.log 有 2 条异常或错误记录").Severity);
         Assert.Contains(sections[0].Lines, l => l.Text.StartsWith("NullReferenceException:", StringComparison.Ordinal) && l.Text.Contains(" — at Game.Sample", StringComparison.Ordinal));
 
-        Assert.StartsWith("本会话生效配置：Mode=ModeA, CV=4", Find(sections, "本会话生效配置").Text, StringComparison.Ordinal);
+        Assert.StartsWith("这次运行生效的设置：Mode=ModeA, CV=4", Find(sections, "这次运行生效的设置").Text, StringComparison.Ordinal);
         Assert.Equal(SummarySeverity.Normal, Find(sections, "Burst：已启用").Severity);
         Assert.Equal(SummarySeverity.Warning, Find(sections, "冲突与诊断：检测到冲突 Mod: SampleModA").Severity);
-        Assert.Equal("本会话自动停用：ResidentAI", Find(sections, "本会话自动停用").Text);
-        Assert.Contains("MenuLoad 'Sample City'", Find(sections, "最近一次读档判定").Text, StringComparison.Ordinal);
+        Assert.Equal("这次运行自动停用：ResidentAI", Find(sections, "这次运行自动停用").Text);
+        Assert.Contains("MenuLoad 'Sample City'", Find(sections, "最近一次读档检查").Text, StringComparison.Ordinal);
         Assert.Equal(SummarySeverity.Error, Find(sections, "警告 3 条，错误 1 条").Severity);
 
         Assert.Equal("启动参数：--developerMode --burst-disable-compilation logsEffectiveness=*** startGame=***", Find(sections, "启动参数").Text);
-        Assert.Equal(SummarySeverity.Warning, Find(sections, "这次读档时订阅的 Mod 可能还没加载").Severity);
+        Assert.Equal(SummarySeverity.Warning, Find(sections, "这次读档时订阅的模组可能还没加载").Severity);
     }
 
     [Fact]
