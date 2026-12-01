@@ -36,7 +36,7 @@ namespace MapExtPDX
 
                 // --- Group: 地图尺寸模式 ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kMainModeGroup), "地圖尺寸模式" },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.PatchModeChoice)), "► 選擇地圖尺寸模式" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.PatchModeChoice)), "► 地圖尺寸模式" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.PatchModeChoice)),
                     "⚠️ 變更模式後必須點擊「套用設定」按鈕生效！\n\n模式詳情:\n - ModeA: 57km (4x4) DEM:14m\n - ModeB: 28km (2x2) DEM:7m\n - ModeC: 114km (8x8) DEM:28m\n - ModeD: 43km (3x3) DEM:10.5m (實驗性 - 由於地圖尺寸非2的次方，部分模擬系統可能出現未知異常，請謹慎使用)\n - 純淨模式: 14km 原版(1x1) DEM:3.5m\n\n注意:\n1. 隨著地圖尺寸的增加，DEM地形解析度會相應降低，導致部分山地、水岸與坡道顯得粗糙。如果對地形平滑度要求較高，建議使用較為平坦的地圖或使用模組工具進行修飾。\n2. 由於遊戲底層的浮點精度限制，在地圖邊緣區域可能會出現模擬數據計算偏差（產生虛假的視覺效果），使用 114km 模式時尤為明顯。建議將城市活動中心（住/商/工）儘量建設在地圖中心區域。\n\n⚠️ 【重要警告】：在變更地圖尺寸模式後，【必須重啟遊戲】才能安全載入存檔，否則可能導致損壞存檔！"
@@ -56,7 +56,7 @@ namespace MapExtPDX
                 },
 
                 // --- Group: 地形-水体优化 (Beta) ---
-                { m_Setting.GetOptionGroupLocaleID(ModSettings.kTerrainWaterOptGroup), "地形-水體性能優化 (可於遊戲中即時調節)" },
+                { m_Setting.GetOptionGroupLocaleID(ModSettings.kTerrainWaterOptGroup), "地形-水體效能最佳化 (可於遊戲中即時調節)" },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainBufferPrealloc)), "地形緩衝預分配" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.TerrainBufferPrealloc)),
@@ -65,7 +65,7 @@ namespace MapExtPDX
                     "★ 建議：大地圖全部開啟，無視覺副作用。\n" +
                     "★ 提示：該選項即時生效無須重啟。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainCascadeThrottle)), "⚠ 地形級聯降頻 (實驗性)" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainCascadeThrottle)), "⚠ 遠景地形降頻更新（實驗性）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.TerrainCascadeThrottle)),
                     "透過將遠距地形級聯層每 4 幀更新一次（而非每幀）來降低 GPU 負載。\n\n" +
@@ -74,7 +74,7 @@ namespace MapExtPDX
                     "★ 建議：除非在超大地圖上遇到嚴重 GPU 瓶頸，否則保持關閉。\n" +
                     "★ 提示：該選項即時生效無須重啟。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainDownsampleThrottle)), "背景地形降採樣事件化" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainDownsampleThrottle)), "背景地形按需降採樣" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.TerrainDownsampleThrottle)),
                     "當地形級聯未被重繪時，跳過每幀的背景高度圖降採樣 dispatch。\n\n" +
@@ -86,7 +86,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.WaterSimQuality)),
-                    "► 水體模擬質量"
+                    "► 水體模擬品質"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.WaterSimQuality)),
@@ -172,11 +172,11 @@ namespace MapExtPDX
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kEcoGroup), "經濟系統修復" },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.isEnableEconomyFix)),
-                    "• 經濟系統修復與性能優化 (Beta 總開關)"
+                    "• 經濟系統修復與效能最佳化（Beta 總開關）"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.isEnableEconomyFix)),
-                    "【此修正檔目前處於測試階段 (Beta)】\n優化並修復以下系統，以適配百萬人口規模的巨型城市：\n - 住宅/商業/工業需求系統\n - 家庭找房系統\n - 家庭行為系統 (消費行為修正)\n - 市民尋找工作系統\n - 租金計算系統\n - 資源採購與服務覆蓋尋路系統\n - 居民 AI 尋路優化補丁\n\n⚠️ 【重要】：變更此項設定後，【必須重啟遊戲】，否則不會生效並且會引發不可預知的 Bug！"
+                    "【此修正檔目前處於測試階段 (Beta)】\n優化並修復以下系統，以適配百萬人口規模的巨型城市：\n - 住宅/商業/工業需求系統\n - 家庭找房系統\n - 家庭行為系統 (消費行為修正)\n - 市民尋找工作系統\n - 租金計算系統\n - 資源採購與服務覆蓋尋路系統\n - 居民 AI 尋路最佳化\n\n⚠️ 【重要】：變更此項設定後，【必須重啟遊戲】，否則不會生效並且會引發不可預知的 Bug！"
                 },
 
                 // --- Group: 警告 ---
@@ -193,7 +193,7 @@ namespace MapExtPDX
 
                 // --- Group: 经济子系统开关 ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kEcoSystemEnableGroup), "經濟子系統開關" },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDemandEcoSystem)), "├─ RCI需求調節系統組" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDemandEcoSystem)), "├─ RCI 需求調節系統組" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableDemandEcoSystem)),
                     "優化居住、商業、工業需求計算模型，使之更平滑合理，並匹配百萬人口規模的巨型城市。\n\n⚠️ 修改後需重啟遊戲生效。"
@@ -219,12 +219,12 @@ namespace MapExtPDX
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableResourceBuyerEcoSystem)),
                     "優化市民購物與企業採購的資源匹配，並優化服務覆蓋尋路，大幅降低超遠路程規劃產生的性能開銷。\n\n偵測到替換同一系統的已知衝突模組時，本分組在本次遊戲中自動停用。\n⚠️ 修改後需重啟遊戲生效。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)), "└─ 居民AI尋路優化補丁" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)), "└─ 居民 AI 尋路最佳化" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)),
                     "修復市民尋路 AI 等待時間的邏輯缺陷，緩解大地圖底層尋路記憶體溢出的問題。\n\n偵測到替換同一系統的已知衝突模組時，本分組在本次遊戲中自動停用。\n⚠️ 修改後需重啟遊戲生效。\n\n預設關閉。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)), "└─ 載具AI與尋路系統組 (Beta)" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)), "└─ 載具 AI 與尋路系統組（Beta）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)),
                     "替換私家車 AI、出租車 AI、休閒系統和找學校系統為可配置版本，按出行目的分級設定尋路成本上限。防止車輛在大地圖中因尋路成本超過原版硬編碼上限而在途中消失。\n\n⚠️ 與修改相同載具 AI 系統的模組不相容！\n⚠️ 修改後需重啟遊戲生效。\n\n⚠️ 預設關閉 (Beta)。"
@@ -366,7 +366,7 @@ namespace MapExtPDX
                     " - 200萬人口：2000 ~ 4000\n" +
                     " - 500萬以上人口：4000 ~ 8000"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ShoppingTrafficReduction)), "購物機率人口壓制係數 (x0.0001)" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ShoppingTrafficReduction)), "購物頻率人口衰減係數（×0.0001）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.ShoppingTrafficReduction)),
                     "控制城市人口對家庭購物機率的衰減影響。公式：shopChance = 200 / sqrt(係數 × 人口)。" +
@@ -383,7 +383,7 @@ namespace MapExtPDX
                     " - 200萬以上超大城市：0.0001 ~ 0.0002\n\n" +
                     "可於遊戲中即時調節。降低此值可鼓勵消費、提升商業區收入。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HouseholdResourceDemandMultiplier)), "家庭購物需求倍率" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HouseholdResourceDemandMultiplier)), "家庭單次購物量倍率" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.HouseholdResourceDemandMultiplier)),
                     "每次家庭購物時的資源購買量倍率。由於大地圖優化降低了購物頻率（tick頻率為原版1/2），" +
@@ -505,7 +505,7 @@ namespace MapExtPDX
 
                 // --- Group: 地价因子 ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kLandValueFactorGroup), "地價因子 (可於遊戲中即時調節)" },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.LandValueEnvironmentEffect)), "環境影響係數" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.LandValueEnvironmentEffect)), "環境對地價的影響" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LandValueEnvironmentEffect)),
                     "控制環境因子（地形吸引力、電信覆蓋、污染懲罰等）對道路 Edge 地價的傳遞比例。Edge 地價直接決定建築租金。\n\n" +
@@ -614,7 +614,7 @@ namespace MapExtPDX
 
                 // --- Group: 地形性能 ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kTerrainPerfGroup), "地形性能" },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DisableWorldBackdrop)), "⚠ 停用背景世界地圖 (Backdrop)" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DisableWorldBackdrop)), "⚠ 停用背景世界地圖" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DisableWorldBackdrop)),
                     "載入已有存檔時，阻止背景世界地圖（World Heightmap）生效。\n\n" +
@@ -630,17 +630,17 @@ namespace MapExtPDX
 
                 // --- Group: NoDogs ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kNoDogsGroup), "寵物控制 (NoDogs)" },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.NoDogsOnStreet)), "NoDogs: 禁止外出" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.NoDogsOnStreet)), "NoDogs：禁止外出" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.NoDogsOnStreet)),
                     "禁止寵物外出上街（關閉生成、渲染與尋路）。邏輯寵物實體仍存在於記憶體中。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.NoDogsGeneration)), "NoDogs: 阻止新生成" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.NoDogsGeneration)), "NoDogs：阻止新生成" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.NoDogsGeneration)),
                     "將新家庭的寵物生成機率歸零，阻止新移民攜帶寵物。已有寵物保留不變。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.NoDogsPurge)), "⚠ NoDogs: 清除所有存量" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.NoDogsPurge)), "⚠ NoDogs：清除所有存量" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.NoDogsPurge)),
                     "⚠ 警告：移除存檔中所有已有寵物實體，最大化性能提升。清除後已有家庭不會再獲得寵物，只有新搬入的家庭才會自帶（若未阻止生成）。"
@@ -672,19 +672,19 @@ namespace MapExtPDX
 
                 // --- Group: 编辑器工具 ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kEditorToolGroup), "編輯器工具" },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EditorCollisionSkip)), "跳過碰撞偵測 (編輯器)" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EditorCollisionSkip)), "跳過碰撞偵測（編輯器）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EditorCollisionSkip)),
                     "允許在地圖編輯器放置物件時跳過碰撞驗證檢查。'僅跳過樹木'可極大提升種植大量樹木時的性能，'跳過所有物件'則對所有物件生效。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainBrushRoadBlock)), "地形筆刷道路阻擋 (測試)" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainBrushRoadBlock)), "地形筆刷道路阻擋（測試）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.TerrainBrushRoadBlock)),
                     "啟用後，地形工具（升降/平整/坡度/平滑）的效果不會穿越道路傳播到另一側。" +
                     "道路自動成為地形編輯的邊界，方便河岸修整。\n\n" +
                     "★ 提示：即時生效，無需重啟。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainBrushRoadMargin)), "道路阻擋寬度餘量 (m)" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainBrushRoadMargin)), "道路阻擋寬度餘量（m）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.TerrainBrushRoadMargin)),
                     "道路邊緣兩側的額外保護寬度。值越大，道路附近受保護的區域越寬。" +
@@ -709,32 +709,35 @@ namespace MapExtPDX
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.UIDetailPanelWidth)),
                     "控制右側詳情面板的寬度（rem 單位）。也可以在遊戲內透過拖曳面板邊緣調整。預設值：220，範圍：200~450。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.UIPanelHeight)), "面板高度" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.UIPanelHeight)), "左側選單面板高度" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.UIPanelHeight)),
                     "控制左側面板的高度（rem 單位）。也可以在遊戲內透過拖曳面板底部調整。預設值：1000，範圍：300~1000。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultCityStats)), "預設展開：城市統計" },
+
+                // --- Group: 仪表盘默认展开区块 ---
+                { m_Setting.GetOptionGroupLocaleID(ModSettings.kDashboardSectionsGroup), "儀表板預設展開區塊" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultCityStats)), "城市統計" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultCityStats)),
                     "勾選後，開啟儀表板時「城市統計」區塊將自動展開。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultResidential)), "預設展開：住宅市場" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultResidential)), "住宅市場" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultResidential)),
                     "勾選後，開啟儀表板時「住宅市場」區塊將自動展開。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultCommercial)), "預設展開：商業市場" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultCommercial)), "商業市場" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultCommercial)),
                     "勾選後，開啟儀表板時「商業市場」區塊將自動展開。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultActivity)), "預設展開：人口活動" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultActivity)), "人口活動" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultActivity)),
                     "勾選後，開啟儀表板時「人口活動」區塊將自動展開。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultMisc)), "預設展開：其他" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultMisc)), "其他" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultMisc)),
                     "勾選後，開啟儀表板時「其他」區塊將自動展開。"
@@ -766,23 +769,23 @@ namespace MapExtPDX
 
                 // --- Group: 开发者选项 ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kDebugGroup), "開發者選項" },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DisableLoadGameValidation)), "× 禁止遊戲讀取存檔驗證" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DisableLoadGameValidation)), "× 關閉讀檔尺寸檢查" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DisableLoadGameValidation)),
                     "⚠️ 警告！預設(不勾選)為啟用遊戲讀取存檔驗證，以防止錯誤設定地圖尺寸模式而讀取不同尺寸的存檔造成損壞存檔！\n該選項勾選後將取消驗證，僅用於使用舊版 MapExt mod 特殊尺寸模式而無法正確識別的情況。使用舊版存檔請務必確認 '地圖尺寸模式' 是否設定正確，否則可能損壞存檔！\n務必在使用該功能前備份您的存檔"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableVehicleRescue)), "• 啟用購車停放救援" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableVehicleRescue)), "• 啟用卡住車輛救援" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableVehicleRescue)),
-                    "啟用購車救援系統：偵測市民私家車因停車位不足導致遺失（m_Lane == Null）的情況，將其傳送到車主住宅附近重新停放。\n\n" +
+                    "啟用卡住車輛救援系統：偵測市民私家車因停車位不足導致遺失（m_Lane == Null）的情況，將其傳送到車主住宅附近重新停放。\n\n" +
                     "★ 同時會自動清理存檔中已存在的存量幽靈車輛：有住宅者救援，無家可歸的孤兒車安全刪除（對舊存檔特別有用）。\n" +
                     "★ 預設關閉。可先用下方「掃描幽靈車輛」按鈕確認存檔中的規模。\n" +
                     "★ 純記憶體追蹤，不會向實體或存檔寫入任何自訂元件。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableRescueDebugLog)), "• 啟用購車救援除錯日誌" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableRescueDebugLog)), "• 啟用卡住車輛救援除錯日誌" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableRescueDebugLog)),
-                    "開啟後，購車救援系統在每次執行救援、重試或清理放棄邏輯時會列印日誌。\n★ 建議在大城市或穩定執行後保持關閉以防止日誌檔案膨脹。"
+                    "開啟後，卡住車輛救援系統在每次執行救援、重試或清理放棄邏輯時會列印日誌。\n★ 建議在大城市或穩定執行後保持關閉以防止日誌檔案膨脹。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.GhostVehicleScanReport)), "幽靈車輛掃描報告" },
                 {
@@ -799,7 +802,7 @@ namespace MapExtPDX
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.HeightmapExportDirection)),
                     "匯出 PNG 時套用的行序變換。遊戲內部高度圖的行序與 PNG 檔案格式的約定相反，故正確方向取決於你的用途。\n★ 不確定時選「All」一次輸出四份變體再比對。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HeightmapExportRaw)), "同時匯出 RAW" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HeightmapExportRaw)), "同時匯出 16 位元 RAW（無檔頭）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.HeightmapExportRaw)),
                     "額外輸出一份無檔頭的 16-bit RAW，供外部工具程式化處理。\n★ 地圖編輯器不接受 .raw 格式，只有 PNG 能匯入回遊戲。"

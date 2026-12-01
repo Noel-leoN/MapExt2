@@ -37,7 +37,7 @@ namespace MapExtPDX
                 // --- Group: Main MapSize Mode ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kMainModeGroup), "Main MapSize Mode" },
                 {
-                    m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.PatchModeChoice)), "► Select MapSize Mode"
+                    m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.PatchModeChoice)), "► Map Size Mode"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.PatchModeChoice)),
@@ -75,7 +75,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainCascadeThrottle)),
-                    "⚠ Terrain Cascade Throttle (Experimental)"
+                    "⚠ Update Distant Terrain Less Often (Experimental)"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.TerrainCascadeThrottle)),
@@ -87,7 +87,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainDownsampleThrottle)),
-                    "Backdrop Terrain Downsample Throttle"
+                    "Downsample Backdrop Only When Needed"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.TerrainDownsampleThrottle)),
@@ -251,7 +251,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)),
-                    "└─ Resident AI Pathing System"
+                    "└─ Resident AI Pathing"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)),
@@ -438,7 +438,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ShoppingTrafficReduction)),
-                    "Shopping Traffic Reduction Factor (x0.0001)"
+                    "Shopping Frequency Population Damping (×0.0001)"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.ShoppingTrafficReduction)),
@@ -459,7 +459,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HouseholdResourceDemandMultiplier)),
-                    "Household Resource Demand Multiplier"
+                    "Household Purchase Amount Multiplier"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.HouseholdResourceDemandMultiplier)),
@@ -580,7 +580,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.LandValueEnvironmentEffect)),
-                    "Environment Impact Factor"
+                    "Environment Effect on Land Value"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LandValueEnvironmentEffect)),
@@ -705,7 +705,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kSaveConvertGroup), "Save Conversion (Experimental)" },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableVanillaConversion)),
-                    "⚠ Map Extension Conversion (EXPERIMENTAL)"
+                    "⚠ Map Extension Conversion (Experimental)"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableVanillaConversion)),
@@ -722,7 +722,7 @@ namespace MapExtPDX
                     "★ Known Issues:\n" +
                     " - Water simulation may need manual adjustment via MapExt in-game panel\n" +
                     " - Simulation instability may occur in expanded areas\n\n" +
-                    "★ Use at your own risk. Mutually exclusive with 'Disable World Backdrop' " +
+                    "★ Use at your own risk. Mutually exclusive with 'Disable World Backdrop Map' " +
                     "— enabling one greys out the other.\n" +
                     "⚠ Restart the game after conversion completes before playing the new save."
                 },
@@ -843,14 +843,17 @@ namespace MapExtPDX
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.UIDetailPanelWidth)),
                     "Controls the width of the right detail panel (in rem). Can also be adjusted by dragging the panel edge in-game. Default: 220. Range: 200~450."
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.UIPanelHeight)), "Panel Height" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.UIPanelHeight)), "Menu Panel Height" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.UIPanelHeight)),
                     "Controls the height of the left panel (in rem). Can also be adjusted by dragging the bottom edge in-game. Default: 1000. Range: 300~1000."
                 },
+
+                // --- Group: Dashboard Default Open Sections ---
+                { m_Setting.GetOptionGroupLocaleID(ModSettings.kDashboardSectionsGroup), "Dashboard Default Open Sections" },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultCityStats)),
-                    "Default Open: City Stats"
+                    "City Stats"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultCityStats)),
@@ -858,7 +861,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultResidential)),
-                    "Default Open: Residential Market"
+                    "Residential Market"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultResidential)),
@@ -866,7 +869,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultCommercial)),
-                    "Default Open: Commercial Market"
+                    "Commercial Market"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultCommercial)),
@@ -874,13 +877,13 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultActivity)),
-                    "Default Open: Population Activity"
+                    "Population Activity"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultActivity)),
                     "When checked, the 'Population Activity' section will be expanded by default."
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultMisc)), "Default Open: Misc" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DashboardDefaultMisc)), "Misc" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DashboardDefaultMisc)),
                     "When checked, the 'Misc' section will be expanded by default."
@@ -914,17 +917,17 @@ namespace MapExtPDX
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kDebugGroup), "Debug" },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DisableLoadGameValidation)),
-                    "× Disable LoadGame Validation"
+                    "× Skip Map Size Check on Load"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DisableLoadGameValidation)),
                     "⚠️ WARNING! Enabled by default (unchecked). LoadGame validation prevents loading saves with incorrect map size modes, which corrupts saves!\n" +
-                    "Checking this will disable the validation. Only use this for special cases, such as unrecognised saves from older MapExt versions. Please ensure you've selected the correct 'MapSize Mode' before loading, or you might corrupt your save!\n" +
+                    "Checking this will disable the validation. Only use this for special cases, such as unrecognised saves from older MapExt versions. Please ensure you've selected the correct 'Map Size Mode' before loading, or you might corrupt your save!\n" +
                     "Always backup your saves before using this feature."
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableVehicleRescue)),
-                    "• Enable Vehicle Purchase Rescue"
+                    "• Enable Stuck Vehicle Rescue"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableVehicleRescue)),
@@ -935,11 +938,11 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableRescueDebugLog)),
-                    "• Enable Vehicle Rescue Debug Log"
+                    "• Enable Stuck Vehicle Rescue Debug Log"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableRescueDebugLog)),
-                    "Enable printing logs whenever the vehicle purchase rescue system performs a rescue, retry, or deletion.\n★ Keep disabled under normal gameplay to avoid log file bloat."
+                    "Enable printing logs whenever the stuck vehicle rescue system performs a rescue, retry, or deletion.\n★ Keep disabled under normal gameplay to avoid log file bloat."
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.GhostVehicleScanReport)),
@@ -967,7 +970,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HeightmapExportRaw)),
-                    "Also Export RAW"
+                    "Also Export 16-bit RAW (Headerless)"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.HeightmapExportRaw)),

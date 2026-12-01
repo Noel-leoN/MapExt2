@@ -89,12 +89,13 @@ namespace MapExtPDX
         kEcoSystemEnableGroup, kPathfindingGroup, kEcoBehaviorGroup,
         kTerrainWaterOptGroup, kTerrainPerfGroup,
         kLandValueFactorGroup, kRentFormulaGroup,
-        kNoDogsGroup, kNoTrafficGroup, kEditorToolGroup, kInGameUIGroup, kPopDiagGroup, kDebugGroup)]
-    [SettingsUIShowGroupName(kMainModeGroup, kSaveConvertGroup, kResetGroup, kEcoGroup,
+        kNoDogsGroup, kNoTrafficGroup, kEditorToolGroup, kInGameUIGroup, kDashboardSectionsGroup, kPopDiagGroup, kDebugGroup)]
+    // kMainModeGroup 不显示组名：页签名“地图尺寸”与首项“地图尺寸模式”已说明内容，再显示组名会重复
+    [SettingsUIShowGroupName(kSaveConvertGroup, kResetGroup, kEcoGroup,
         kEcoSystemEnableGroup, kPathfindingGroup, kEcoBehaviorGroup,
         kTerrainWaterOptGroup, kTerrainPerfGroup,
         kLandValueFactorGroup, kRentFormulaGroup,
-        kNoDogsGroup, kNoTrafficGroup, kEditorToolGroup, kInGameUIGroup, kPopDiagGroup, kDebugGroup)]
+        kNoDogsGroup, kNoTrafficGroup, kEditorToolGroup, kInGameUIGroup, kDashboardSectionsGroup, kPopDiagGroup, kDebugGroup)]
     public class ModSettings : ModSetting
     {
         private const string Tag = nameof(ModSettings);
@@ -135,6 +136,7 @@ namespace MapExtPDX
 
         // -- UI Tab --
         public const string kInGameUIGroup = "InGameUI";
+        public const string kDashboardSectionsGroup = "DashboardSections";
 
         // -- Developer Tab --
         public const string kPopDiagGroup = "PopDiag";
@@ -1041,23 +1043,23 @@ namespace MapExtPDX
         // --- Dashboard 默认展开区块 ---
 
         /// <summary>打开时默认展开“城市统计”区块</summary>
-        [SettingsUISection(kUITab, kInGameUIGroup)]
+        [SettingsUISection(kUITab, kDashboardSectionsGroup)]
         public bool DashboardDefaultCityStats { get; set; } = true;
 
         /// <summary>打开时默认展开“住宅市场”区块</summary>
-        [SettingsUISection(kUITab, kInGameUIGroup)]
+        [SettingsUISection(kUITab, kDashboardSectionsGroup)]
         public bool DashboardDefaultResidential { get; set; } = true;
 
         /// <summary>打开时默认展开“商业市场”区块</summary>
-        [SettingsUISection(kUITab, kInGameUIGroup)]
+        [SettingsUISection(kUITab, kDashboardSectionsGroup)]
         public bool DashboardDefaultCommercial { get; set; } = true;
 
         /// <summary>打开时默认展开“人口活动”区块</summary>
-        [SettingsUISection(kUITab, kInGameUIGroup)]
+        [SettingsUISection(kUITab, kDashboardSectionsGroup)]
         public bool DashboardDefaultActivity { get; set; } = true;
 
         /// <summary>打开时默认展开“其他”区块</summary>
-        [SettingsUISection(kUITab, kInGameUIGroup)]
+        [SettingsUISection(kUITab, kDashboardSectionsGroup)]
         public bool DashboardDefaultMisc { get; set; } = true;
 
         #endregion
