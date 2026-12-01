@@ -53,6 +53,13 @@ public partial class ModSettingsPage : UserControl
     private static readonly SolidColorBrush s_comDotBrush = CreateFrozenBrush(0x3B, 0x82, 0xF6);
     private static readonly SolidColorBrush s_indDotBrush = CreateFrozenBrush(0xF5, 0x9E, 0x0B);
 
+    // 名称本身已标明单位（为游戏内无单位滑块服务），数值框右侧不再重复叠加单位后缀
+    private static readonly HashSet<string> s_unitInLabelKeys = new(StringComparer.Ordinal)
+    {
+        "TerrainBrushRoadMargin",
+        "ShoppingTrafficReduction",
+    };
+
     private readonly Dictionary<OptionCategory, NavWidgets> _navItems = [];
     private readonly Dictionary<OptionGroup, GroupCardWidgets> _groupCards = [];
     private readonly Dictionary<string, KeyControlBinding> _bindings = new(StringComparer.Ordinal);
@@ -670,7 +677,7 @@ public partial class ModSettingsPage : UserControl
                 rightPanel.Children.Add(slider);
                 rightPanel.Children.Add(numberBox);
 
-                if (key.Unit.Length > 0)
+                if (key.Unit.Length > 0 && !s_unitInLabelKeys.Contains(key.Name))
                 {
                     var unitText = new TextBlock
                     {

@@ -109,8 +109,8 @@ public sealed class CommandLineRunnerTests : IDisposable
         (int code, string output) = Run("--show");
 
         Assert.Equal(ExitCodes.Success, code);
-        Assert.Contains("  选择地图尺寸模式：ModeA 57km（默认）", output);
-        Assert.Contains("    RCI需求调节系统组：开（默认）", output);
+        Assert.Contains("  地图尺寸模式：ModeA 57km（默认）", output);
+        Assert.Contains("    RCI 需求调节系统组：开（默认）", output);
         Assert.Contains(Text("Startup.NoFile"), output);
         Assert.Contains(@"游戏：D:\Games\Steam\steamapps\common\Cities Skylines II\Cities2.exe（经 Steam 找到）", output);
         Assert.Contains("启动方式：直接启动 Cities2.exe（推荐）", output);
@@ -153,7 +153,7 @@ public sealed class CommandLineRunnerTests : IDisposable
 
         Assert.Equal(ExitCodes.Success, code);
         Assert.Contains("\"PatchModeChoice\": \"ModeB\"", ReadCoc());
-        Assert.Contains("已写入：选择地图尺寸模式 ModeA 57km→ModeB 28km", output);
+        Assert.Contains("已写入：地图尺寸模式 ModeA 57km→ModeB 28km", output);
     }
 
     [Fact]
@@ -627,7 +627,7 @@ public sealed class CommandLineRunnerTests : IDisposable
         (int comboCode, string comboOut, _) = RunSplit("--activate-playset", "Alpha", "--show", "--list-playsets", "--list-mods");
         Assert.Equal(ExitCodes.Success, comboCode);
         int posActivated = comboOut.IndexOf("已将“Alpha”设为当前播放集", StringComparison.Ordinal);
-        int posShow = comboOut.IndexOf("选择地图尺寸模式", StringComparison.Ordinal);
+        int posShow = comboOut.IndexOf("地图尺寸模式", StringComparison.Ordinal);
         int posListPlaysets = comboOut.IndexOf("本地播放集", StringComparison.Ordinal);
         int posListMods = comboOut.IndexOf("模组列表 — Alpha", StringComparison.Ordinal);
         Assert.True(posActivated >= 0 && posActivated < posShow && posShow < posListPlaysets && posListPlaysets < posListMods,

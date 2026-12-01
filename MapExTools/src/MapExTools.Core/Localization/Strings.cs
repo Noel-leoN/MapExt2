@@ -194,13 +194,13 @@ public static class Strings
         ["Startup.Mode.ModeC"] = ["ModeC 114km (8x8) (not recommended)", "ModeC 114km (8x8)（不推荐）", "ModeC 114km (8x8)（不推薦）"],
         ["Startup.Mode.ModeD"] = ["ModeD 43km (3x3) (experimental)", "ModeD 43km (3x3)（实验性）", "ModeD 43km (3x3)（實驗性）"],
         ["Startup.Mode.None"] = ["None 14km (vanilla)", "None 14km（原版）", "None 14km（原版）"],
-        ["Startup.Key.PatchModeChoice"] = ["Select MapSize Mode", "选择地图尺寸模式", "選擇地圖尺寸模式"],
+        ["Startup.Key.PatchModeChoice"] = ["Map Size Mode", "地图尺寸模式", "地圖尺寸模式"],
         ["Startup.Key.isEnableEconomyFix"] = [
             "Economy Logic and Perf. Optimization (Beta Master Switch)",
-            "经济系统修复与性能优化 (Beta 总开关)",
-            "經濟系統修復與性能優化 (Beta 總開關)",
+            "经济系统修复与性能优化（Beta 总开关）",
+            "經濟系統修復與效能最佳化（Beta 總開關）",
         ],
-        ["Startup.Key.EnableDemandEcoSystem"] = ["RCI Demand Systems", "RCI需求调节系统组", "RCI需求調節系統組"],
+        ["Startup.Key.EnableDemandEcoSystem"] = ["RCI Demand Systems", "RCI 需求调节系统组", "RCI 需求調節系統組"],
         ["Startup.Key.EnableJobSearchEcoSystem"] = ["Job Search Systems", "找工作系统组", "找工作系統組"],
         ["Startup.Key.EnableHouseholdPropertyEcoSystem"] = [
             "Household, Property and Rent Systems",
@@ -212,13 +212,13 @@ public static class Strings
             "消费采购与服务覆盖寻路系统组",
             "消費採購與服務覆蓋尋路系統組",
         ],
-        ["Startup.Key.EnableResidentAIEcoSystem"] = ["Resident AI Pathing System", "居民AI寻路优化补丁", "居民AI尋路優化補丁"],
+        ["Startup.Key.EnableResidentAIEcoSystem"] = ["Resident AI Pathing", "居民 AI 寻路优化", "居民 AI 尋路最佳化"],
         ["Startup.Key.EnableDownstreamAIEcoSystem"] = [
             "Vehicle AI and Pathfind Systems (Beta)",
-            "载具AI与寻路系统组 (Beta)",
-            "載具AI與尋路系統組 (Beta)",
+            "载具 AI 与寻路系统组（Beta）",
+            "載具 AI 與尋路系統組（Beta）",
         ],
-        ["Startup.Key.DisableLoadGameValidation"] = ["Disable LoadGame Validation", "禁止游戏读取存档验证", "禁止遊戲讀取存檔驗證"],
+        ["Startup.Key.DisableLoadGameValidation"] = ["Skip Map Size Check on Load", "关闭读档尺寸检查", "關閉讀檔尺寸檢查"],
         ["Startup.EconomyOff"] = [
             "The master switch is off, so none of these groups take effect.",
             "总开关已关闭，以下分组都不会生效。",
@@ -874,9 +874,9 @@ public static class Strings
             "無法讀取 MapExtPDX.coc：{0}",
         ],
         ["Saves.ValidationOff"] = [
-            "\"Disable LoadGame Validation\" is on: saves load without mode checks, and no conversion is offered.",
-            "已开启“禁止游戏读取存档验证”：读存档不检查模式，也不提供转换。",
-            "已開啟「禁止遊戲讀取存檔驗證」：讀存檔不檢查模式，也不提供轉換。",
+            "\"Skip Map Size Check on Load\" is on: saves load without mode checks, and no conversion is offered.",
+            "已开启“关闭读档尺寸检查”：读存档不检查模式，也不提供转换。",
+            "已開啟「關閉讀檔尺寸檢查」：讀存檔不檢查模式，也不提供轉換。",
         ],
         ["Saves.Scanning"] = ["Scanning saves and maps…", "正在扫描存档与地图…", "正在掃描存檔與地圖…"],
         ["Saves.Status"] = [
@@ -1002,9 +1002,9 @@ public static class Strings
             "在設定的模式下用它開新城會被攔下。",
         ],
         ["Saves.Hint.Unchecked"] = [
-            "The mode does not match, but \"Disable LoadGame Validation\" is on: the game loads it anyway, which can damage the city.",
-            "模式不符，但开启了“禁止游戏读取存档验证”：游戏不拦，直接载入，可能损坏城市。",
-            "模式不符，但開啟了「禁止遊戲讀取存檔驗證」：遊戲不攔，直接載入，可能損壞城市。",
+            "The mode does not match, but \"Skip Map Size Check on Load\" is on: the game loads it anyway, which can damage the city.",
+            "模式不符，但开启了“关闭读档尺寸检查”：游戏不拦，直接载入，可能损坏城市。",
+            "模式不符，但開啟了「關閉讀檔尺寸檢查」：遊戲不攔，直接載入，可能損壞城市。",
         ],
         ["Saves.Hint.UnknownMap"] = [
             "The area fits no current mode: the game decides by the actual terrain size after loading.",
@@ -1264,9 +1264,9 @@ public static class Strings
 
         // 上下文智能提示
         ["Options.Note.VanillaTerrain"] = [
-            "Current mode is None (14km vanilla): Terrain Buffer Pre-allocation, Terrain Cascade Throttle, and Backdrop Terrain Downsample Throttle only take effect in extended map modes (28–114 km).",
-            "当前选择的是 None（14km 原版）模式：地形缓冲预分配、地形级联降频与背景地形降采样仅在扩展地图模式（28～114km）下生效。",
-            "目前選擇的是 None（14km 原版）模式：地形緩衝預分配、地形級聯降頻與背景地形降採樣僅在擴展地圖模式（28～114km）下生效。",
+            "Current mode is None (14km vanilla): Terrain Buffer Pre-allocation, Update Distant Terrain Less Often, and Downsample Backdrop Only When Needed only take effect in extended map modes (28–114 km).",
+            "当前选择的是 None（14km 原版）模式：地形缓冲预分配、远景地形降频更新与背景地形按需降采样仅在扩展地图模式（28～114km）下生效。",
+            "目前選擇的是 None（14km 原版）模式：地形緩衝預分配、遠景地形降頻更新與背景地形按需降採樣僅在擴展地圖模式（28～114km）下生效。",
         ],
         ["Options.Note.EcoMasterOff"] = [
             "Economy master switch is off: economy pathfinding and throughput parameters below remain saved as presets and take effect once the master switch and corresponding groups are enabled.",
@@ -1275,8 +1275,8 @@ public static class Strings
         ],
         ["Options.Note.SchoolSubgroupOff"] = [
             "\"Vehicle AI and Pathfind Systems\" is currently unchecked: school pathfind limits apply once that group is enabled.",
-            "“载具AI与寻路系统组”当前未勾选：四级学校寻路上限需启用该分组后生效（此处可预先保存）。",
-            "「載具AI與尋路系統組」目前未勾選：四級學校尋路上限需啟用該分組後生效（此處可預先儲存）。",
+            "“载具 AI 与寻路系统组”当前未勾选：四级学校寻路上限需启用该分组后生效（此处可预先保存）。",
+            "「載具 AI 與尋路系統組」目前未勾選：四級學校尋路上限需啟用該分組後生效（此處可預先儲存）。",
         ],
         ["Options.Note.RentMatrixVanillaOff"] = [
             "In None (14km vanilla) mode, \"Household, Property and Rent Systems\" is currently unchecked: the rent factors below remain saved as presets and take effect once that group is enabled.",
@@ -1319,26 +1319,26 @@ public static class Strings
         ["Options.Enum.HeightmapExportDirection.All"] = ["All (export 4 variants)", "全部（一次导出 4 份比对）", "全部（一次匯出 4 份比對）"],
 
         // === 新增 56 个设定项的显示名（Startup.Key.<Name>） ===
-        ["Startup.Key.EnableVanillaConversion"] = ["Map Extension Conversion (EXPERIMENTAL)", "地图扩展转换（实验性）", "地圖擴展轉換（實驗性）"],
-        ["Startup.Key.DisableWorldBackdrop"] = ["Disable World Backdrop Map", "禁用背景世界地图 (Backdrop)", "停用背景世界地圖 (Backdrop)"],
+        ["Startup.Key.EnableVanillaConversion"] = ["Map Extension Conversion (Experimental)", "地图扩展转换（实验性）", "地圖擴展轉換（實驗性）"],
+        ["Startup.Key.DisableWorldBackdrop"] = ["Disable World Backdrop Map", "禁用背景世界地图", "停用背景世界地圖"],
 
         ["Startup.Key.TerrainBufferPrealloc"] = ["Terrain Buffer Pre-allocation", "地形缓冲预分配", "地形緩衝預分配"],
-        ["Startup.Key.TerrainCascadeThrottle"] = ["Terrain Cascade Throttle (Experimental)", "地形级联降频 (实验性)", "地形級聯降頻 (實驗性)"],
-        ["Startup.Key.TerrainDownsampleThrottle"] = ["Backdrop Terrain Downsample Throttle", "背景地形降采样事件化", "背景地形降採樣事件化"],
-        ["Startup.Key.WaterSimQuality"] = ["Water Simulation Quality", "水体模拟质量", "水體模擬質量"],
+        ["Startup.Key.TerrainCascadeThrottle"] = ["Update Distant Terrain Less Often (Experimental)", "远景地形降频更新（实验性）", "遠景地形降頻更新（實驗性）"],
+        ["Startup.Key.TerrainDownsampleThrottle"] = ["Downsample Backdrop Only When Needed", "背景地形按需降采样", "背景地形按需降採樣"],
+        ["Startup.Key.WaterSimQuality"] = ["Water Simulation Quality", "水体模拟质量", "水體模擬品質"],
         ["Startup.Key.WaterPauseFreeze"] = ["Freeze Water Simulation While Paused", "暂停时冻结水模拟", "暫停時凍結水模擬"],
         ["Startup.Key.SnowSimFreeze"] = ["Freeze Snow Simulation", "冻结雪模拟", "凍結雪模擬"],
 
-        ["Startup.Key.NoDogsOnStreet"] = ["NoDogs: Disable OnStreet", "NoDogs: 禁止外出", "NoDogs: 禁止外出"],
-        ["Startup.Key.NoDogsGeneration"] = ["NoDogs: Prevent New Generation", "NoDogs: 阻止新生成", "NoDogs: 阻止新生成"],
+        ["Startup.Key.NoDogsOnStreet"] = ["NoDogs: Disable OnStreet", "NoDogs：禁止外出", "NoDogs：禁止外出"],
+        ["Startup.Key.NoDogsGeneration"] = ["NoDogs: Prevent New Generation", "NoDogs：阻止新生成", "NoDogs：阻止新生成"],
         ["Startup.Key.NoThroughTraffic"] = ["No Through-Traffic", "禁止过境交通", "禁止過境交通"],
 
-        ["Startup.Key.EditorCollisionSkip"] = ["Skip Object Collision (Editor)", "跳过碰撞检测 (编辑器)", "跳過碰撞偵測 (編輯器)"],
-        ["Startup.Key.TerrainBrushRoadBlock"] = ["Terrain Brush Road Block (Test)", "地形笔刷道路阻挡 (测试)", "地形筆刷道路阻擋 (測試)"],
-        ["Startup.Key.TerrainBrushRoadMargin"] = ["Road Block Margin (m)", "道路阻挡宽度余量 (m)", "道路阻擋寬度餘量 (m)"],
+        ["Startup.Key.EditorCollisionSkip"] = ["Skip Object Collision (Editor)", "跳过碰撞检测（编辑器）", "跳過碰撞偵測（編輯器）"],
+        ["Startup.Key.TerrainBrushRoadBlock"] = ["Terrain Brush Road Block (Test)", "地形笔刷道路阻挡（测试）", "地形筆刷道路阻擋（測試）"],
+        ["Startup.Key.TerrainBrushRoadMargin"] = ["Road Block Margin (m)", "道路阻挡宽度余量（m）", "道路阻擋寬度餘量（m）"],
 
-        ["Startup.Key.EnableVehicleRescue"] = ["Enable Vehicle Purchase Rescue", "启用购车停放救援", "啟用購車停放救援"],
-        ["Startup.Key.EnableRescueDebugLog"] = ["Enable Vehicle Rescue Debug Log", "启用购车救援调试日志", "啟用購車救援除錯日誌"],
+        ["Startup.Key.EnableVehicleRescue"] = ["Enable Stuck Vehicle Rescue", "启用卡住车辆救援", "啟用卡住車輛救援"],
+        ["Startup.Key.EnableRescueDebugLog"] = ["Enable Stuck Vehicle Rescue Debug Log", "启用卡住车辆救援调试日志", "啟用卡住車輛救援除錯日誌"],
 
         ["Startup.Key.ShoppingMaxCost"] = ["Max Shopping Pathfind Cost", "购物最高寻路成本", "購物最高尋路成本"],
         ["Startup.Key.CompanyShoppingMaxCost"] = ["Company Max Delivery Pathfind Cost", "公司货运最高寻路成本", "公司貨運最高尋路成本"],
@@ -1353,15 +1353,15 @@ public static class Strings
 
         ["Startup.Key.JobSeekerCap"] = ["Job Search: Seeker Throughput", "找工作系统：求职吞吐量", "找工作系統：求職吞吐量"],
         ["Startup.Key.PathfindRequestCap"] = ["Job Search: Pathfind Throughput", "找工作系统：寻路吞吐量", "找工作系統：尋路吞吐量"],
-        ["Startup.Key.ShoppingTrafficReduction"] = ["Shopping Traffic Reduction Factor (x0.0001)", "购物概率人口压制系数 (x0.0001)", "購物機率人口壓制係數 (x0.0001)"],
-        ["Startup.Key.HouseholdResourceDemandMultiplier"] = ["Household Resource Demand Multiplier", "家庭购物需求倍率", "家庭購物需求倍率"],
+        ["Startup.Key.ShoppingTrafficReduction"] = ["Shopping Frequency Population Damping (×0.0001)", "购物频率人口衰减系数（×0.0001）", "購物頻率人口衰減係數（×0.0001）"],
+        ["Startup.Key.HouseholdResourceDemandMultiplier"] = ["Household Purchase Amount Multiplier", "家庭单次购物量倍率", "家庭單次購物量倍率"],
         ["Startup.Key.HomeSeekerCap"] = ["Home Search: Move Throughput", "找房系统：搬家吞吐量", "找房系統：搬家吞吐量"],
         ["Startup.Key.HomelessSeekerCap"] = ["Home Search: Homeless Throughput", "找房系统：流浪安置吞吐量", "找房系統：流浪安置吞吐量"],
         ["Startup.Key.ResourceSellerCandidateCap"] = ["Business Purchasing: Supplier Candidate Cap", "企业采购：候选供应商上限", "採購尋路：候選供應商上限"],
         ["Startup.Key.LeisureCandidateCap"] = ["Leisure Search: Venue Candidate Cap", "休闲寻路：候选设施上限", "休閒尋路：候選設施上限"],
         ["Startup.Key.FindHomeCandidateCap"] = ["Home Search: Property Candidate Cap", "找房寻路：候选房屋上限", "找房尋路：候選房產上限"],
 
-        ["Startup.Key.LandValueEnvironmentEffect"] = ["Environment Impact Factor", "环境影响系数", "環境影響係數"],
+        ["Startup.Key.LandValueEnvironmentEffect"] = ["Environment Effect on Land Value", "环境对地价的影响", "環境對地價的影響"],
         ["Startup.Key.ServiceBonusCapMultiplier"] = ["Service Bonus Cap Multiplier", "服务加成上限乘数", "服務加成上限乘數"],
         ["Startup.Key.RentMultiplierResidential"] = ["Residential Rent Multiplier", "住宅租金总乘数", "住宅租金總乘數"],
         ["Startup.Key.RentMultiplierCommercial"] = ["Commercial Rent Multiplier", "商业租金总乘数", "商業租金總乘數"],
@@ -1375,14 +1375,14 @@ public static class Strings
 
         ["Startup.Key.UIMenuPanelWidth"] = ["Menu Panel Width", "左侧菜单面板宽度", "左側選單面板寬度"],
         ["Startup.Key.UIDetailPanelWidth"] = ["Detail Panel Width", "右侧详情面板宽度", "右側詳情面板寬度"],
-        ["Startup.Key.UIPanelHeight"] = ["Panel Height", "面板高度", "面板高度"],
-        ["Startup.Key.DashboardDefaultCityStats"] = ["Default Open: City Stats", "默认展开：城市统计", "預設展開：城市統計"],
-        ["Startup.Key.DashboardDefaultResidential"] = ["Default Open: Residential Market", "默认展开：住宅市场", "預設展開：住宅市場"],
-        ["Startup.Key.DashboardDefaultCommercial"] = ["Default Open: Commercial Market", "默认展开：商业市场", "預設展開：商業市場"],
-        ["Startup.Key.DashboardDefaultActivity"] = ["Default Open: Population Activity", "默认展开：人口活动", "預設展開：人口活動"],
-        ["Startup.Key.DashboardDefaultMisc"] = ["Default Open: Misc", "默认展开：其他", "預設展開：其他"],
-        ["Startup.Key.HeightmapExportDirection"] = ["Heightmap Export Orientation", "高程图导出方向", "高度圖匯出方向"],
-        ["Startup.Key.HeightmapExportRaw"] = ["Also Export RAW", "同时导出 RAW", "同時匯出 RAW"],
+        ["Startup.Key.UIPanelHeight"] = ["Menu Panel Height", "左侧菜单面板高度", "左側選單面板高度"],
+        ["Startup.Key.DashboardDefaultCityStats"] = ["City Stats", "城市统计", "城市統計"],
+        ["Startup.Key.DashboardDefaultResidential"] = ["Residential Market", "住宅市场", "住宅市場"],
+        ["Startup.Key.DashboardDefaultCommercial"] = ["Commercial Market", "商业市场", "商業市場"],
+        ["Startup.Key.DashboardDefaultActivity"] = ["Population Activity", "人口活动", "人口活動"],
+        ["Startup.Key.DashboardDefaultMisc"] = ["Misc", "其他", "其他"],
+        ["Startup.Key.HeightmapExportDirection"] = ["Heightmap Export Orientation", "高度图导出方向", "高度圖匯出方向"],
+        ["Startup.Key.HeightmapExportRaw"] = ["Also Export 16-bit RAW (Headerless)", "同时导出 16 位 RAW（无文件头）", "同時匯出 16 位元 RAW（無檔頭）"],
 
         // === 全部 65 个设定项的悬停提示（Startup.Tip.<Name>） ===
         ["Startup.Tip.PatchModeChoice"] = [
