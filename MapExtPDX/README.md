@@ -18,7 +18,7 @@ The normal way to play is to start a new city on a large map built for your chos
 
 **Switching to another size** (28km, 43km, 114km, or vanilla 14km):
 
-1. In the **Main Menu**, open Options -> MapExt -> **MapSize** tab, and pick the size under **"► Select MapSize Mode"**.
+1. In the **Main Menu**, open Options -> MapExt -> **MapSize** tab, and pick the size under **"► Map Size Mode"**.
 2. Click **"► Apply Changes"**.
 3. **Completely restart the game.** Hot-switching is not supported — loading a save before restarting will corrupt the simulation.
 4. After restarting, load a map built for that size and start your city.
@@ -44,7 +44,7 @@ The original save or map is never modified. The result is saved as `{Name}_MapEx
 ### 🛠️ Steps
 
 1. In the **Main Menu**, open Options -> MapExt -> MapSize tab, select the target mode (28km or 57km), click **"► Apply Changes"**, and **restart the game**.
-2. Enable **"⚠ Map Extension Conversion (EXPERIMENTAL)"** in the MapSize tab.
+2. Enable **"⚠ Map Extension Conversion (Experimental)"** in the MapSize tab.
 3. **Load** the save, or start a new city on a vanilla map.
 4. Click **"Extend and Load"** (**"Extend and Start"** for a new city). The mod synthesizes the extended terrain (the map's background terrain fills the new area; 28km saves without one get flat land with straight channels to the open sea), keeps natural resources and groundwater in the center (28km saves also keep pollution and soil water), clears vehicles and residents from saves, resets the water to the sea level, and saves the result.
 5. **Restart the game** before playing the new save, so the water simulation and map bounds start cleanly.
@@ -88,7 +88,7 @@ The original save or map is never modified. The result is saved as `{Name}_MapEx
 * **Pathfinding Distance Control:** Configurable maximum pathfinding cost per travel purpose (shopping, company procurement, leisure, job search, home search, hospital/crime, and four school levels), plus candidate and seeker caps for home and leisure searches, to reduce CPU load.
 * **NoDogs 2.0:** Three pet control modes (Disable OnStreet, Prevent New Generation, Purge All) with live pet statistics.
 * **No Through-Traffic:** Disables through-traffic vehicle spawning to reduce transit routing pressure.
-* **Ghost Vehicle Cleanup:** The base game leaves a car bought with no parking space nearby stranded without a parking lane, turning it into a permanent "ghost". Vehicle Purchase Rescue (Debug tab, default off) re-parks these near the owner's home, deletes orphans whose household is gone, and works through the backlog in existing saves in batches. Use the "Scan Ghost Vehicles" button to check your save first.
+* **Ghost Vehicle Cleanup:** The base game leaves a car bought with no parking space nearby stranded without a parking lane, turning it into a permanent "ghost". Stuck Vehicle Rescue (Debug tab, default off) re-parks these near the owner's home, deletes orphans whose household is gone, and works through the backlog in existing saves in batches. Use the "Scan Ghost Vehicles" button to check your save first.
 
 > **📖 EconomyEX Migration Note:** Standalone [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) is currently paused and all of its economy and land value features have been migrated into **MapExt** (including the 14km vanilla mode). All tunable sliders live directly in MapExt's own settings panel — no need to install EconomyEX (its old page still lists per-slider ranges and defaults for reference).
 
@@ -97,8 +97,8 @@ The original save or map is never modified. The result is saved as `{Name}_MapEx
 * **Heightmap Export:** Export the current city terrain from the Debug tab as a 16-bit grayscale PNG, mapped 1:1 for direct import into the Map Editor. Five orientations (Native, flip vertical, flip horizontal, rotate 180, or all four at once) plus optional raw output.
 * **Water Tools:** Sea level control (0.1m precision), sea level apply and lock, and water simulation reset.
 * **Editor Collision Override:** Bypass collision validation checks when placing objects in the Map Editor (Off / Trees Only / All Objects).
-* **Disable World Backdrop:** Disables background terrain heightmap loading to reduce GPU and VRAM overhead.
-* **Terrain-Water Optimization:** GPU buffer pre-allocation, terrain cascade throttling, and water/snow simulation optimization.
+* **Disable World Backdrop Map:** Disables background terrain heightmap loading to reduce GPU and VRAM overhead.
+* **Terrain-Water Optimization:** GPU buffer pre-allocation, distant terrain throttling, and water/snow simulation optimization.
 
 ---
 
@@ -172,7 +172,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 **改用其他尺寸**（28km / 43km / 114km / 原版 14km）：
 
-1. 在**主菜单**打开 选项 -> #大地图 -> **地图尺寸** 标签页，用 **“► 选择地图尺寸模式”** 选择目标尺寸。
+1. 在**主菜单**打开 选项 -> #大地图 -> **地图尺寸** 标签页，用 **“► 地图尺寸模式”** 选择目标尺寸。
 2. 点击 **“► 应用设置”** 应用。
 3. **完全重启游戏。** 本模组不支持热切换——未重启就载入存档会造成模拟逻辑冲突并可能损坏存档。
 4. 重启后载入一张**与所选尺寸相符**的地图，即可开始建城。
@@ -242,7 +242,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 * **寻路距离控制**：按出行目的（购物、企业采购、休闲、求职、找房、就医/犯罪及四级就学）分别配置最大寻路成本上限，并可限制找房与休闲的候选数量，降低 CPU 寻路负载。
 * **NoDogs 2.0**：三档宠物控制模式（禁止外出、阻止新生成、清除全部），提供实时宠物统计。
 * **过境交通控制**：禁止过境交通车辆生成，降低道路寻路计算量。
-* **幽灵车清理**：原版在购车时若附近无停车位，车辆不会被分配车道，从此成为永久“幽灵车”。购车救援（调试面板，默认关闭）将其移至车主住宅附近重新停放，家庭已消失的孤儿车则直接删除；存档中的存量幽灵车分批处理。可先用“扫描幽灵车”按钮查看存档内数量。
+* **幽灵车清理**：原版在购车时若附近无停车位，车辆不会被分配车道，从此成为永久“幽灵车”。卡住车辆救援（调试面板，默认关闭）将其移至车主住宅附近重新停放，家庭已消失的孤儿车则直接删除；存档中的存量幽灵车分批处理。可先用“扫描幽灵车”按钮查看存档内数量。
 
 > **📖 EconomyEX 功能迁移说明**：独立版 [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) 已暂停更新，其全部经济与地价改动均已迁移至 **MapExt** 统一维护（含原版 14km 模式）。所有可调滑块均在 MapExt 的设置面板中提供，无需再安装 EconomyEX（各滑块的范围与默认值说明仍可参阅旧页）。
 
@@ -252,7 +252,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 * **水体工具**：海平面调节（0.1m 精度）、应用与锁定海平面、水体重置。
 * **编辑器碰撞跳过**：在地图编辑器中跳过物体放置碰撞检查（关闭 / 仅树木 / 所有物体）。
 * **禁用背景世界地图**：阻止背景地形（Backdrop）加载，降低 GPU 与显存开销。
-* **地形-水体优化**：GPU 缓冲预分配、地形级联降频与水体/雪模拟优化。
+* **地形-水体优化**：GPU 缓冲预分配、远景地形降频更新与水体/雪模拟优化。
 
 ---
 

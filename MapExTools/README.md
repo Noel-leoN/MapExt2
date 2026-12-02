@@ -67,15 +67,15 @@ If you double-click `MapExTools.exe` directly inside a `.zip` viewer (`%TEMP%`) 
 
 ```text
 MapExt startup settings (written to MapExtPDX.coc; refused while the game is running):
-  --mode <ModeA|ModeB|ModeC|ModeD|None>    Select MapSize Mode
+  --mode <ModeA|ModeB|ModeC|ModeD|None>    Map Size Mode
   --economy-fix <on|off>                   Economy Logic and Perf. Optimization (Beta Master Switch)
   --demand <on|off>                        RCI Demand Systems
   --job-search <on|off>                    Job Search Systems
   --household-property <on|off>            Household, Property and Rent Systems
   --resource-buyer <on|off>                Consumer and Service Pathing Systems
-  --resident-ai <on|off>                   Resident AI Pathing System
+  --resident-ai <on|off>                   Resident AI Pathing
   --downstream-ai <on|off>                 Vehicle AI and Pathfind Systems (Beta)
-  --disable-load-game-validation <on|off>  Disable LoadGame Validation
+  --disable-load-game-validation <on|off>  Skip Map Size Check on Load
   --reset                                  Reset the settings above to their defaults first, then apply the other options given
 
 Other:
@@ -204,15 +204,15 @@ Other:
 
 ```text
 MapExt 启动设置（写入 MapExtPDX.coc；游戏运行时拒绝）：
-  --mode <ModeA|ModeB|ModeC|ModeD|None>    选择地图尺寸模式
-  --economy-fix <on|off>                   经济系统修复与性能优化 (Beta 总开关)
-  --demand <on|off>                        RCI需求调节系统组
+  --mode <ModeA|ModeB|ModeC|ModeD|None>    地图尺寸模式
+  --economy-fix <on|off>                   经济系统修复与性能优化（Beta 总开关）
+  --demand <on|off>                        RCI 需求调节系统组
   --job-search <on|off>                    找工作系统组
   --household-property <on|off>            找房与租金系统组
   --resource-buyer <on|off>                消费采购与服务覆盖寻路系统组
-  --resident-ai <on|off>                   居民AI寻路优化补丁
-  --downstream-ai <on|off>                 载具AI与寻路系统组 (Beta)
-  --disable-load-game-validation <on|off>  禁止游戏读取存档验证
+  --resident-ai <on|off>                   居民 AI 寻路优化
+  --downstream-ai <on|off>                 载具 AI 与寻路系统组（Beta）
+  --disable-load-game-validation <on|off>  关闭读档尺寸检查
   --reset                                  先把以上各项恢复默认，再套用同时给出的选项
 
 其他：
