@@ -5,7 +5,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using Colossal;
 using Colossal.Core;
@@ -116,6 +115,10 @@ namespace MapExtPDX.SaveLoadSystem
     /// 模式不符的档直接说明原因；降级确认只对本来就会放行的加载弹出，转换在降级状态下一律不提供。
     /// 开新城的模式值按地图面积推断，原版地图在扩展模式下的拉伸警告不受任何开关控制。</para>
     ///
+    /// <para><b>判定规则在 <see cref="SaveGateCore"/></b>：读档与开新城界面的模式提示、外部工具 MapExTools 调用的是同一份。
+    /// 本类只留副作用外壳：转换请求、玩家确认的消费、拉伸提示记录、日志与文案参数。判定日志行的格式是
+    /// MapExTools 日志诊断（<c>MapExtLogSummary</c>）的解析契约，改动要两边同步。</para>
+    ///
     /// <para><b>两层</b>：菜单层在原方法写入城市配置覆盖项、更新"上次存档名"之前判定，"仍要加载"与转换只在这一层提供，
     /// 确认后带着许可重新调用菜单方法。汇合点只拦不放，兜住命令行、其他 Mod 与菜单层失效的情况。
     /// 菜单层放行时按资产 ID 发一次性许可，汇合点见到许可直接放行，同一次加载不会判两次、弹两次框。</para>
@@ -134,22 +137,10 @@ namespace MapExtPDX.SaveLoadSystem
         /// <summary>没有模式值标签的旧版 MapExt 存档按 57 km（CV=4）处理。</summary>
         public const int LegacySaveCoreValue = StartupKeys.LegacySaveCoreValue;
 
-        public const int NoneModeCoreValue = 1;
-
-        /// <summary>存档 <c>modsEnabled</c> 里本 Mod 的标识前缀（定义在 StartupKeys，与外部工具 MapExTools 共用）。</summary>
-        private const string kModIdentifier = StartupKeys.ModIdentifierPrefix;
+        public const int NoneModeCoreValue = SaveGateCore.NoneCoreValue;
 
         /// <summary>许可与"已确认降级""已确认拉伸"的有效期：重新触发的加载几帧内就会到达，过期的视为作废。</summary>
         private const float kPermitSeconds = 60f;
-
-        /// <summary>
-        /// 原版地图 529 个分块的总面积（14336²，约 2.0552E+08 m²）。<c>MapInfo.area</c> 是分块几何面积，
-        /// 与它的比值等于 CV²（地形起伏只带来约 0.006% 的漂移）。
-        /// </summary>
-        private const double kVanillaTileArea = (double)PatchManager.OriginalMapSize * PatchManager.OriginalMapSize;
-
-        /// <summary>面积比值与 CV² 的相对容差：超过就判为面积不可信。</summary>
-        private const double kAreaRatioTolerance = StartupKeys.MapAreaRatioTolerance;
 
 #if DEBUG
         /// <summary>DEBUG 故障注入键：跳过全部读档入口闸门（仅放行 LoadGame），用于验证载入后补判。</summary>
@@ -189,7 +180,7 @@ namespace MapExtPDX.SaveLoadSystem
         /// <summary>还在启动阶段：主菜单尚未加载，<c>gameMode</c> 仍是初始值 <c>Other</c>。</summary>
         public static bool IsBooting => GameManager.instance != null && GameManager.instance.gameMode == GameMode.Other;
 
-        /// <summary>判定一次读档（读档、继续、快速读档、汇合点）。</summary>
+        /// <summary>判定一次读档（读档、继续、快速读档、汇合点）。分支判定见 <see cref="SaveGateCore.EvaluateSave"/>。</summary>
         public static GateDecision EvaluateSave(SaveEntry entry, SaveInfo save)
         {
             if (VanillaConversionState.IsRequestedFor(save.id))
@@ -200,67 +191,43 @@ namespace MapExtPDX.SaveLoadSystem
 
             VanillaConversionState.DropStale(save.id);
 
-            int currentCV = PatchManager.CurrentCoreValue;
-            bool legacyMatch = false;
-            if (Mod.Instance?.CurrentSettings?.DisableLoadGameValidation != true)
+            SaveGateInput input = CurrentInput(entry == SaveEntry.Convergence);
+            int currentCV = input.CurrentCoreValue;
+            SaveGateTag tag = SaveGateCore.ClassifySave(save.modsEnabled);
+            if (!input.ValidationDisabled)
             {
-                SaveValidationResult result =
-                    ValidateSave(save, currentCV, out Dictionary<string, ILocElement> locParams, out int savedCV, out legacyMatch);
+                if (tag.Kind == SaveGateTagKind.Unparsable)
+                    ModLog.Warn(Tag, $"无法解析模式值标签 '{tag.TagEntry}'，按不符处理");
+
                 // 带上存档 ID：命令行 -startGame= 用的就是它
-                ModLog.Info(Tag, $"{entry} '{save.displayName}'（ID {save.id}）：存档 {DescribeCoreValue(savedCV)}，当前 CV={currentCV}，结果 {result}");
-
-                switch (result)
-                {
-                    case SaveValidationResult.ModNotUsed:
-                        if (!CanConvertTo(currentCV))
-                            return GateDecision.Block(new LocalizedString("LOAD_VALIDATION.ModNotUsed", null, locParams));
-                        if (!IsConversionEnabled)
-                            return GateDecision.Block(LocalizedString.Id("VANILLA_CONVERT.EnableFirst"));
-                        return IsDegradedForExpandedLoad
-                            ? GateDecision.Block(DegradedBlockedMessage())
-                            : GateDecision.Conversion(ConversionKind.VanillaSave, VanillaConversionState.UntaggedVanillaCoreValue, currentCV);
-
-                    case SaveValidationResult.CoreValueMismatch:
-                        if (savedCV == NoneModeCoreValue && CanConvertTo(currentCV) && IsConversionEnabled)
-                        {
-                            return IsDegradedForExpandedLoad
-                                ? GateDecision.Block(DegradedBlockedMessage())
-                                : GateDecision.Conversion(ConversionKind.CoreValue1Save, NoneModeCoreValue, currentCV);
-                        }
-
-                        // 28→57：ModeB 存档在 ModeA 下读，且类型路由已挂上；路由没挂上时照常按模式不符拦下
-                        if (IsConversionEnabled && SaveExpansionTypeMapPatch.CanExpand(savedCV, currentCV))
-                        {
-                            return IsDegradedForExpandedLoad
-                                ? GateDecision.Block(DegradedBlockedMessage())
-                                : GateDecision.Conversion(ConversionKind.CoreValue2Save, savedCV, currentCV);
-                        }
-
-                        return GateDecision.Block(new LocalizedString("LOAD_VALIDATION.Mismatch", null, locParams));
-
-                    case SaveValidationResult.LegacyMismatch:
-                        return GateDecision.Block(new LocalizedString("LOAD_VALIDATION.LegacyMismatch", null, locParams));
-                }
+                SaveValidationResult validation = ToValidationResult(SaveGateCore.CheckSave(tag, currentCV));
+                ModLog.Info(Tag, $"{entry} '{save.displayName}'（ID {save.id}）：存档 {DescribeCoreValue(tag.CoreValue)}，当前 CV={currentCV}，结果 {validation}");
             }
 
-            if (IsDegradedForExpandedLoad && !ConsumeDegradedAck(save.id))
+            SaveGateResult result = SaveGateCore.EvaluateSave(tag, input);
+            switch (result.Action)
             {
-                ModLog.Warn(Tag, $"{entry} '{save.displayName}'：本会话降级（{MapExtHealth.ComponentSummary}），需要玩家确认");
-                return GateDecision.Degraded();
-            }
+                case SaveGateAction.Block:
+                    return GateDecision.Block(SaveBlockMessage(result, tag.CoreValue, currentCV));
 
-            return GateDecision.Allow(legacyMatch);
+                case SaveGateAction.OfferConversion:
+                    return GateDecision.Conversion(ToConversionKind(result.Conversion), result.SourceCoreValue, result.TargetCoreValue);
+
+                case SaveGateAction.ConfirmDegraded:
+                    // 降级确认只对会放行的加载弹出；玩家刚选了"仍要加载"就放行，旧版存档照样补标签
+                    if (ConsumeDegradedAck(save.id)) return GateDecision.Allow(result.IsLegacyMatch);
+
+                    ModLog.Warn(Tag, $"{entry} '{save.displayName}'：本会话降级（{MapExtHealth.ComponentSummary}），需要玩家确认");
+                    return GateDecision.Degraded();
+
+                default:
+                    return GateDecision.Allow(result.IsLegacyMatch);
+            }
         }
 
         /// <summary>
-        /// 判定一次开新城：转换请求 → 面积推断的制作模式 → 降级。
-        /// <list type="bullet">
-        /// <item>原版地图而当前为扩展模式：拉伸是事实警告，不受任何开关影响。降级时直接说明并拦下；
-        /// 汇合点只拦；菜单层在 ModeA／ModeB 且启用转换时给"转换／取消"，其余给"返回"与"仍要继续"；</item>
-        /// <item>推断模式与当前模式不一致（包括 None 模式开扩展地图）：按模式不符拦下，受"禁止读档校验"控制；</item>
-        /// <item>面积不可信，或推断出的模式值不属于任何现行模式：放行，载入后按地形实际尺寸判。</item>
-        /// </list>
-        /// 降级确认只对会放行的加载弹出。
+        /// 判定一次开新城：转换请求 → 面积推断的制作模式 → 降级。分支判定见 <see cref="SaveGateCore.EvaluateMap"/>；
+        /// 原版地图的转换与"仍要继续"只在菜单层提供，汇合点只拦。
         /// </summary>
         public static GateDecision EvaluateNewGame(SaveEntry entry, MapInfo map)
         {
@@ -273,59 +240,59 @@ namespace MapExtPDX.SaveLoadSystem
 
             VanillaConversionState.DropStale(map.id);
 
-            int currentCV = PatchManager.CurrentCoreValue;
-            bool trusted = InferMapCoreValue(map.area, out double ratio, out int mapCV);
-            ModLog.Info(Tag, $"{entry} 地图 '{map.displayName}'（ID {map.id}）：面积 {map.area:E4}，比值 {ratio:0.###}，" +
-                             $"推断 CV={mapCV}（{(trusted ? "可信" : "不可信，放行，载入后按地形实际尺寸判")}），当前 CV={currentCV}");
+            SaveGateInput input = CurrentInput(entry == SaveEntry.Convergence);
+            int currentCV = input.CurrentCoreValue;
+            SaveGateMapInference inference = SaveGateCore.InferMap(map.area);
+            int mapCV = inference.CoreValue;
+            ModLog.Info(Tag, $"{entry} 地图 '{map.displayName}'（ID {map.id}）：面积 {map.area:E4}，比值 {inference.Ratio:0.###}，" +
+                             $"推断 CV={mapCV}（{(inference.Trusted ? "可信" : "不可信，放行，载入后按地形实际尺寸判")}），当前 CV={currentCV}");
 
-            if (trusted && mapCV != currentCV)
+            SaveGateResult result = SaveGateCore.EvaluateMap(inference, input);
+            switch (result.Action)
             {
-                if (mapCV == NoneModeCoreValue)
+                case SaveGateAction.Block:
                 {
-                    // 原版地图、当前为扩展模式：地形会被拉伸
-                    if (IsDegradedForExpandedLoad)
+                    Dictionary<string, ILocElement> locParams = MapParams(map, currentCV);
+                    switch (result.Message)
                     {
-                        ModLog.Warn(Tag, $"{entry} 原版地图 '{map.displayName}'：本会话降级（{MapExtHealth.ComponentSummary}），拦下");
-                        return GateDecision.Block(new LocalizedString("SAVE_GATE.DegradedVanillaMap", null, MapParams(map, currentCV)));
+                        case SaveGateMessage.DegradedVanillaMap:
+                            ModLog.Warn(Tag, $"{entry} 原版地图 '{map.displayName}'：本会话降级（{MapExtHealth.ComponentSummary}），拦下");
+                            break;
+
+                        case SaveGateMessage.StretchBlocked:
+                            ModLog.Warn(Tag, $"{entry} 原版地图 '{map.displayName}'：会按 CV={currentCV} 拉伸，汇合点只拦不放");
+                            break;
+
+                        case SaveGateMessage.MapMismatch:
+                            ModLog.Info(Tag, $"{entry} 地图 '{map.displayName}'：为 CV={mapCV} 制作，与当前模式不符，拦下");
+                            locParams.Add("MAP_MODE", LocalizedString.Value(PatchManager.GetModeNameForCoreValue(mapCV)));
+                            break;
                     }
 
-                    if (entry == SaveEntry.Convergence)
-                    {
-                        ModLog.Warn(Tag, $"{entry} 原版地图 '{map.displayName}'：会按 CV={currentCV} 拉伸，汇合点只拦不放");
-                        return GateDecision.Block(new LocalizedString("SAVE_GATE.StretchBlocked", null, MapParams(map, currentCV)));
-                    }
+                    return GateDecision.Block(new LocalizedString(result.MessageKey, null, locParams));
+                }
 
-                    if (CanConvertTo(currentCV) && IsConversionEnabled)
-                    {
-                        ModLog.Info(Tag, $"{entry} 原版地图 '{map.displayName}'：可转换到 CV={currentCV}，弹转换确认");
-                        return GateDecision.Conversion(ConversionKind.VanillaMapNewGame, NoneModeCoreValue, currentCV);
-                    }
+                case SaveGateAction.OfferConversion:
+                    ModLog.Info(Tag, $"{entry} 原版地图 '{map.displayName}'：可转换到 CV={currentCV}，弹转换确认");
+                    return GateDecision.Conversion(ToConversionKind(result.Conversion), result.SourceCoreValue, result.TargetCoreValue);
 
+                case SaveGateAction.StretchWarning:
                     if (!ConsumeStretchAck(map.id))
                     {
                         ModLog.Warn(Tag, $"{entry} 原版地图 '{map.displayName}'：会按 CV={currentCV} 拉伸，弹拉伸警告");
-                        string key = CanConvertTo(currentCV) ? "SAVE_GATE.StretchMessageConvertOff" : "SAVE_GATE.StretchMessage";
-                        return GateDecision.Stretch(new LocalizedString(key, null, MapParams(map, currentCV)));
+                        return GateDecision.Stretch(new LocalizedString(result.MessageKey, null, MapParams(map, currentCV)));
                     }
 
-                    // 玩家刚对这张地图选了"仍要继续"：放行，记下菜单层已提示过（载入后只推通知条）
+                    // 玩家刚对这张地图选了"仍要继续"：放行，记下菜单层已提示过（载入后只推通知条）。拉伸警告不会出现在降级时
                     s_StretchPromptedMapId = map.id;
                     ModLog.Warn(Tag, $"{entry} 原版地图 '{map.displayName}'：玩家已确认仍要继续，按 CV={currentCV} 拉伸");
-                }
-                else if (Mod.Instance?.CurrentSettings?.DisableLoadGameValidation != true)
-                {
-                    ModLog.Info(Tag, $"{entry} 地图 '{map.displayName}'：为 CV={mapCV} 制作，与当前模式不符，拦下");
-                    var locParams = MapParams(map, currentCV);
-                    locParams.Add("MAP_MODE", LocalizedString.Value(PatchManager.GetModeNameForCoreValue(mapCV)));
-                    return GateDecision.Block(new LocalizedString("SAVE_GATE.MapMismatch", null, locParams));
-                }
-                else
-                {
-                    ModLog.Info(Tag, $"{entry} 地图 '{map.displayName}'：模式不符，但已禁止读档校验，放行");
-                }
+                    return GateDecision.Allow();
             }
 
-            if (IsDegradedForExpandedLoad && !ConsumeDegradedAck(map.id))
+            if (result.IsModeMismatchIgnored)
+                ModLog.Info(Tag, $"{entry} 地图 '{map.displayName}'：模式不符，但已禁止读档校验，放行");
+
+            if (result.Action == SaveGateAction.ConfirmDegraded && !ConsumeDegradedAck(map.id))
             {
                 ModLog.Warn(Tag, $"{entry} 地图 '{map.displayName}'：本会话降级（{MapExtHealth.ComponentSummary}），需要玩家确认");
                 return GateDecision.Degraded();
@@ -534,80 +501,75 @@ namespace MapExtPDX.SaveLoadSystem
 
         #region Helpers
 
-        /// <summary>本会话降级且当前为扩展模式：这时加载会把错误尺寸的数据写进存档。</summary>
-        private static bool IsDegradedForExpandedLoad =>
-            MapExtHealth.IsDegraded && PatchManager.CurrentCoreValue > NoneModeCoreValue;
-
-        private static bool IsConversionEnabled => Mod.Instance?.CurrentSettings?.EnableVanillaConversion == true;
-
-        /// <summary>转换只支持 57 km（CV=4）与 28 km（CV=2）。</summary>
-        private static bool CanConvertTo(int coreValue) => coreValue == 4 || coreValue == 2;
-
         /// <summary>
-        /// 存档的模式值判定。<paramref name="savedCV"/>：原版存档为 <see cref="VanillaConversionState.UntaggedVanillaCoreValue"/>，
-        /// 没有标签的旧版 MapExt 存档为 <see cref="LegacySaveCoreValue"/>，标签解析失败为 0。
+        /// 本会话的判定输入：设定开关、降级与 28→57 路由状态。读档与开新城界面的模式提示也用它，按菜单入口（非汇合点）判定。
         /// </summary>
-        private static SaveValidationResult ValidateSave(SaveInfo save, int currentCV,
-            out Dictionary<string, ILocElement> locParams, out int savedCV, out bool legacyMatch)
+        internal static SaveGateInput CurrentInput(bool atConvergence = false) =>
+            new SaveGateInput(
+                currentCoreValue: PatchManager.CurrentCoreValue,
+                conversionEnabled: Mod.Instance?.CurrentSettings?.EnableVanillaConversion == true,
+                validationDisabled: Mod.Instance?.CurrentSettings?.DisableLoadGameValidation == true,
+                sessionDegraded: MapExtHealth.IsDegraded,
+                canExpand28To57: SaveExpansionTypeMapPatch.IsApplied,
+                atConvergence: atConvergence);
+
+        /// <summary>判定日志里的"结果"沿用 <see cref="SaveValidationResult"/> 的成员名（MapExTools 日志诊断按它解析）。</summary>
+        private static SaveValidationResult ToValidationResult(SaveGateCheck check)
         {
-            locParams = new Dictionary<string, ILocElement>();
-            legacyMatch = false;
-            string[] mods = save.modsEnabled;
-
-            // 1. 存档里没有本 Mod：原版存档，只有 None 模式能直接读
-            if (mods == null || !mods.Any(m => m.StartsWith(kModIdentifier, StringComparison.OrdinalIgnoreCase)))
+            switch (check)
             {
-                savedCV = VanillaConversionState.UntaggedVanillaCoreValue;
-                if (currentCV == NoneModeCoreValue) return SaveValidationResult.Success;
-
-                locParams.Add("NONE_MODE", LocalizedString.Value(PatchManager.GetModeNameForCoreValue(NoneModeCoreValue)));
-                return SaveValidationResult.ModNotUsed;
+                case SaveGateCheck.ModNotUsed: return SaveValidationResult.ModNotUsed;
+                case SaveGateCheck.CoreValueMismatch: return SaveValidationResult.CoreValueMismatch;
+                case SaveGateCheck.LegacyMismatch: return SaveValidationResult.LegacyMismatch;
+                default: return SaveValidationResult.Success;
             }
-
-            // 2. 用过本 Mod 但没有模式值标签：旧版存档，按 57 km 处理
-            string entry = mods.FirstOrDefault(m => m.StartsWith(MetaDataExtenderPatch.CoreValueKeyPrefix));
-            if (string.IsNullOrEmpty(entry))
-            {
-                savedCV = LegacySaveCoreValue;
-                if (currentCV == LegacySaveCoreValue)
-                {
-                    legacyMatch = true;
-                    return SaveValidationResult.Success;
-                }
-
-                locParams.Add("LEGACY_MODE", LocalizedString.Value(PatchManager.GetModeNameForCoreValue(LegacySaveCoreValue)));
-                return SaveValidationResult.LegacyMismatch;
-            }
-
-            // 3. 带标签：与当前模式比较；解析失败也算不符
-            if (!int.TryParse(entry.Substring(MetaDataExtenderPatch.CoreValueKeyPrefix.Length), out savedCV))
-            {
-                ModLog.Warn(Tag, $"无法解析模式值标签 '{entry}'，按不符处理");
-                savedCV = 0;
-            }
-
-            if (savedCV == currentCV) return SaveValidationResult.Success;
-
-            locParams.Add("SAVED_MODE", LocalizedString.Value(PatchManager.GetModeNameForCoreValue(savedCV)));
-            locParams.Add("CURRENT_MODE", LocalizedString.Value(PatchManager.GetModeNameForCoreValue(currentCV)));
-            return SaveValidationResult.CoreValueMismatch;
         }
+
+        private static ConversionKind ToConversionKind(SaveGateConversion conversion)
+        {
+            switch (conversion)
+            {
+                case SaveGateConversion.VanillaSave: return ConversionKind.VanillaSave;
+                case SaveGateConversion.CoreValue1Save: return ConversionKind.CoreValue1Save;
+                case SaveGateConversion.CoreValue2Save: return ConversionKind.CoreValue2Save;
+                case SaveGateConversion.VanillaMapNewGame: return ConversionKind.VanillaMapNewGame;
+                default: throw new ArgumentOutOfRangeException(nameof(conversion), conversion, "转换动作缺少转换种类");
+            }
+        }
+
+        /// <summary>读档被拦下时的说明：按核心给出的文案键补上参数。</summary>
+        private static LocalizedString SaveBlockMessage(SaveGateResult result, int savedCV, int currentCV)
+        {
+            switch (result.Message)
+            {
+                case SaveGateMessage.ModNotUsed:
+                    return new LocalizedString(result.MessageKey, null,
+                        new Dictionary<string, ILocElement> { { "NONE_MODE", ModeName(NoneModeCoreValue) } });
+
+                case SaveGateMessage.LegacyMismatch:
+                    return new LocalizedString(result.MessageKey, null,
+                        new Dictionary<string, ILocElement> { { "LEGACY_MODE", ModeName(LegacySaveCoreValue) } });
+
+                case SaveGateMessage.Mismatch:
+                    return new LocalizedString(result.MessageKey, null, new Dictionary<string, ILocElement>
+                    {
+                        { "SAVED_MODE", ModeName(savedCV) },
+                        { "CURRENT_MODE", ModeName(currentCV) },
+                    });
+
+                case SaveGateMessage.DegradedBlocked:
+                    return DegradedBlockedMessage();
+
+                default:
+                    // VANILLA_CONVERT.EnableFirst：没有参数
+                    return LocalizedString.Id(result.MessageKey);
+            }
+        }
+
+        private static ILocElement ModeName(int coreValue) => LocalizedString.Value(PatchManager.GetModeNameForCoreValue(coreValue));
 
         private static string DescribeCoreValue(int savedCV) =>
             savedCV == VanillaConversionState.UntaggedVanillaCoreValue ? "无 MapExt 标记（原版）" : $"CV={savedCV}";
-
-        /// <summary>
-        /// 按 <c>MapInfo.area</c> 推断地图的制作模式。返回是否可信：
-        /// 比值要接近某个整数的平方，且这个整数是现行模式之一（面积反映的是分块而不是地形，
-        /// 极少数异常面积比值对应的 CV 不属于任何现行模式，视为不可信交由载入后按地形实际尺寸判）。
-        /// </summary>
-        private static bool InferMapCoreValue(float area, out double ratio, out int mapCV)
-        {
-            ratio = area / kVanillaTileArea;
-            mapCV = (int)Math.Round(Math.Sqrt(Math.Max(ratio, 0d)));
-            double square = (double)mapCV * mapCV;
-            return mapCV >= 1 && Math.Abs(ratio - square) <= kAreaRatioTolerance * square && PatchManager.IsKnownCoreValue(mapCV);
-        }
 
         private static Dictionary<string, ILocElement> MapParams(MapInfo map, int currentCV) =>
             new Dictionary<string, ILocElement>
