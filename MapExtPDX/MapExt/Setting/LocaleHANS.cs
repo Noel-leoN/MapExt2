@@ -189,10 +189,10 @@ namespace MapExtPDX
                 // ============================================================
                 // Tab 2: EconomyEX
                 // ============================================================
-                { m_Setting.GetOptionTabLocaleID(ModSettings.kMiscTab), "EconomyEX" },
+                { m_Setting.GetOptionTabLocaleID(ModSettings.kMiscTab), "经济修复与优化" },
 
                 // --- Group: 经济子系统开关 ---
-                { m_Setting.GetOptionGroupLocaleID(ModSettings.kEcoSystemEnableGroup), "经济子系统开关" },
+                { m_Setting.GetOptionGroupLocaleID(ModSettings.kEcoSystemEnableGroup), "经济子系统开关 (重启游戏后生效)" },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDemandEcoSystem)), "├─ RCI 需求调节系统组" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableDemandEcoSystem)),
@@ -241,6 +241,11 @@ namespace MapExtPDX
                     m_Setting.GetOptionWarningLocaleID(nameof(ModSettings.ResetEcoSystemToggles)),
                     "确认要将所有经济子系统开关重置为默认值吗？"
                 },
+                // --- 首页：推荐配套工具（不显示组名，排在"兼容性与运行状态"之前）---
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.CompanionToolTip)), "推荐使用MapExTools获取更多设置和更全冲突预检(详见Mod网页)" },
+
+                // --- 首页末尾：兼容性与运行状态 ---
+                { m_Setting.GetOptionGroupLocaleID(ModSettings.kStatusGroup), "兼容性与运行状态" },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DetectedConflictMods)), "检测到的冲突Mod" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DetectedConflictMods)),
@@ -254,9 +259,9 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.SystemStatusReport)), "系统状态" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.SystemStatusReport)),
-                    "经济系统替换对的实时状态报告。"
+                    "本次运行的状态：关键补丁未能完整挂上时显示 DEGRADED（降级）；地图尺寸模式或经济分组改动后需重启才生效时显示 Restart pending（待重启）；其后是经济替换系统的检查结果。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.RefreshStatus)), "↻ 刷新状态" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.RefreshStatus)), "刷新状态" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.RefreshStatus)),
                     "点击手动刷新冲突检测和系统状态显示。"
@@ -762,7 +767,7 @@ namespace MapExtPDX
                     " - HighRent Buildings：高租金警告建筑数\n\n" +
                     "点击“刷新”更新。此诊断仅读取数据，不影响游戏状态。"
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.RefreshPopDiag)), "↻ 刷新诊断" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.RefreshPopDiag)), "刷新诊断" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.RefreshPopDiag)),
                     "点击以查询当前 ECS 世界中的人口健康度指标。结果显示在上方。"

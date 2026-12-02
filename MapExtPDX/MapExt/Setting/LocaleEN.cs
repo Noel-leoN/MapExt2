@@ -216,7 +216,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionTabLocaleID(ModSettings.kMiscTab), "EconomyEX" },
 
                 // --- Group: Economy System Toggles ---
-                { m_Setting.GetOptionGroupLocaleID(ModSettings.kEcoSystemEnableGroup), "Economy System Toggles" },
+                { m_Setting.GetOptionGroupLocaleID(ModSettings.kEcoSystemEnableGroup), "Economy System Toggles (Applies After Restart)" },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDemandEcoSystem)),
                     "├─ RCI Demand Systems"
@@ -274,6 +274,14 @@ namespace MapExtPDX
                     m_Setting.GetOptionWarningLocaleID(nameof(ModSettings.ResetEcoSystemToggles)),
                     "Are you sure you want to reset all economy system toggles to defaults?"
                 },
+                // --- 首页：推荐配套工具（不显示组名，排在"兼容性与运行状态"之前）---
+                {
+                    m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.CompanionToolTip)),
+                    "MapExTools: more settings, full conflict checks (see mod page)"
+                },
+
+                // --- 首页末尾：兼容性与运行状态 ---
+                { m_Setting.GetOptionGroupLocaleID(ModSettings.kStatusGroup), "Compatibility and Runtime Status" },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.DetectedConflictMods)), "Detected Conflict Mods" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DetectedConflictMods)),
@@ -287,9 +295,9 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.SystemStatusReport)), "System Status" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.SystemStatusReport)),
-                    "Real-time status of economy system replacement pairs."
+                    "Runtime status of this session: shows DEGRADED if a critical patch failed to apply, and \"Restart pending\" if the map size mode or economy groups were changed and need a restart; then the economy system replacement checks."
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.RefreshStatus)), "↻ Refresh Status" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.RefreshStatus)), "Refresh Status" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.RefreshStatus)),
                     "Click to manually refresh conflict detection and system status display."
@@ -907,7 +915,7 @@ namespace MapExtPDX
                     " - HighRent Buildings: buildings with the high-rent warning flag\n\n" +
                     "Click 'Refresh' to update. This is a read-only diagnostic and does not affect the game state."
                 },
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.RefreshPopDiag)), "↻ Refresh Diagnostics" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.RefreshPopDiag)), "Refresh Diagnostics" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.RefreshPopDiag)),
                     "Click to query the current ECS world for population health metrics. Results are displayed above."

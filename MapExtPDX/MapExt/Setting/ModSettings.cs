@@ -85,13 +85,16 @@ namespace MapExtPDX
     //[FileLocation(nameof(MapExtPDX))]
     [FileLocation("ModsSettings/" + Mod.ModName + "/" + Mod.ModName)]
     [SettingsUITabOrder(kMapSizeModeTab, kMiscTab, kRentControlTab, kPerformanceToolTab, kUITab, kDebugTab)]
+    // 首页：kApplyModeGroup 显式列出，保证推荐配套工具一行与"兼容性与运行状态"依次排在"应用设置"之后
     [SettingsUIGroupOrder(kMainModeGroup, kSaveConvertGroup, kResetGroup, kInfoGroup, kEcoGroup, kNoteGroup,
+        kApplyModeGroup, kCompanionGroup, kStatusGroup,
         kEcoSystemEnableGroup, kPathfindingGroup, kEcoBehaviorGroup,
         kTerrainWaterOptGroup, kTerrainPerfGroup,
         kLandValueFactorGroup, kRentFormulaGroup,
         kNoDogsGroup, kNoTrafficGroup, kEditorToolGroup, kInGameUIGroup, kDashboardSectionsGroup, kPopDiagGroup, kDebugGroup)]
     // kMainModeGroup 不显示组名：页签名“地图尺寸”与首项“地图尺寸模式”已说明内容，再显示组名会重复
-    [SettingsUIShowGroupName(kSaveConvertGroup, kResetGroup, kEcoGroup,
+    // kSaveConvertGroup 不显示组名：首项“地图扩展转换（实验性）”已说明，“禁用背景世界地图”也不算存档转换；省一行，首页不必滚动
+    [SettingsUIShowGroupName(kResetGroup, kEcoGroup, kStatusGroup,
         kEcoSystemEnableGroup, kPathfindingGroup, kEcoBehaviorGroup,
         kTerrainWaterOptGroup, kTerrainPerfGroup,
         kLandValueFactorGroup, kRentFormulaGroup,
@@ -110,6 +113,7 @@ namespace MapExtPDX
 
         // === Group 常量 ===
         // -- 首页 Tab --
+        public const string kCompanionGroup = "Companion";
         public const string kMainModeGroup = "MainMode";
         public const string kApplyModeGroup = "ApplyMode";
         public const string kInfoGroup = "GameInfo";
@@ -117,6 +121,7 @@ namespace MapExtPDX
         public const string kNoteGroup = "Warning";
         public const string kSaveConvertGroup = "SaveConvert";
         public const string kResetGroup = "Reset";
+        public const string kStatusGroup = "Status";
 
         // -- EconomyEX Tab --
         public const string kEcoSystemEnableGroup = "EcoSystemEnable";
@@ -193,6 +198,14 @@ namespace MapExtPDX
                 ModeRestartPrompt.Show(PatchModeChoice);
             }
         }
+
+        /// <summary>
+        /// 推荐配套工具 MapExTools 的一行说明，排在"兼容性与运行状态"之前（文案提到完整的冲突预检）。
+        /// 多行文字控件只显示本地化文字，不读取值，也不写入设定文件。
+        /// </summary>
+        [SettingsUISection(kMapSizeModeTab, kCompanionGroup)]
+        [SettingsUIMultilineText]
+        public string CompanionToolTip => string.Empty;
 
         #endregion
 
@@ -1072,22 +1085,31 @@ namespace MapExtPDX
 
         #region Conflict Monitoring
 
+        // 以下四项显示在首页末尾的"兼容性与运行状态"组：系统状态含降级与待重启（模式改动也算），与所有玩家相关。
+        // 为缩短首页：冲突警告没有内容时隐藏；刷新按钮只在游戏内起作用（ForceCheck 非游戏模式直接返回），主菜单隐藏
+
         /// <summary>启动时检测到的已知冲突 Mod 列表，由 ModConflictDetector 填充</summary>
-        [SettingsUISection(kMiscTab, kEcoSystemEnableGroup)]
+        [SettingsUISection(kMapSizeModeTab, kStatusGroup)]
         public string DetectedConflictMods => _detectedConflictMods;
         internal string _detectedConflictMods = "Not scanned";
 
-        /// <summary>冲突警告信息，由 Mod.OnLoadCore 经 ModConflictDetector 更新</summary>
-        [SettingsUISection(kMiscTab, kEcoSystemEnableGroup)]
+        /// <summary>冲突警告的默认值，表示没有警告；此时界面不显示"冲突警告"一项</summary>
+        internal const string kNoConflictWarning = "None";
+
+        /// <summary>冲突警告信息，由 Mod.OnLoadCore 经 ModConflictDetector 更新；没有警告时隐藏</summary>
+        [SettingsUISection(kMapSizeModeTab, kStatusGroup)]
+        [SettingsUIHideByCondition(typeof(ModSettings), nameof(IsConflictWarningEmpty))]
         public string ConflictWarning => _conflictWarning;
-        internal string _conflictWarning = "None";
+        internal string _conflictWarning = kNoConflictWarning;
+
+        public bool IsConflictWarningEmpty => _conflictWarning == kNoConflictWarning;
 
         /// <summary>
         /// 系统状态报告概要。模式或经济分组已改动、要重启才生效时，前面加上"待重启"与差异摘要
         /// （对照 <see cref="AppliedConfig"/>：本会话按 OnLoad 时的配置运行）；
         /// 本会话处于降级状态时，最前面再加上降级标签（见 <see cref="MapExtHealth"/>）。
         /// </summary>
-        [SettingsUISection(kMiscTab, kEcoSystemEnableGroup)]
+        [SettingsUISection(kMapSizeModeTab, kStatusGroup)]
         public string SystemStatusReport
         {
             get
@@ -1105,9 +1127,10 @@ namespace MapExtPDX
         /// <summary>InGame UI 悬停提示：列出已禁用/启用的系统组详情</summary>
         internal string _systemStatusTooltip = "";
 
-        /// <summary>手动刷新状态按钮，触发 ConflictMonitoringSystem 即时检查</summary>
-        [SettingsUISection(kMiscTab, kEcoSystemEnableGroup)]
+        /// <summary>手动刷新状态按钮，触发 ConflictMonitoringSystem 即时检查；只在游戏内起作用，主菜单隐藏</summary>
+        [SettingsUISection(kMapSizeModeTab, kStatusGroup)]
         [SettingsUIButton]
+        [SettingsUIHideByCondition(typeof(ModSettings), nameof(IsInMainMenu))]
         public bool RefreshStatus
         {
             set
