@@ -1,6 +1,7 @@
 import { ModRegistrar } from "cs2/modding";
 import { preloadImages } from "cs2/utils";
 import { MapExtButton } from "components/MapExtButton";
+import { registerSaveMapMenuGateUI } from "components/SaveMapMenuGateUI";
 import mapIcon from "./assets/map-icon.svg";
 
 try {
@@ -16,6 +17,14 @@ const register: ModRegistrar = (moduleRegistry) => {
         moduleRegistry.append("GameTopLeft", MapExtButton);
     } catch (err) {
         console.error("[MapExt2] Failed to register UI module:", err);
+    }
+
+    try {
+        // 读档、存盘与开新城界面的模式提示：与局内按钮分开隔离，菜单模块改名只让这部分降级
+        // registry 抛的是字符串而不是 Error，日志用 String(err)
+        registerSaveMapMenuGateUI(moduleRegistry);
+    } catch (err) {
+        console.error("[MapExt2] Failed to register menu gate UI:", String(err));
     }
 };
 

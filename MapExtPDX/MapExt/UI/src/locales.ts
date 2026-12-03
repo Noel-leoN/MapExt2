@@ -112,6 +112,28 @@ export const locales = {
         findHomeMax: "Max pathfind cost for all home-searching households (moving and homeless). With the related pathing groups enabled, it also applies to essential trips (home/work/school) and moving away.\nDefault: 200000",
         findSchoolMax: "Max pathfind cost for children finding an elementary school.\nDefault: 10000",
         pathfindingOptionHint: "More pathfinding options (Company Delivery, High School, College, University) are available in Options > #MapExt > EconomyEX > Pathfinding Cost Limits.",
+
+        // === 读档与开新城界面的模式提示 ===
+        // 占位符：{SAVE} 存档尺寸、{MAP} 地图尺寸、{CURRENT} 本会话尺寸、{CONFIGURED} 设置里选的尺寸
+        menuSizeLabel: "Map size",
+        menuVanillaSave: "vanilla save",
+        menuSaveMatch: "Matches the current mode ({CURRENT}). Loads directly.",
+        menuSaveConvertible: "Saved at {SAVE}; current mode is {CURRENT}. You'll be asked to confirm a conversion.",
+        menuSaveConvertibleWhenEnabled: "Saved at {SAVE}; current mode is {CURRENT}. Loading will be blocked.",
+        menuSaveMismatch: "Saved at {SAVE}; current mode is {CURRENT}. Mode mismatch: loading will be blocked.",
+        menuSaveUnchecked: "Saved at {SAVE}; current mode is {CURRENT}. \"Skip Map Size Check on Load\" is on, so it won't be blocked, but the mismatch may corrupt the save.",
+        menuSaveDegradedConfirm: "Some critical MapExt components failed to load this session. You'll be asked to confirm before loading.",
+        menuSaveDegradedBlocked: "Some critical MapExt components failed to load this session. No conversion is offered; loading will be blocked.",
+        menuMapMatch: "Matches the current mode ({CURRENT}). Starts directly.",
+        menuMapConvertible: "Vanilla 14 km map; current mode is {CURRENT}. You'll be asked to confirm a conversion.",
+        menuMapStretched: "Vanilla 14 km map; current mode is {CURRENT}. The terrain will be stretched; you'll be warned first and can continue.",
+        menuMapMismatch: "Made for {MAP}; current mode is {CURRENT}. Mode mismatch: starting will be blocked.",
+        menuMapUnchecked: "Made for {MAP}; current mode is {CURRENT}. \"Skip Map Size Check on Load\" is on, so it won't be blocked.",
+        menuMapUnknown: "The map size can't be told from its area. It will be checked against the actual terrain after loading.",
+        menuMapDegradedConfirm: "Some critical MapExt components failed to load this session. You'll be asked to confirm before starting.",
+        menuMapDegradedBlocked: "Some critical MapExt components failed to load this session. Vanilla maps can't start a new city in the current mode.",
+        menuHintEnableConversion: "Enable \"⚠ Map Extension Conversion\" to convert it.",
+        menuRestartPending: "{CONFIGURED} is selected in Options and takes effect after restarting the game. Checks still use {CURRENT}.",
     },
     zh: {
         // === 核心参数 ===
@@ -218,6 +240,27 @@ export const locales = {
         findHomeMax: "全部找房家庭（含常规搬家与流浪家庭）的最大寻路成本上限；启用相关寻路系统组后，也用于回家、上班、上学等刚需出行与搬离城市。\n默认值：200000",
         findSchoolMax: "孩子找小学的最大寻路成本。\n默认值：10000",
         pathfindingOptionHint: "更多寻路参数（公司货运、高中、学院(大专)、大学）请前往 选项 > #大地图 > 经济修复与优化 > 寻路成本上限 调节。",
+
+        // === 读档与开新城界面的模式提示 ===
+        menuSizeLabel: "地图尺寸",
+        menuVanillaSave: "原版存档",
+        menuSaveMatch: "与当前模式 {CURRENT} 相符，可直接读档。",
+        menuSaveConvertible: "存档为 {SAVE}，当前为 {CURRENT}：读档时会先确认转换。",
+        menuSaveConvertibleWhenEnabled: "存档为 {SAVE}，当前为 {CURRENT}：读档会被拦下。",
+        menuSaveMismatch: "存档为 {SAVE}，当前为 {CURRENT}：模式不符，读档会被拦下。",
+        menuSaveUnchecked: "存档为 {SAVE}，当前为 {CURRENT}：已开启「关闭读档尺寸检查」，不会拦下，但模式不符可能损坏存档。",
+        menuSaveDegradedConfirm: "本次游戏有 MapExt 关键组件加载失败：读档前会先确认。",
+        menuSaveDegradedBlocked: "本次游戏有 MapExt 关键组件加载失败：不提供转换，读档会被拦下。",
+        menuMapMatch: "与当前模式 {CURRENT} 相符，可直接开始。",
+        menuMapConvertible: "原版 14 km 地图，当前为 {CURRENT}：开始时会先确认转换。",
+        menuMapStretched: "原版 14 km 地图，当前为 {CURRENT}：地形会被拉伸，开始前会先警告，可以继续。",
+        menuMapMismatch: "地图按 {MAP} 制作，当前为 {CURRENT}：模式不符，开始会被拦下。",
+        menuMapUnchecked: "地图按 {MAP} 制作，当前为 {CURRENT}：已开启「关闭读档尺寸检查」，不会拦下。",
+        menuMapUnknown: "无法从地图面积判断尺寸：开始后按地形的实际尺寸判定。",
+        menuMapDegradedConfirm: "本次游戏有 MapExt 关键组件加载失败：开始前会先确认。",
+        menuMapDegradedBlocked: "本次游戏有 MapExt 关键组件加载失败：原版地图不能在当前模式下开新城。",
+        menuHintEnableConversion: "启用「⚠ 地图扩展转换」后可以转换。",
+        menuRestartPending: "设置里已选 {CONFIGURED}，重启游戏后生效；当前仍按 {CURRENT} 判定。",
     },
     zhHant: {
         // === 核心参数 ===
@@ -324,6 +367,27 @@ export const locales = {
         findHomeMax: "全部找房家庭（含常規搬家與流浪家庭）的最大尋路成本上限；啟用相關尋路系統組後，也用於回家、上班、上學等剛需出行與搬離城市。\n預設值：200000",
         findSchoolMax: "孩子找小學的最大尋路成本。\n預設值：10000",
         pathfindingOptionHint: "更多尋路參數（公司貨運、高中、學院(大專)、大學）請前往 選項 > #大地圖 > 經濟修復與最佳化 > 尋路成本上限 調節。",
+
+        // === 读档与开新城界面的模式提示 ===
+        menuSizeLabel: "地圖尺寸",
+        menuVanillaSave: "原版存檔",
+        menuSaveMatch: "與當前模式 {CURRENT} 相符，可直接讀檔。",
+        menuSaveConvertible: "存檔為 {SAVE}，當前為 {CURRENT}：讀檔時會先確認轉換。",
+        menuSaveConvertibleWhenEnabled: "存檔為 {SAVE}，當前為 {CURRENT}：讀檔會被攔下。",
+        menuSaveMismatch: "存檔為 {SAVE}，當前為 {CURRENT}：模式不符，讀檔會被攔下。",
+        menuSaveUnchecked: "存檔為 {SAVE}，當前為 {CURRENT}：已開啟「關閉讀檔尺寸檢查」，不會攔下，但模式不符可能損壞存檔。",
+        menuSaveDegradedConfirm: "本次遊戲有 MapExt 關鍵元件載入失敗：讀檔前會先確認。",
+        menuSaveDegradedBlocked: "本次遊戲有 MapExt 關鍵元件載入失敗：不提供轉換，讀檔會被攔下。",
+        menuMapMatch: "與當前模式 {CURRENT} 相符，可直接開始。",
+        menuMapConvertible: "原版 14 km 地圖，當前為 {CURRENT}：開始時會先確認轉換。",
+        menuMapStretched: "原版 14 km 地圖，當前為 {CURRENT}：地形會被拉伸，開始前會先警告，可以繼續。",
+        menuMapMismatch: "地圖按 {MAP} 製作，當前為 {CURRENT}：模式不符，開始會被攔下。",
+        menuMapUnchecked: "地圖按 {MAP} 製作，當前為 {CURRENT}：已開啟「關閉讀檔尺寸檢查」，不會攔下。",
+        menuMapUnknown: "無法從地圖面積判斷尺寸：開始後按地形的實際尺寸判定。",
+        menuMapDegradedConfirm: "本次遊戲有 MapExt 關鍵元件載入失敗：開始前會先確認。",
+        menuMapDegradedBlocked: "本次遊戲有 MapExt 關鍵元件載入失敗：原版地圖不能在當前模式下開新城。",
+        menuHintEnableConversion: "啟用「⚠ 地圖擴展轉換」後可以轉換。",
+        menuRestartPending: "設定裡已選 {CONFIGURED}，重啟遊戲後生效；當前仍按 {CURRENT} 判定。",
     }
 };
 

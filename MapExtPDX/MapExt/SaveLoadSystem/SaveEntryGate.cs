@@ -495,6 +495,17 @@ namespace MapExtPDX.SaveLoadSystem
             return map;
         }
 
+        /// <summary>
+        /// 主菜单的存档列表绑定，供读档与存盘界面的模式提示（<c>MapExtMenuUISystem</c>）取用，与闸门共用同一个 <c>FieldInfo</c>。
+        /// 取不到返回 null、不记日志：调用方只取一次并自己记一次 Warn（<see cref="ReadMenuBinding{T}"/> 每次失败都记 Error，不能逐帧调用）。
+        /// </summary>
+        internal static ValueBinding<List<SaveInfo>> GetMenuSavesBinding(MenuUISystem menu) =>
+            menu == null ? null : s_SavesBindingField?.GetValue(menu) as ValueBinding<List<SaveInfo>>;
+
+        /// <summary>主菜单的地图列表绑定，供开新城界面的模式提示取用；约定同 <see cref="GetMenuSavesBinding"/>。</summary>
+        internal static ValueBinding<List<MapInfo>> GetMenuMapsBinding(MenuUISystem menu) =>
+            menu == null ? null : s_MapsBindingField?.GetValue(menu) as ValueBinding<List<MapInfo>>;
+
         #endregion
 
         // === Helpers ===
