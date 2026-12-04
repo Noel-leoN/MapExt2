@@ -750,33 +750,61 @@ namespace MapExtPDX.SaveLoadSystem
         }
 
         /// <summary>
-        /// 界面就绪就立刻弹；启动阶段（主菜单还没加载）等主菜单加载完成后再弹，
-        /// 并延后一帧，排在其他 Mod 的加载完成对话框之后。
+        /// 界面处于 WorldReady 且无加载画面时立刻弹；启动阶段（主菜单还没加载）先等主菜单加载完成，
+        /// 再经 MainThreadDispatcher 轮询等到 !isGameLoading &amp;&amp; WorldReady 后弹出（避免加载画面期间
+        /// app.confirmationDialog 无人订阅而静默丢窗，并排在其他 Mod 的加载完成对话框之后）。
         /// </summary>
         private static void ShowWhenUiReady(Action show)
         {
             GameManager gm = GameManager.instance;
-            if (gm == null) return;
+            if (gm == null || IsGameTerminating(gm)) return;
 
-            if (gm.gameMode != GameMode.Other)
+            if (gm.gameMode != GameMode.Other && !gm.isGameLoading && gm.state == GameManager.State.WorldReady)
             {
                 Show(show);
                 return;
             }
 
-            GameManager.EventGamePreload handler = null;
-            handler = (purpose, mode) =>
+            if (gm.gameMode == GameMode.Other)
             {
-                if (mode != GameMode.MainMenu) return;
-                gm.onGameLoadingComplete -= handler;
-                MainThreadDispatcher.RegisterUpdater(() =>
+                GameManager.EventGamePreload handler = null;
+                handler = (purpose, mode) =>
                 {
-                    Show(show);
-                    return true;
-                });
-            };
-            gm.onGameLoadingComplete += handler;
+                    if (mode != GameMode.MainMenu) return;
+                    gm.onGameLoadingComplete -= handler;
+                    ShowWhenWorldReady(show);
+                };
+                gm.onGameLoadingComplete += handler;
+                return;
+            }
+
+            ShowWhenWorldReady(show);
         }
+
+        private static void ShowWhenWorldReady(Action show)
+        {
+            MainThreadDispatcher.RegisterUpdater(() =>
+            {
+                try
+                {
+                    if (Mod.IsUnloading) return true;
+                    GameManager gm = GameManager.instance;
+                    if (gm == null || IsGameTerminating(gm)) return true;
+                    if (gm.isGameLoading || gm.state != GameManager.State.WorldReady) return false;
+                    Show(show);
+                }
+                catch (Exception ex)
+                {
+                    ModLog.Warn(Tag, $"延迟显示对话框失败：{ex.Message}");
+                }
+                return true;
+            });
+        }
+
+        private static bool IsGameTerminating(GameManager gm) =>
+            gm.state == GameManager.State.Quitting
+            || gm.state == GameManager.State.WorldDisposed
+            || gm.state == GameManager.State.Terminated;
 
         private static void Show(Action show)
         {

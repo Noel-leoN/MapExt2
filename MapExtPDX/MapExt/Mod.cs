@@ -79,6 +79,14 @@ namespace MapExtPDX
         /// </summary>
         public void OnLoad(UpdateSystem updateSystem)
         {
+            // 退出窗口守卫：GameManager.TerminateGame 销毁 World 后若 playset 变化触发重新初始化，
+            // updateSystem.World 已为 null；继续运行会在 UpdateAt 抛 NRE 并误报初始化失败
+            if (updateSystem?.World == null)
+            {
+                ModLog.Warn(Tag, "跳过 OnLoad：updateSystem 或其 World 为空（可能处于游戏退出阶段）");
+                return;
+            }
+
             try
             {
                 OnLoadCore(updateSystem);
