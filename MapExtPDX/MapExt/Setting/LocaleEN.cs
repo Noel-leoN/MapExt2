@@ -263,7 +263,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)),
-                    "Replaces PersonalCarAI, TaxiAI, LeisureSystem, and FindSchoolSystem with modded versions that use configurable MaxCost limits per travel purpose. Prevents vehicles from disappearing mid-route on large maps due to pathfinding cost exceeding the hardcoded 17000 cap.\n\n⚠️ Incompatible with mods that modify the same vehicle AI systems!\n⚠️ Restart Required.\n\n⚠️ Default: OFF (Beta)."
+                    "Replaces PersonalCarAI, TaxiAI, and FindSchoolSystem with modded versions that use configurable MaxCost limits per travel purpose (LeisureSystem temporarily falls back to vanilla in CS2 1.7.0f). Prevents vehicles from disappearing mid-route on large maps due to pathfinding cost exceeding the hardcoded 17000 cap.\n\n⚠️ Incompatible with mods that modify the same vehicle AI systems!\n⚠️ Restart Required.\n\n⚠️ Default: OFF (Beta)."
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ResetEcoSystemToggles)), "Reset" },
                 {
@@ -324,7 +324,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LeisureMaxCost)),
-                    "Controls the maximum travel cost citizens are willing to endure to visit parks, landmarks, or sightseeing. A lower value prevents excessive pathfinding for aimless wandering.\n" +
+                    "Controls the maximum travel cost for the leisure trip leg when heading to a chosen destination (TripNeeded and PersonalCarAI). Since CS2 1.7.0f, leisure venue selection is handled by vanilla LeisureSystem with its dynamic TripPriority limit (default ~4250–12750), so this option only caps the trip leg after a destination is chosen.\n" +
                     "★ Recommended values:\n" +
                     " - 14km / 28km: 8000 ~ 12000\n" +
                     " - 57km / 114km: 12000 ~ 20000"
@@ -442,6 +442,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.ShoppingTrafficReduction)),
+                    "[Hidden / Inactive in CS2 1.7.0f — household shopping aligns with vanilla 1.7.0f; retained for .coc compatibility, pending future evaluation]\n\n" +
                     "Controls how much city population suppresses per-household shopping probability. " +
                     "Formula: shopChance = 200 / sqrt(factor × population).\n" +
                     "Higher values mean faster probability decay as population grows, reducing commercial trade volume.\n\n" +
@@ -530,6 +531,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LeisureCandidateCap)),
+                    "[Hidden / Inactive in CS2 1.7.0f — leisure pathfinding temporarily falls back to vanilla; retained for .coc compatibility, pending future evaluation]\n\n" +
                     "Maximum number of qualified leisure venue candidates a leisure pathfind request collects from each entity chunk. " +
                     "Once the cap is reached, that chunk's scan exits early (Early Exit) instead of scoring every venue in it. " +
                     "Because the scan runs in parallel across chunks, the total candidates handed to the A* engine is roughly this cap times the number of chunks.\n" +

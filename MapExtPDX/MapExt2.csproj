@@ -130,6 +130,9 @@
 		<Compile Remove="MapExt\UI\**" />
 		<EmbeddedResource Remove="MapExt\UI\**" />
 		<None Remove="MapExt\UI\node_modules\**" />
+		<!-- 1.7.0f 休闲与公园叠加区重构后暂退原版引擎，排除编译留档备查 -->
+		<Compile Remove="MapExt\ReBurstSystem\EcoSystems\Shared\F5_LeisureSystemMod.cs" />
+		<Compile Remove="MapExt\ReBurstSystem\EcoSystems\Shared\PathfindSetup\LeisureHandler.cs" />
 	</ItemGroup>
 
 	<!-- 模式副本：ModeA 是唯一源码；ModeB–E 与各模式的 XCellMapSystemRe_ModeX.cs 由 ModeSources.Generate.ps1

@@ -33,7 +33,7 @@ namespace MapExtPDX.MapExt.Core
         /// <summary>Realistic PathFinding — 与居民 AI 及消费采购寻路系统组替换同一批原版系统</summary>
         public static bool HasRealisticPathFinding { get; private set; }
 
-        /// <summary>Time2Work (Realistic Trips) — 与休闲、吸引力及租金调整系统存在运行交集</summary>
+        /// <summary>Time2Work (Realistic Trips) — 与吸引力及租金调整系统存在运行交集</summary>
         public static bool HasTime2Work { get; private set; }
 
         /// <summary>Realistic Parking — 与下游 AI 组的 PersonalCarAISystem 替换存在交集</summary>
@@ -131,7 +131,12 @@ namespace MapExtPDX.MapExt.Core
                 return "RWH";
             if (asmName.Contains("RealisticPathFinding"))
                 return "RealisticPathFinding";
-            if (asmName.Contains("Time2Work"))
+            // Time2Work 已于 1.7.0f 移出 RuntimeAutoDisableTargets（休闲暂退原版），
+            // 但仍与 RentAdjustSystem / AttractionSystem 存在交集，显式保留 PDX ID 与程序集名指纹
+            // （NightShift 维持原精准匹配，避免误伤含 NightShift 子串的无关模组）
+            if (string.Equals(pdxId, "77171", StringComparison.Ordinal) ||
+                string.Equals(asmName, "NightShift", StringComparison.OrdinalIgnoreCase) ||
+                asmName.IndexOf("Time2Work", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "Time2Work";
             if (asmName.Contains("RealisticParking"))
                 return "RealisticParking";
@@ -158,8 +163,8 @@ namespace MapExtPDX.MapExt.Core
                     break;
                 case "Time2Work":
                     HasTime2Work = true;
-                    AddSummaryUnique("Time2Work (LeisureSystem, RentAdjustSystem)");
-                    ModLog.Warn(Tag, $"检测到潜在冲突 Mod: {modDisplay} (与休闲、吸引力及租金调整系统存在交集)");
+                    AddSummaryUnique("Time2Work (RentAdjustSystem)");
+                    ModLog.Warn(Tag, $"检测到潜在冲突 Mod: {modDisplay} (与吸引力及租金调整系统存在交集)");
                     break;
                 case "RealisticParking":
                     HasRealisticParking = true;
@@ -198,11 +203,11 @@ namespace MapExtPDX.MapExt.Core
 
             if (HasTime2Work)
             {
-                // 扩展模式下 RentAdjustSystem 必替（CellOnly），与分组无关；原版尺寸下只随下游 AI 与找房两组出现
+                // 扩展模式下 RentAdjustSystem 必替（CellOnly），与分组无关；原版尺寸下只随找房组出现（休闲已于 1.7.0f 暂退原版）
                 if (isExpanded)
                     conflicts.Add("Time2Work (RentAdjustSystem / AttractionSystem)");
-                else if (economyFix && (settings.EnableDownstreamAIEcoSystem || settings.EnableHouseholdPropertyEcoSystem))
-                    conflicts.Add("Time2Work (LeisureSystem / RentAdjustSystem)");
+                else if (economyFix && settings.EnableHouseholdPropertyEcoSystem)
+                    conflicts.Add("Time2Work (RentAdjustSystem)");
             }
 
             if (HasRealisticParking && settings.isEnableEconomyFix && settings.EnableDownstreamAIEcoSystem)

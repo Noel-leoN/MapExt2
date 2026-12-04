@@ -86,7 +86,7 @@ namespace MapExtPDX.MapExt.Core
 
         /// <summary>
         /// <c>PathfindSetupSystem.FindTargets</c>：扩展模式下必挂（C1 补丁或 <c>CellOnly</c> dispatcher 二选一），
-        /// <c>None</c> 模式下当 <c>HouseholdProperty</c>／<c>ResourceBuyer</c>／<c>DownstreamAI</c> 任一生效时挂载。
+        /// <c>None</c> 模式下当 <c>HouseholdProperty</c>／<c>ResourceBuyer</c> 任一生效时挂载。
         /// </summary>
         FindTargets,
     }
@@ -331,7 +331,7 @@ namespace MapExtPDX.MapExt.Core
         /// <summary>检测到该模组时要停用的经济分组（分组名与 <c>AppliedConfig</c> 一致）；设定里本就关着的分组不受影响。</summary>
         public readonly string[] AutoDisableGroups;
 
-        /// <summary>自动停用日志中箭头后的交集说明（如 <c>LeisureSystem</c>）；为 null 时只写模组标识。</summary>
+        /// <summary>自动停用日志中箭头后的交集说明（如 <c>PersonalCarAI</c>）；为 null 时只写模组标识。</summary>
         public readonly string? OverlapNote;
 
         public RuntimeAutoDisableTarget(
@@ -508,7 +508,6 @@ namespace MapExtPDX.MapExt.Core
             new ProtectedSystemTarget("Game.Simulation.PersonalCarAISystem", ProtectedSystemRole.SharedEconomyReplaced, GroupDownstreamAI, KeyDownstreamAI),
             new ProtectedSystemTarget("Game.Simulation.PersonalCarAISystem+Actions", ProtectedSystemRole.SharedEconomyReplaced, GroupDownstreamAI, KeyDownstreamAI),
             new ProtectedSystemTarget("Game.Simulation.TaxiAISystem", ProtectedSystemRole.SharedEconomyReplaced, GroupDownstreamAI, KeyDownstreamAI),
-            new ProtectedSystemTarget("Game.Simulation.LeisureSystem", ProtectedSystemRole.SharedEconomyReplaced, GroupDownstreamAI, KeyDownstreamAI),
             new ProtectedSystemTarget("Game.Simulation.FindSchoolSystem", ProtectedSystemRole.SharedEconomyReplaced, GroupDownstreamAI, KeyDownstreamAI),
             new ProtectedSystemTarget("Game.Simulation.NetUpkeepSystem", ProtectedSystemRole.SharedEconomyReplaced, GroupEconomy, KeyEconomyFix),
 
@@ -686,7 +685,7 @@ namespace MapExtPDX.MapExt.Core
 
         /// <summary>
         /// 游戏启动期（<c>Mod.OnLoad</c>、替换系统注册前）自动停用重叠经济分组的已知模组，游戏内停哪些分组只看这张表
-        /// （包含工具端已改由字节码实时测定的 <c>RealisticPathFinding</c>、<c>Time2Work</c> 与 <c>RealisticParking</c>）。
+        /// （包含工具端已改由字节码实时测定的 <c>RealisticPathFinding</c> 与 <c>RealisticParking</c>）。
         /// 顺序即判定与日志顺序：同一分组只记在最先命中的模组名下。
         /// </summary>
         public static readonly RuntimeAutoDisableTarget[] RuntimeAutoDisableTargets =
@@ -696,13 +695,6 @@ namespace MapExtPDX.MapExt.Core
                 pdxModId: "121226",
                 assemblyNames: new[] { "RealisticPathFinding" },
                 autoDisableGroups: new[] { GroupResidentAI, GroupResourceBuyer }),
-
-            new RuntimeAutoDisableTarget(
-                targetId: "Time2Work",
-                pdxModId: "77171",
-                assemblyNames: new[] { "Time2Work", "NightShift" },
-                autoDisableGroups: new[] { GroupDownstreamAI },
-                overlapNote: "LeisureSystem"),
 
             new RuntimeAutoDisableTarget(
                 targetId: "RealisticParking",
@@ -1044,8 +1036,7 @@ namespace MapExtPDX.MapExt.Core
                     else
                     {
                         active = settings.IsToggleEffective(KeyHouseholdProperty)
-                                 || settings.IsToggleEffective(KeyResourceBuyer)
-                                 || settings.IsToggleEffective(KeyDownstreamAI);
+                                 || settings.IsToggleEffective(KeyResourceBuyer);
                     }
                     break;
                 default:

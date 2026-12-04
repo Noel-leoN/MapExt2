@@ -123,7 +123,7 @@ namespace MapExtPDX.ModeA
             BufferAccessor<Efficiency> bufferAccessor3 = chunk.GetBufferAccessor(ref this.m_EfficiencyType);
             NativeArray<ServiceUsage> nativeArray8 = chunk.GetNativeArray(ref this.m_ServiceUsageType);
             NativeArray<PointOfInterest> nativeArray9 = chunk.GetNativeArray(ref this.m_PointOfInterestType);
-            Span<float> factors = stackalloc float[32];
+            Span<float> factors = stackalloc float[(int)EfficiencyFactor.Count];
             for (int i = 0; i < chunk.Count; i++)
             {
                 Entity prefab = nativeArray[i].m_Prefab;

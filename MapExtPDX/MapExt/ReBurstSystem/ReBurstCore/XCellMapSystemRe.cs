@@ -699,7 +699,8 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
             ref ComponentLookup<MailProducer> mailProducers, ref BufferLookup<Renter> renters,
             ref ComponentLookup<Citizen> citizenDatas, ref BufferLookup<HouseholdCitizen> householdCitizens,
             ref ComponentLookup<BuildingData> buildingDatas, ref LocalEffectSystem.ReadData localEffectData,
-            CitizenHappinessParameterData citizenHappinessParameters, GarbageParameterData garbageParameters,
+            CitizenHappinessParameterData citizenHappinessParameters, LeisureConfigData leisureConfig,
+            GarbageParameterData garbageParameters,
             HealthcareParameterData healthcareParameters, ParkParameterData parkParameters,
             EducationParameterData educationParameters, TelecomParameterData telecomParameters,
             DynamicBuffer<HappinessFactorParameterData> happinessFactorParameters,
@@ -742,7 +743,7 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
                 num /= (float)buildingPropertyData.m_ResidentialProperties;
                 float num2 = 1f;
                 int currentHappiness = 50;
-                int leisureCounter = 128;
+                int leisureWellbeing = 64;
                 float num3 = 0.3f;
                 float num4 = 0.25f;
                 float num5 = 0.25f;
@@ -779,7 +780,7 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
                                 Citizen citizen2 = citizenDatas[citizen];
                                 int2.x += citizen2.Happiness;
                                 int2.y++;
-                                num9 += citizen2.m_LeisureCounter;
+                                num9 += citizen2.GetLeisureWellbeing();
                                 switch (citizen2.GetEducationLevel())
                                 {
                                     case 0:
@@ -817,7 +818,7 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
                     if (int2.y > 0)
                     {
                         currentHappiness = Mathf.RoundToInt((float)int2.x / (float)int2.y);
-                        leisureCounter = Mathf.RoundToInt((float)num9 / (float)int2.y);
+                        leisureWellbeing = Mathf.RoundToInt((float)num9 / (float)int2.y);
                         num3 /= (float)int2.y;
                         num4 /= (float)int2.y;
                         num5 /= (float)int2.y;
@@ -1038,7 +1039,8 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
 
                 if (!locked.HasEnabledComponent(happinessFactorParameters[16].m_LockedEntity))
                 {
-                    int2 leisureBonuses = CitizenHappinessSystem.GetLeisureBonuses(leisureCounter, isTourist: false);
+                    int2 leisureBonuses = CitizenHappinessSystem.GetLeisureBonuses(leisureWellbeing, isTourist: false,
+                        leisureConfig.m_LeisureWellbeingCurve);
                     int2 value18 = factors[15];
                     value18.x++;
                     value18.y += (leisureBonuses.x + leisureBonuses.y) / 2 - happinessFactorParameters[16].m_BaseLevel;

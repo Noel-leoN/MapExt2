@@ -29,20 +29,25 @@ public sealed class ConflictTargetsTests
         List<(string Group, string TargetId)> plan =
             Plan(["RWH", "RealisticParking", "Time2Work", "RealisticPathFinding"], s_allEconomyGroups);
 
-        // 顺序按清单而非命中顺序；DownstreamAI 记在清单中靠前的 Time2Work 名下，RealisticParking 不再重复停用
+        // 顺序按清单而非命中顺序；Time2Work 已随 1.7.0f 移出自动停用表，DownstreamAI 由 RealisticParking 接管
         (string, string)[] expected =
         [
             (ConflictTargets.GroupResidentAI, "RealisticPathFinding"),
             (ConflictTargets.GroupResourceBuyer, "RealisticPathFinding"),
-            (ConflictTargets.GroupDownstreamAI, "Time2Work"),
+            (ConflictTargets.GroupDownstreamAI, "RealisticParking"),
             (ConflictTargets.GroupHouseholdProperty, "RWH"),
         ];
         Assert.Equal(expected, plan);
     }
 
     [Fact]
-    public void SharedGroup_GoesToLaterTargetWhenEarlierOneIsAbsent()
+    public void DownstreamAiGroup_AutoDisablesForRealisticParking_AndNotForTime2Work()
     {
+        Assert.Null(ConflictTargets.FindProtectedSystem("Game.Simulation.LeisureSystem"));
+        Assert.Null(ConflictTargets.MatchRuntimeAutoDisableTarget("77171", "Time2Work"));
+        Assert.Null(ConflictTargets.MatchRuntimeAutoDisableTarget(null, "NightShift"));
+        Assert.Empty(ConflictTargets.PlanRuntimeAutoDisable(["Time2Work"], _ => true));
+
         List<RuntimeAutoDisableDecision> plan = ConflictTargets.PlanRuntimeAutoDisable(["RealisticParking"], _ => true);
 
         RuntimeAutoDisableDecision only = Assert.Single(plan);
