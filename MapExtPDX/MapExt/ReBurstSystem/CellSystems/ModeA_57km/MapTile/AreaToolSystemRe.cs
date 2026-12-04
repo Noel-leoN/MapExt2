@@ -1,22 +1,33 @@
-// Game.Tools.AreaToolSystem
-
+using EditorContainer = Game.Tools.EditorContainer;
+using Game.Tools;
+using Mode = Game.Tools.AreaToolSystem.Mode;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Colossal.Collections;
+using Colossal.Entities;
 using Colossal.Mathematics;
 using Game.Areas;
+using Game.Audio;
 using Game.Buildings;
 using Game.Common;
+using Game.Input;
 using Game.Net;
 using Game.Objects;
+using Game.PSI;
 using Game.Prefabs;
-using Game.Tools;
+using Game.Rendering;
+using Game.Zones;
 using Unity.Burst;
+using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
+using Unity.Entities.Internal;
 using Unity.Jobs;
 using Unity.Mathematics;
-using static Game.Tools.AreaToolSystem;
+using UnityEngine.Scripting;
 using MapExtPDX.MapExt.Core;
+using static Game.Tools.AreaToolSystem;
 
 namespace MapExtPDX.ModeA
 {
@@ -39,10 +50,19 @@ namespace MapExtPDX.ModeA
         public State m_State;
 
         [ReadOnly]
+        public SurfaceLayer m_SurfaceLayer;
+
+        [ReadOnly]
         public Entity m_Prefab;
 
         [ReadOnly]
         public Entity m_Recreate;
+
+        [ReadOnly]
+        public Entity m_ReplaceTarget;
+
+        [ReadOnly]
+        public bool m_ReplaceSubArea;
 
         [NativeDisableContainerSafetyRestriction]
         [ReadOnly]
@@ -71,6 +91,9 @@ namespace MapExtPDX.ModeA
         public ComponentLookup<Area> m_AreaData;
 
         [ReadOnly]
+        public ComponentLookup<SurfaceLayerData> m_SurfaceLayerData;
+
+        [ReadOnly]
         public ComponentLookup<Game.Net.Node> m_NodeData;
 
         [ReadOnly]
@@ -83,7 +106,7 @@ namespace MapExtPDX.ModeA
         public ComponentLookup<Game.Net.Elevation> m_NetElevationData;
 
         [ReadOnly]
-        public ComponentLookup<Game.Tools.EditorContainer> m_EditorContainerData;
+        public ComponentLookup<EditorContainer> m_EditorContainerData;
 
         [ReadOnly]
         public ComponentLookup<LocalTransformCache> m_LocalTransformCacheData;
@@ -136,27 +159,28 @@ namespace MapExtPDX.ModeA
 
         public void Execute()
         {
-            if (m_ControlPoints.Length != 1 || !m_ControlPoints[0].Equals(default))
+            if (m_ControlPoints.Length != 1 || !m_ControlPoints[0].Equals(default(ControlPoint)))
             {
                 switch (m_Mode)
                 {
-                    case Mode.Edit:
-                        Edit();
-                        break;
-                    case Mode.Generate:
-                        Generate();
-                        break;
+                case Mode.Edit:
+                    Edit();
+                    break;
+                case Mode.Generate:
+                    Generate();
+                    break;
+                case Mode.Replace:
+                    Replace();
+                    break;
                 }
             }
         }
 
         private void Generate()
         {
-            int CoreValue = XCellMapSystemRe.kMapSize / 14336; //MapSizeMultiplier;
-
-            int2 @int = default;
+            int2 @int = default(int2);
             @int.y = 0;
-            Bounds2 bounds = default;
+            Bounds2 bounds = default(Bounds2);
             while (@int.y < 23)
             {
                 @int.x = 0;
@@ -167,10 +191,9 @@ namespace MapExtPDX.ModeA
                     {
                         m_Prefab = m_Prefab
                     };
-                    component.m_Prefab = m_Prefab;
-                    float2 @float = new float2(23f, 23f) * 311.652161f * CoreValue;
-                    bounds.min = (float2)@int * 623.3043f * CoreValue - @float;
-                    bounds.max = (float2)(@int + 1) * 623.3043f * CoreValue - @float;
+                    float2 @float = new float2(23f, 23f) * (311.65216f * (XCellMapSystemRe.kMapSize / 14336));
+                    bounds.min = (float2)@int * (623.3043f * (XCellMapSystemRe.kMapSize / 14336)) - @float;
+                    bounds.max = (float2)(@int + 1) * (623.3043f * (XCellMapSystemRe.kMapSize / 14336)) - @float;
                     DynamicBuffer<Game.Areas.Node> dynamicBuffer = m_CommandBuffer.AddBuffer<Game.Areas.Node>(e);
                     dynamicBuffer.ResizeUninitialized(5);
                     dynamicBuffer[0] = new Game.Areas.Node(new float3(bounds.min.x, 0f, bounds.min.y), float.MinValue);
@@ -187,30 +210,61 @@ namespace MapExtPDX.ModeA
             m_Tooltip.value = Tooltip.GenerateAreas;
         }
 
+        private void Replace()
+        {
+            m_Tooltip.value = Tooltip.None;
+            if (m_Nodes.TryGetBuffer(m_ReplaceTarget, out var bufferData))
+            {
+                Entity e = m_CommandBuffer.CreateEntity();
+                CreationDefinition component = new CreationDefinition
+                {
+                    m_Prefab = m_Prefab,
+                    m_Original = m_ReplaceTarget
+                };
+                component.m_Flags |= CreationFlags.Replace;
+                if (m_OwnerData.TryGetComponent(m_ReplaceTarget, out var componentData))
+                {
+                    component.m_Owner = componentData.m_Owner;
+                }
+                m_CommandBuffer.AddComponent(e, component);
+                m_CommandBuffer.AddComponent(e, default(Updated));
+                if (!m_ReplaceSubArea || !m_SurfaceLayerData.TryGetComponent(m_ReplaceTarget, out var componentData2))
+                {
+                    componentData2 = new SurfaceLayerData(m_SurfaceLayer);
+                }
+                m_CommandBuffer.AddComponent(e, componentData2);
+                m_CommandBuffer.AddBuffer<Game.Areas.Node>(e).CopyFrom(bufferData.AsNativeArray());
+                if (m_CachedNodes.TryGetBuffer(m_ReplaceTarget, out var bufferData2))
+                {
+                    m_CommandBuffer.AddBuffer<LocalNodeCache>(e).CopyFrom(bufferData2.AsNativeArray());
+                }
+            }
+        }
+
         private void GetControlPoints(int index, out ControlPoint firstPoint, out ControlPoint lastPoint)
         {
             switch (m_State)
             {
-                case State.Default:
-                    firstPoint = m_ControlPoints[index];
-                    lastPoint = m_ControlPoints[index];
-                    break;
-                case State.Create:
-                    firstPoint = default;
-                    lastPoint = m_ControlPoints[m_ControlPoints.Length - 1];
-                    break;
-                case State.Modify:
-                    firstPoint = m_MoveStartPositions[index];
-                    lastPoint = m_ControlPoints[0];
-                    break;
-                case State.Remove:
-                    firstPoint = m_MoveStartPositions[index];
-                    lastPoint = m_ControlPoints[0];
-                    break;
-                default:
-                    firstPoint = default;
-                    lastPoint = default;
-                    break;
+            case State.Default:
+                firstPoint = m_ControlPoints[index];
+                lastPoint = m_ControlPoints[index];
+                break;
+            case State.Create:
+                firstPoint = default(ControlPoint);
+                lastPoint = m_ControlPoints[m_ControlPoints.Length - 1];
+                break;
+            case State.Modify:
+                firstPoint = m_MoveStartPositions[index];
+                lastPoint = m_ControlPoints[0];
+                break;
+            case State.Remove:
+                firstPoint = m_MoveStartPositions[index];
+                lastPoint = m_ControlPoints[0];
+                break;
+            default:
+                firstPoint = default(ControlPoint);
+                lastPoint = default(ControlPoint);
+                break;
             }
         }
 
@@ -236,7 +290,7 @@ namespace MapExtPDX.ModeA
                     createdEntities.Add(firstPoint.m_OriginalEntity);
                 }
             }
-            NativeList<ClearAreaData> clearAreas = default;
+            NativeList<ClearAreaData> clearAreas = default(NativeList<ClearAreaData>);
             for (int j = 0; j < num; j++)
             {
                 GetControlPoints(j, out var firstPoint2, out var lastPoint2);
@@ -258,9 +312,9 @@ namespace MapExtPDX.ModeA
                     component.m_Original = m_Recreate;
                 }
                 float minNodeDistance = AreaUtils.GetMinNodeDistance(areaData);
-                int2 @int = default;
+                int2 @int = default(int2);
                 DynamicBuffer<Game.Areas.Node> nodes = m_CommandBuffer.AddBuffer<Game.Areas.Node>(e);
-                DynamicBuffer<LocalNodeCache> dynamicBuffer = default;
+                DynamicBuffer<LocalNodeCache> dynamicBuffer = default(DynamicBuffer<LocalNodeCache>);
                 bool isComplete = false;
                 if (m_Nodes.HasBuffer(firstPoint2.m_OriginalEntity) && math.any(firstPoint2.m_ElementIndex >= 0))
                 {
@@ -268,7 +322,7 @@ namespace MapExtPDX.ModeA
                     isComplete = true;
                     Entity sourceArea = GetSourceArea(firstPoint2.m_OriginalEntity);
                     DynamicBuffer<Game.Areas.Node> dynamicBuffer2 = m_Nodes[sourceArea];
-                    DynamicBuffer<LocalNodeCache> dynamicBuffer3 = default;
+                    DynamicBuffer<LocalNodeCache> dynamicBuffer3 = default(DynamicBuffer<LocalNodeCache>);
                     if (m_CachedNodes.HasBuffer(sourceArea))
                     {
                         dynamicBuffer3 = m_CachedNodes[sourceArea];
@@ -362,22 +416,22 @@ namespace MapExtPDX.ModeA
                         }
                         switch (m_State)
                         {
-                            case State.Default:
-                                if (m_AllowCreateArea)
-                                {
-                                    m_Tooltip.value = Tooltip.CreateAreaOrModifyEdge;
-                                }
-                                else
-                                {
-                                    m_Tooltip.value = Tooltip.ModifyEdge;
-                                }
-                                break;
-                            case State.Modify:
-                                if (!flag2 && flag)
-                                {
-                                    m_Tooltip.value = Tooltip.InsertNode;
-                                }
-                                break;
+                        case State.Default:
+                            if (m_AllowCreateArea)
+                            {
+                                m_Tooltip.value = Tooltip.CreateAreaOrModifyEdge;
+                            }
+                            else
+                            {
+                                m_Tooltip.value = Tooltip.ModifyEdge;
+                            }
+                            break;
+                        case State.Modify:
+                            if (!flag2 && flag)
+                            {
+                                m_Tooltip.value = Tooltip.InsertNode;
+                            }
+                            break;
                         }
                     }
                     else
@@ -452,40 +506,40 @@ namespace MapExtPDX.ModeA
                         }
                         switch (m_State)
                         {
-                            case State.Default:
-                                if (m_AllowCreateArea)
-                                {
-                                    m_Tooltip.value = Tooltip.CreateAreaOrModifyNode;
-                                }
-                                else
-                                {
-                                    m_Tooltip.value = Tooltip.ModifyNode;
-                                }
-                                break;
-                            case State.Modify:
-                                if (num10 < 3)
-                                {
-                                    m_Tooltip.value = Tooltip.DeleteArea;
-                                }
-                                else if (flag3)
-                                {
-                                    m_Tooltip.value = Tooltip.MergeNodes;
-                                }
-                                else if (flag)
-                                {
-                                    m_Tooltip.value = Tooltip.MoveNode;
-                                }
-                                break;
-                            case State.Remove:
-                                if (num10 < 3)
-                                {
-                                    m_Tooltip.value = Tooltip.DeleteArea;
-                                }
-                                else if (flag3)
-                                {
-                                    m_Tooltip.value = Tooltip.RemoveNode;
-                                }
-                                break;
+                        case State.Default:
+                            if (m_AllowCreateArea)
+                            {
+                                m_Tooltip.value = Tooltip.CreateAreaOrModifyNode;
+                            }
+                            else
+                            {
+                                m_Tooltip.value = Tooltip.ModifyNode;
+                            }
+                            break;
+                        case State.Modify:
+                            if (num10 < 3)
+                            {
+                                m_Tooltip.value = Tooltip.DeleteArea;
+                            }
+                            else if (flag3)
+                            {
+                                m_Tooltip.value = Tooltip.MergeNodes;
+                            }
+                            else if (flag)
+                            {
+                                m_Tooltip.value = Tooltip.MoveNode;
+                            }
+                            break;
+                        case State.Remove:
+                            if (num10 < 3)
+                            {
+                                m_Tooltip.value = Tooltip.DeleteArea;
+                            }
+                            else if (flag3)
+                            {
+                                m_Tooltip.value = Tooltip.RemoveNode;
+                            }
+                            break;
                         }
                     }
                 }
@@ -566,29 +620,29 @@ namespace MapExtPDX.ModeA
                     }
                     switch (m_State)
                     {
-                        case State.Default:
-                            if (m_ControlPoints.Length == 1 && m_AllowCreateArea)
+                    case State.Default:
+                        if (m_ControlPoints.Length == 1 && m_AllowCreateArea)
+                        {
+                            m_Tooltip.value = Tooltip.CreateArea;
+                        }
+                        break;
+                    case State.Create:
+                        if (!flag4)
+                        {
+                            if (m_ControlPoints.Length >= 4 && m_ControlPoints[0].m_Position.Equals(m_ControlPoints[m_ControlPoints.Length - 1].m_Position))
                             {
-                                m_Tooltip.value = Tooltip.CreateArea;
+                                m_Tooltip.value = Tooltip.CompleteArea;
                             }
-                            break;
-                        case State.Create:
-                            if (!flag4)
+                            else
                             {
-                                if (m_ControlPoints.Length >= 4 && m_ControlPoints[0].m_Position.Equals(m_ControlPoints[m_ControlPoints.Length - 1].m_Position))
-                                {
-                                    m_Tooltip.value = Tooltip.CompleteArea;
-                                }
-                                else
-                                {
-                                    m_Tooltip.value = Tooltip.AddNode;
-                                }
+                                m_Tooltip.value = Tooltip.AddNode;
                             }
-                            break;
+                        }
+                        break;
                     }
                 }
                 bool flag5 = false;
-                Transform inverseParentTransform = default;
+                Transform inverseParentTransform = default(Transform);
                 if (m_TransformData.HasComponent(lastPoint2.m_OriginalEntity))
                 {
                     if ((areaData.m_Flags & Game.Areas.GeometryFlags.ClearArea) != 0)
@@ -645,9 +699,17 @@ namespace MapExtPDX.ModeA
                 }
                 m_CommandBuffer.AddComponent(e, component);
                 m_CommandBuffer.AddComponent(e, default(Updated));
-                if (m_AreaData.TryGetComponent(component.m_Original, out var componentData4) && m_SubObjects.TryGetBuffer(component.m_Original, out var bufferData) && (componentData4.m_Flags & AreaFlags.Complete) != 0)
+                if (areaData.m_Type == Game.Areas.AreaType.Surface)
                 {
-                    CheckSubObjects(bufferData, nodes, createdEntities, minNodeDistance, (componentData4.m_Flags & AreaFlags.CounterClockwise) != 0);
+                    if (!m_SurfaceLayerData.TryGetComponent(component.m_Original, out var componentData4))
+                    {
+                        componentData4 = new SurfaceLayerData(m_SurfaceLayer);
+                    }
+                    m_CommandBuffer.AddComponent(e, componentData4);
+                }
+                if (m_AreaData.TryGetComponent(component.m_Original, out var componentData5) && m_SubObjects.TryGetBuffer(component.m_Original, out var bufferData) && (componentData5.m_Flags & AreaFlags.Complete) != 0)
+                {
+                    CheckSubObjects(bufferData, nodes, createdEntities, minNodeDistance, (componentData5.m_Flags & AreaFlags.CounterClockwise) != 0);
                 }
                 if (clearAreas.IsCreated)
                 {
@@ -679,7 +741,7 @@ namespace MapExtPDX.ModeA
 
         private void CheckSubObjects(DynamicBuffer<Game.Objects.SubObject> subObjects, DynamicBuffer<Game.Areas.Node> nodes, NativeParallelHashSet<Entity> createdEntities, float minNodeDistance, bool isCounterClockwise)
         {
-            Line2.Segment line = default;
+            Line2.Segment line = default(Line2.Segment);
             for (int i = 0; i < subObjects.Length; i++)
             {
                 Game.Objects.SubObject subObject = subObjects[i];
@@ -775,15 +837,15 @@ namespace MapExtPDX.ModeA
                     m_CommandBuffer.AddComponent(e, component);
                     m_CommandBuffer.AddComponent(e, component2);
                     m_CommandBuffer.AddComponent(e, default(Updated));
-                    UpdateSubNets(transform, prefabRef.m_Prefab, subObject.m_SubObject, default, removeAll: true);
-                    UpdateSubAreas(transform, prefabRef.m_Prefab, subObject.m_SubObject, createdEntities, default, removeAll: true);
+                    UpdateSubNets(transform, prefabRef.m_Prefab, subObject.m_SubObject, default(NativeList<ClearAreaData>), removeAll: true);
+                    UpdateSubAreas(transform, prefabRef.m_Prefab, subObject.m_SubObject, createdEntities, default(NativeList<ClearAreaData>), removeAll: true);
                 }
             }
         }
 
         private OwnerDefinition GetOwnerDefinition(Entity parent, Entity area, NativeParallelHashSet<Entity> createdEntities, bool upgrade, bool fullUpdate, NativeList<ClearAreaData> clearAreas)
         {
-            OwnerDefinition result = default;
+            OwnerDefinition result = default(OwnerDefinition);
             if (!m_EditorMode)
             {
                 return result;
@@ -793,7 +855,7 @@ namespace MapExtPDX.ModeA
             {
                 entity = m_OwnerData[entity].m_Owner;
             }
-            OwnerDefinition ownerDefinition = default;
+            OwnerDefinition ownerDefinition = default(OwnerDefinition);
             if (m_InstalledUpgrades.TryGetBuffer(entity, out var bufferData) && bufferData.Length != 0)
             {
                 if (fullUpdate && m_TransformData.HasComponent(entity))
@@ -808,7 +870,7 @@ namespace MapExtPDX.ModeA
                         {
                             owner = m_OwnerData[entity].m_Owner;
                         }
-                        UpdateOwnerObject(owner, entity, createdEntities, transform, default, upgrade: false, clearAreas);
+                        UpdateOwnerObject(owner, entity, createdEntities, transform, default(OwnerDefinition), upgrade: false, clearAreas);
                     }
                     ownerDefinition.m_Prefab = m_PrefabRefData[entity].m_Prefab;
                     ownerDefinition.m_Position = transform.m_Position;
@@ -826,7 +888,7 @@ namespace MapExtPDX.ModeA
                     {
                         owner2 = m_OwnerData[entity].m_Owner;
                     }
-                    UpdateOwnerObject(owner2, entity, createdEntities, transform2, ownerDefinition, upgrade, default);
+                    UpdateOwnerObject(owner2, entity, createdEntities, transform2, ownerDefinition, upgrade, default(NativeList<ClearAreaData>));
                 }
                 result.m_Prefab = m_PrefabRefData[entity].m_Prefab;
                 result.m_Position = transform2.m_Position;
@@ -925,19 +987,19 @@ namespace MapExtPDX.ModeA
                             m_Length = 0f,
                             m_FixedIndex = -1,
                             m_StartPosition =
-                                {
-                                    m_Entity = subNet,
-                                    m_Position = node.m_Position,
-                                    m_Rotation = node.m_Rotation,
-                                    m_CourseDelta = 0f
-                                },
+                            {
+                                m_Entity = subNet,
+                                m_Position = node.m_Position,
+                                m_Rotation = node.m_Rotation,
+                                m_CourseDelta = 0f
+                            },
                             m_EndPosition =
-                                {
-                                    m_Entity = subNet,
-                                    m_Position = node.m_Position,
-                                    m_Rotation = node.m_Rotation,
-                                    m_CourseDelta = 1f
-                                }
+                            {
+                                m_Entity = subNet,
+                                m_Position = node.m_Position,
+                                m_Rotation = node.m_Rotation,
+                                m_CourseDelta = 1f
+                            }
                         };
                         m_CommandBuffer.AddComponent(e, component3);
                     }
@@ -974,7 +1036,7 @@ namespace MapExtPDX.ModeA
                     m_CommandBuffer.AddComponent(e2, component5);
                     m_CommandBuffer.AddComponent(e2, component4);
                     m_CommandBuffer.AddComponent(e2, default(Updated));
-                    NetCourse component6 = default;
+                    NetCourse component6 = default(NetCourse);
                     component6.m_Curve = curve.m_Bezier;
                     component6.m_Length = MathUtils.Length(component6.m_Curve);
                     component6.m_FixedIndex = -1;
@@ -1056,11 +1118,4 @@ namespace MapExtPDX.ModeA
             }
         }
     }
-
 }
-
-
-
-
-
-

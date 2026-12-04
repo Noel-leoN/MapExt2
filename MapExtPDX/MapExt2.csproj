@@ -175,5 +175,11 @@
 		<Exec Command="npm run build" WorkingDirectory="$(ProjectDir)MapExt\UI" />
 	</Target>
 
+	<ItemGroup>
+		<Reference Include="netstandard">
+			<HintPath>$(ManagedPath)\netstandard.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+	</ItemGroup>
 </Project>
 

@@ -47,6 +47,7 @@ namespace MapExtPDX.ModeA
         ElectricityFee,
         WaterFee,
         Unemployment,
+        ParkPride,
         Count
     }
 
@@ -60,6 +61,13 @@ namespace MapExtPDX.ModeA
     }
 
 
+    public struct LeisureQualityItem
+    {
+        public int m_Quality;
+        public int3 m_Value;
+        public uint m_UpdateFrame;
+    }
+
     [BurstCompile]
     public struct CitizenHappinessJob : IJobChunk
     {
@@ -69,6 +77,9 @@ namespace MapExtPDX.ModeA
         public bool m_DebugOn;
 
         public ComponentTypeHandle<Citizen> m_CitizenType;
+
+        [ReadOnly]
+        public ComponentTypeHandle<Leisure> m_LeisureType;
 
         [ReadOnly]
         public EntityTypeHandle m_EntityType;
@@ -108,6 +119,9 @@ namespace MapExtPDX.ModeA
 
         [ReadOnly]
         public ComponentLookup<CurrentDistrict> m_CurrentDistrictData;
+
+        [ReadOnly]
+        public ComponentLookup<CurrentOverlayDistrict> m_CurrentOverlayDistrictData;
 
         [ReadOnly]
         public BufferLookup<Game.Net.ServiceCoverage> m_ServiceCoverages;
@@ -203,6 +217,9 @@ namespace MapExtPDX.ModeA
         public LeisureParametersData m_LeisureParameters;
 
         [ReadOnly]
+        public LeisureConfigData m_LeisureConfig;
+
+        [ReadOnly]
         public TimeSettingsData m_TimeSettings;
 
         [ReadOnly]
@@ -220,6 +237,8 @@ namespace MapExtPDX.ModeA
         public uint m_RawUpdateFrame;
 
         public NativeQueue<FactorItem>.ParallelWriter m_FactorQueue;
+
+        public NativeQueue<LeisureQualityItem>.ParallelWriter m_LeisureQualityQueue;
 
         public uint m_SimulationFrame;
 
@@ -291,6 +310,9 @@ namespace MapExtPDX.ModeA
             Unity.Mathematics.Random random = this.m_RandomSeed.GetRandom(unfilteredChunkIndex);
             int num = 0;
             int num2 = 0;
+            bool hasLeisure = chunk.Has(ref m_LeisureType);
+            FixedList512Bytes<int3> qualityTotals = new FixedList512Bytes<int3> { Length = 16 };
+            int4 parkPrideTotal = default;
             for (int i = 0; i < chunk.Count; i++)
             {
                 _ = nativeArray[i];
@@ -512,16 +534,20 @@ namespace MapExtPDX.ModeA
                     }
                 }
                 bool flag = (citizen.m_State & CitizenFlags.Tourist) != 0;
-                if (random.NextInt(0, 100) < (flag ? this.m_LeisureParameters.m_ChanceTouristDecreaseLeisureCounter : this.m_LeisureParameters.m_ChanceCitizenDecreaseLeisureCounter))
+                if (!hasLeisure && citizen.GetLeisureCounter() > 0 && random.NextInt(0, 10000) < (flag ? this.m_LeisureParameters.m_ChanceTouristDecreaseLeisureCounter : this.m_LeisureParameters.m_ChanceCitizenDecreaseLeisureCounter))
                 {
-                    citizen.m_LeisureCounter = (byte)math.min(255, math.max(0, citizen.m_LeisureCounter - this.m_LeisureParameters.m_AmountLeisureCounterDecrease));
+                    citizen.SetLeisureCounter(citizen.GetLeisureCounter() - this.m_LeisureParameters.m_AmountLeisureCounterDecrease);
                 }
                 citizen.m_PenaltyCounter = (byte)math.max(0, citizen.m_PenaltyCounter - 1);
-                int2 leisureBonuses = CitizenHappinessSystem.GetLeisureBonuses(citizen);
+                int2 leisureBonuses = CitizenHappinessSystem.GetLeisureBonuses(citizen, m_LeisureConfig.m_LeisureWellbeingCurve);
                 value19.x += leisureBonuses.x + leisureBonuses.y;
                 value19.z += leisureBonuses.x;
                 value19.w += leisureBonuses.y;
                 value19.y++;
+                if ((citizen.m_State & (CitizenFlags.Tourist | CitizenFlags.Commuter)) == 0)
+                    qualityTotals[citizen.GetLeisureQuality()] += new int3(1, leisureBonuses.y, citizen.GetLeisureCounter());
+                int2 parkPride = flag ? default : CitizenHappinessSystem.GetParkPrideBonuses(cityModifiers);
+                parkPrideTotal += new int4(parkPride.x + parkPride.y, 1, parkPride.x, parkPride.y);
                 if (!flag)
                 {
                     int21 = CitizenHappinessSystem.GetTaxBonuses(citizen.GetEducationLevel(), this.m_TaxRates, cityModifiers, in this.m_CitizenHappinessParameters);
@@ -544,7 +570,7 @@ namespace MapExtPDX.ModeA
                 value23.x += num5;
                 value23.w += num5;
                 value23.y++;
-                int num6 = math.max(0, 50 + num5 + deathPenalty.y + @int.y + int4.y + int5.y + int10.y + int11.y + int13.y + int6.y + leisureBonuses.y + int2.y + int12.y + int9.y + int14.y + int15.y + int16.y + int18.y + int17.y + int19.y + int3.y + int20.y + int21.y + int22.y + int23.y);
+                int num6 = math.max(0, 50 + num5 + deathPenalty.y + @int.y + int4.y + int5.y + int10.y + int11.y + int13.y + int6.y + leisureBonuses.y + int2.y + int12.y + int9.y + int14.y + int15.y + int16.y + int18.y + int17.y + int19.y + int3.y + int20.y + int21.y + int22.y + int23.y + parkPride.y);
                 int num7 = 50 + int6.x + sicknessBonuses.x + deathPenalty.x + int2.x + int7.x + int8.x + int4.x + int10.x + int13.x + int12.x + int14.x + int3.x + int20.x + int22.x + int23.x;
                 num7 += math.select(0, 1, (citizen.m_State & CitizenFlags.BicycleUser) != 0);
                 float wellbeing = num6;
@@ -552,11 +578,10 @@ namespace MapExtPDX.ModeA
                 bool hasTransformForEffect = this.m_Transforms.HasComponent(entity);
                 float3 positionForEffect = hasTransformForEffect ? this.m_Transforms[entity].m_Position : default(float3);
                 CitizenHappinessSystem.GetLocalEffectBonuses(ref wellbeing, ref health, ref this.m_LocalEffectData, hasTransformForEffect, positionForEffect);
-                if (this.m_DistrictModifiers.HasBuffer(entity2))
-                {
-                    DynamicBuffer<DistrictModifier> modifiers = this.m_DistrictModifiers[entity2];
-                    AreaUtils.ApplyModifier(ref wellbeing, modifiers, DistrictModifierType.Wellbeing);
-                }
+                CurrentDistrict district = new CurrentDistrict { m_District = entity2 };
+                CurrentOverlayDistrict overlayDistrict = m_CurrentOverlayDistrictData.HasComponent(entity)
+                    ? m_CurrentOverlayDistrictData[entity] : default;
+                AreaUtils.ApplyModifier(ref wellbeing, district, overlayDistrict, m_DistrictModifiers, DistrictModifierType.Wellbeing);
                 num6 = Mathf.RoundToInt(wellbeing);
                 num7 = Mathf.RoundToInt(health);
                 int num8 = ((random.NextInt(100) > 50 + citizen.m_WellBeing - num6) ? 1 : (-1));
@@ -574,6 +599,14 @@ namespace MapExtPDX.ModeA
                 }
                 nativeArray2[i] = citizen;
             }
+            for (int quality = 0; quality < 16; quality++)
+            {
+                if (qualityTotals[quality].x != 0)
+                    m_LeisureQualityQueue.Enqueue(new LeisureQualityItem
+                    { m_Quality = quality, m_Value = qualityTotals[quality], m_UpdateFrame = m_RawUpdateFrame });
+            }
+            m_FactorQueue.Enqueue(new FactorItem
+            { m_Factor = HappinessFactor.ParkPride, m_Value = parkPrideTotal, m_UpdateFrame = m_RawUpdateFrame });
             this.m_FactorQueue.Enqueue(new FactorItem
             {
                 m_Factor = HappinessFactor.Telecom,
