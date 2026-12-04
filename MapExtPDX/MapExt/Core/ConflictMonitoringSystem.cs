@@ -24,7 +24,7 @@ namespace MapExtPDX.MapExt.Core
     /// 冲突诊断与运行期低频状态监控系统：
     /// <list type="bullet">
     /// <item>每次进入城市（<see cref="OnGameLoadingComplete"/>）或点击 RefreshStatus 时执行完整三层诊断（系统 <c>Enabled</c> 状态与未知双跑、本会话 Harmony 补丁存活／重叠、<c>CellMapSystem&lt;T&gt;.kMapSize == 14336</c> 回读）；</item>
-    /// <item>在 <see cref="OnUpdate"/> 中每 240 帧执行一次轻量缓存指针轮询（仅覆盖本会话被禁用的原版系统、扩展模式 18 个模拟核心宿主、Demand 宿主与 MapExt 替换系统；不含工具／UI／音频宿主）；</item>
+    /// <item>在 <see cref="OnUpdate"/> 中每 240 帧执行一次轻量缓存指针轮询（仅覆盖本会话被禁用的原版系统、扩展模式 20 个模拟核心宿主、Demand 宿主与 MapExt 替换系统；不含工具／UI／音频宿主）；</item>
     /// <item>原版系统被外部周期性重开时将其设回禁用并按需查询内存 IL 归因缓存（不宣称“已修复/已解决”）；模拟宿主或替换系统掉为 <c>false</c> 时<b>只报告不自动重开</b>，避免违背系统自身内部停用逻辑。</item>
     /// </list>
     /// <para>冲突结论日志的开头被 MapExTools 的 <c>MapExtLogSummary</c> 逐字匹配，改这些措辞时同步那边的前缀与单测。</para>
@@ -686,10 +686,12 @@ namespace MapExtPDX.MapExt.Core
                 CheckModEnabled<WindSystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
                 CheckModEnabled<WindSimulationSystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
                 CheckModEnabled<AttractionSystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
+                CheckModEnabled<DistrictUpkeepSystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
                 CheckModEnabled<GroundWaterPollutionSystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
                 CheckModEnabled<ObjectPolluteSystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
                 CheckModEnabled<ZoneSpawnSystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
                 CheckModEnabled<CitizenHappinessSystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
+                CheckModEnabled<PollutionSensitivitySystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
                 CheckModEnabled<PollutionTriggerSystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
                 CheckModEnabled<PowerPlantAISystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
                 CheckModEnabled<WaterPumpingStationAISystem>(world, "CellSystem", conflicts, failedSystemTypes, ref okCount, ref totalChecked);
@@ -874,17 +876,19 @@ namespace MapExtPDX.MapExt.Core
                 AddExpectedEnabledIfPresent<CommercialDemandSystem>(world, "Demand", false);
             }
 
-            // 严格仅纳入 18 个模拟核心宿主，不含 9 个常态禁用的工具／UI／音频宿主与 TerrainSystem/WaterSystem/AirwaySystem
+            // 严格仅纳入 20 个模拟核心宿主，不含 11 个常态禁用的工具／UI／音频宿主与 TerrainSystem/WaterSystem/AirwaySystem
             if (PatchManager.CurrentMode != PatchModeSetting.None)
             {
                 AddExpectedEnabledIfPresent<TelecomCoverageSystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<WindSystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<WindSimulationSystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<AttractionSystem>(world, "CellSystem", true);
+                AddExpectedEnabledIfPresent<DistrictUpkeepSystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<GroundWaterPollutionSystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<ObjectPolluteSystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<ZoneSpawnSystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<CitizenHappinessSystem>(world, "CellSystem", true);
+                AddExpectedEnabledIfPresent<PollutionSensitivitySystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<PollutionTriggerSystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<PowerPlantAISystem>(world, "CellSystem", true);
                 AddExpectedEnabledIfPresent<WaterPumpingStationAISystem>(world, "CellSystem", true);
@@ -942,7 +946,7 @@ namespace MapExtPDX.MapExt.Core
                 }
             }
 
-            // 2. 检查 18 个模拟核心宿主与活跃替换系统是否掉为 Enabled == false：严格只报告、绝不自动重开！
+            // 2. 检查 20 个模拟核心宿主与活跃替换系统是否掉为 Enabled == false：严格只报告、绝不自动重开！
             for (int i = 0; i < _monitoredExpectedEnabled.Count; i++)
             {
                 CachedSystemRef item = _monitoredExpectedEnabled[i];

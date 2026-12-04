@@ -22,13 +22,13 @@ namespace MapExtPDX.MapExt.Core
         ExpandedOnlyCellMap,
 
         /// <summary>
-        /// 仅扩展模式（<c>ModeA–D</c>）挂载 ReBurst Transpiler 且运行期须保持 <c>Enabled == true</c> 的 18 个模拟核心宿主。
+        /// 仅扩展模式（<c>ModeA–D</c>）挂载 ReBurst Transpiler 且运行期须保持 <c>Enabled == true</c> 的 20 个模拟核心宿主。
         /// 同时参与静态 <c>set_Enabled</c> 检测、Harmony 目标方法重叠检测与运行期低频状态轮询。
         /// </summary>
         ExpandedOnlyCellMapCoreHost,
 
         /// <summary>
-        /// 仅扩展模式（<c>ModeA–D</c>）挂载 ReBurst Transpiler 的 9 个工具／界面／音频宿主。
+        /// 仅扩展模式（<c>ModeA–D</c>）挂载 ReBurst Transpiler 的 11 个工具／界面／音频宿主。
         /// 常态即处于 <c>Enabled == false</c>，仅参与 Harmony 目标方法重叠检测，不参与静态 <c>Enabled</c> 检测与运行期轮询。
         /// </summary>
         ExpandedOnlyCellMapAuxHost,
@@ -117,7 +117,7 @@ namespace MapExtPDX.MapExt.Core
             MitigatingToggleKey = mitigatingToggleKey;
         }
 
-        /// <summary>是否参与静态 <c>ComponentSystemBase.set_Enabled</c> 篡改检测（排除 9 个常态禁用的工具/UI/音频宿主）。</summary>
+        /// <summary>是否参与静态 <c>ComponentSystemBase.set_Enabled</c> 篡改检测（排除 11 个常态禁用的工具/UI/音频宿主）。</summary>
         public bool CheckStaticEnabledWrite => Role != ProtectedSystemRole.ExpandedOnlyCellMapAuxHost;
     }
 
@@ -365,7 +365,7 @@ namespace MapExtPDX.MapExt.Core
     /// <summary>
     /// MapExtPDX 与 MapExTools 共用的冲突检测目标与已知规则单源定义（SSOT）。
     ///
-    /// <para>涵盖：受保护的原版替换系统与 ReBurst 宿主分层（18 个模拟核心宿主 vs 9 个工具/界面/音频宿主）、
+    /// <para>涵盖：受保护的原版替换系统与 ReBurst 宿主分层（20 个模拟核心宿主 vs 11 个工具/界面/音频宿主）、
     /// <c>(PatchMode, System)</c> 二维可规避性判定、Dual Harmony（<c>MapExtPDX_modes</c> 与 <c>MapExtPDX_global</c>）
     /// 目标方法全集，以及附带审计基准版本号的已知冲突规则表。</para>
     /// </summary>
@@ -461,15 +461,17 @@ namespace MapExtPDX.MapExt.Core
             new ProtectedSystemTarget("Game.Simulation.TrafficAmbienceSystem", ProtectedSystemRole.ExpandedOnlyCellMap, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.ZoneAmbienceSystem", ProtectedSystemRole.ExpandedOnlyCellMap, GroupCellMap),
 
-            // === 3. 仅扩展模式（ModeA–D）模拟核心 CellMap ReBurst 宿主（18 个，含嵌套类 CarNavigationSystem+Actions） ===
+            // === 3. 仅扩展模式（ModeA–D）模拟核心 CellMap ReBurst 宿主（20 个，含嵌套类 CarNavigationSystem+Actions） ===
             new ProtectedSystemTarget("Game.Simulation.TelecomCoverageSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.WindSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.WindSimulationSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.AttractionSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
+            new ProtectedSystemTarget("Game.Simulation.DistrictUpkeepSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.GroundWaterPollutionSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.ObjectPolluteSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.ZoneSpawnSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.CitizenHappinessSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
+            new ProtectedSystemTarget("Game.Simulation.PollutionSensitivitySystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.PollutionTriggerSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.PowerPlantAISystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.WaterPumpingStationAISystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
@@ -481,13 +483,15 @@ namespace MapExtPDX.MapExt.Core
             new ProtectedSystemTarget("Game.Simulation.SpawnableAmbienceSystem", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Simulation.CarNavigationSystem+Actions", ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, GroupCellMap),
 
-            // === 4. 仅扩展模式（ModeA–D）工具／界面／音频宿主（9 个：常态 Enabled=false，不参与静态 Enabled 检测与轮询） ===
+            // === 4. 仅扩展模式（ModeA–D）工具／界面／音频宿主（11 个：常态 Enabled=false，不参与静态 Enabled 检测与轮询） ===
             new ProtectedSystemTarget("Game.Tools.AreaToolSystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Tools.ValidationSystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Tools.TelecomPreviewSystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
+            new ProtectedSystemTarget("Game.UI.Tooltip.AreaToolTooltipSystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
             new ProtectedSystemTarget("Game.UI.Tooltip.LandValueTooltipSystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
             new ProtectedSystemTarget("Game.UI.Tooltip.TempWaterPumpingTooltipSystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
             new ProtectedSystemTarget("Game.UI.InGame.AverageHappinessSection", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
+            new ProtectedSystemTarget("Game.UI.InGame.LandValueInfoviewUISystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
             new ProtectedSystemTarget("Game.UI.InGame.PollutionInfoviewUISystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Audio.AudioGroupingSystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
             new ProtectedSystemTarget("Game.Audio.WeatherAudioSystem", ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, GroupCellMap),
@@ -588,14 +592,16 @@ namespace MapExtPDX.MapExt.Core
                 new PatchedMethodTarget("Game.Simulation.BuildingPollutionAddSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Simulation.NetPollutionSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
 
-                // 27 个 CellMap ReBurst 宿主目标方法
+                // 31 个 CellMap ReBurst 宿主目标方法
                 new PatchedMethodTarget("Game.Simulation.TelecomCoverageSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Tools.TelecomPreviewSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Simulation.WindSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Simulation.WindSimulationSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
+                new PatchedMethodTarget("Game.UI.Tooltip.AreaToolTooltipSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Simulation.AttractionSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Audio.AudioGroupingSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Simulation.CarNavigationSystem+Actions", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
+                new PatchedMethodTarget("Game.Simulation.DistrictUpkeepSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Simulation.GroundWaterPollutionSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.UI.Tooltip.LandValueTooltipSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Simulation.ObjectPolluteSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
@@ -603,7 +609,9 @@ namespace MapExtPDX.MapExt.Core
                 new PatchedMethodTarget("Game.Simulation.ZoneSpawnSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Simulation.CitizenHappinessSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.UI.InGame.AverageHappinessSection", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
+                new PatchedMethodTarget("Game.UI.InGame.LandValueInfoviewUISystem", "UpdateLandValue", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.UI.InGame.PollutionInfoviewUISystem", "PerformUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
+                new PatchedMethodTarget("Game.Simulation.PollutionSensitivitySystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Simulation.PollutionTriggerSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Rendering.NetColorSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Game.Tools.ValidationSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
@@ -825,7 +833,7 @@ namespace MapExtPDX.MapExt.Core
         public static ProtectedSystemTarget? FindProtectedSystem(string fullTypeName) =>
             s_SystemsByName.TryGetValue(fullTypeName, out ProtectedSystemTarget? target) ? target : null;
 
-        /// <summary>该类型是否属于静态 <c>set_Enabled</c> 篡改检测保护名单（已排除 9 个工具/UI/音频宿主与 <c>TerrainSystem</c>/<c>WaterSystem</c>/<c>AirwaySystem</c>）。</summary>
+        /// <summary>该类型是否属于静态 <c>set_Enabled</c> 篡改检测保护名单（已排除 11 个工具/UI/音频宿主与 <c>TerrainSystem</c>/<c>WaterSystem</c>/<c>AirwaySystem</c>）。</summary>
         public static bool IsProtectedEnabledTarget(string fullTypeName) =>
             s_SystemsByName.TryGetValue(fullTypeName, out ProtectedSystemTarget? target) && target.CheckStaticEnabledWrite;
 

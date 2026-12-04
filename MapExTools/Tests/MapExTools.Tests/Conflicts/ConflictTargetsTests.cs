@@ -126,4 +126,60 @@ public sealed class ConflictTargetsTests
         Assert.Equal(ConflictSeverity.None, ConflictTargets.EvaluatePatchOverlap(demandPatch, ecoOff, isTranspilerOrBlockingPrefix: false).Severity);
         Assert.Equal(ConflictSeverity.Mitigated, ConflictTargets.EvaluatePatchOverlap(demandPatch, ecoOff, isTranspilerOrBlockingPrefix: true).Severity);
     }
+
+    [Fact]
+    public void CellMapReBurstHosts_Include170fAdditions_WithoutDuplicates()
+    {
+        // 受保护系统与补丁目标均不允许出现重复项
+        Assert.Equal(
+            ConflictTargets.ProtectedSystems.Length,
+            ConflictTargets.ProtectedSystems.Select(s => s.FullTypeName).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(
+            ConflictTargets.PatchedMethods.Length,
+            ConflictTargets.PatchedMethods
+                .Select(m => (m.TargetTypeName, m.MethodName, m.GenericArgumentTypeName))
+                .Distinct()
+                .Count());
+
+        // 1.7.0f 新增 2 个模拟核心宿主（18 → 20）+ 2 个工具／UI 辅助宿主（9 → 11）
+        Assert.Equal(20, ConflictTargets.ProtectedSystems.Count(s => s.Role == ProtectedSystemRole.ExpandedOnlyCellMapCoreHost));
+        Assert.Equal(11, ConflictTargets.ProtectedSystems.Count(s => s.Role == ProtectedSystemRole.ExpandedOnlyCellMapAuxHost));
+
+        foreach (string coreHost in new[] { "Game.Simulation.DistrictUpkeepSystem", "Game.Simulation.PollutionSensitivitySystem" })
+        {
+            ProtectedSystemTarget? target = ConflictTargets.FindProtectedSystem(coreHost);
+            Assert.NotNull(target);
+            Assert.Equal(ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, target.Role);
+            Assert.True(target.CheckStaticEnabledWrite);
+        }
+
+        foreach (string auxHost in new[] { "Game.UI.Tooltip.AreaToolTooltipSystem", "Game.UI.InGame.LandValueInfoviewUISystem" })
+        {
+            ProtectedSystemTarget? target = ConflictTargets.FindProtectedSystem(auxHost);
+            Assert.NotNull(target);
+            Assert.Equal(ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, target.Role);
+            Assert.False(target.CheckStaticEnabledWrite);
+        }
+
+        (string TypeName, string MethodName)[] addedPatches =
+        [
+            ("Game.Simulation.DistrictUpkeepSystem", "OnUpdate"),
+            ("Game.Simulation.PollutionSensitivitySystem", "OnUpdate"),
+            ("Game.UI.Tooltip.AreaToolTooltipSystem", "OnUpdate"),
+            ("Game.UI.InGame.LandValueInfoviewUISystem", "UpdateLandValue"),
+        ];
+        var modeA = new ConflictEvalSettings("ModeA", economyFix: false, false, false, false, false, false, false);
+        var modeNone = new ConflictEvalSettings("None", economyFix: false, false, false, false, false, false, false);
+
+        foreach (var (typeName, methodName) in addedPatches)
+        {
+            PatchedMethodTarget? patch = ConflictTargets.FindPatchedMethod(typeName, methodName);
+            Assert.NotNull(patch);
+            Assert.Equal(ConflictTargets.HarmonyOwnerModes, patch.HarmonyOwner);
+            Assert.Equal(PatchTargetScope.ExpandedModesOnly, patch.Scope);
+            Assert.Equal(ConflictSeverity.Warning, ConflictTargets.EvaluatePatchOverlap(patch, modeA, isTranspilerOrBlockingPrefix: true).Severity);
+            Assert.Equal(ConflictSeverity.Info, ConflictTargets.EvaluatePatchOverlap(patch, modeA, isTranspilerOrBlockingPrefix: false).Severity);
+            Assert.Equal(ConflictSeverity.None, ConflictTargets.EvaluatePatchOverlap(patch, modeNone, isTranspilerOrBlockingPrefix: true).Severity);
+        }
+    }
 }
