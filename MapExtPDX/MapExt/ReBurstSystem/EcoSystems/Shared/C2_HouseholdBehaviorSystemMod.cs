@@ -38,7 +38,7 @@ namespace MapExtPDX.EcoShared
     /// <summary>
     /// HouseholdBehaviorSystem 自定义重写版本：
     /// 1. 1.6.0f 起恢复原版 idealBand 换房概率曲线（配合 kUpdatesPerDay=128 使整体触发频率减半）
-    /// 2. 修复购物安全阀覆盖已购物衰减导致购物过频的问题
+    /// 2. 1.7.0f 先对齐官方商业需求修复（移除人口购物概率门），后续大城实测后评估是否重新引入节流
     /// 3. 修复收入计算逻辑差异（与原版一致：先检查工作再按年龄分类）
     /// 4. 调整车辆购买条件合理性
     /// 5. 优化部分低效算法与缓存计算
@@ -62,7 +62,7 @@ namespace MapExtPDX.EcoShared
         public static readonly int kUpdateScale = 256 / kUpdatesPerDay;
 
         // === 游戏性参数 ===
-        public static readonly int KMaxShoppingPossibility = 80; // 最大购物概率%
+        // 1.7.0f 先对齐官方商业需求修复（已移除 KMaxShoppingPossibility 与人口购物概率门），后续大城实测后评估是否重新引入节流
         public static readonly int kMaxHouseholdNeedAmount = 2000; // 单次最大购买量
         public static readonly int kCarAmount = 50; // 购车资源单位
         public static readonly int kCarBuyingMinimumMoney = 10000; // 购车最低存款
@@ -71,9 +71,6 @@ namespace MapExtPDX.EcoShared
 
         // 运行时生效的需求倍率（可被 ModeSettingData 或 ModSettings 覆盖）
         private float m_ResourceDemandPerCitizenMultiplier;
-
-        // 运行时购物概率人口压制系数（可被 ModSettings 覆盖）
-        private float m_TrafficReduction;
 
         #endregion
 
@@ -160,7 +157,6 @@ namespace MapExtPDX.EcoShared
             // --- 从 ModSettings 读取基础参数 ---
             var modSettings = Mod.Instance?.Settings;
             float defaultMultiplier = modSettings?.HouseholdResourceDemandMultiplier ?? 3.5f;
-            m_TrafficReduction = modSettings?.ShoppingTrafficReduction ?? 0.0004f;
 
             // --- ModeSettingData 优先 ---
             if (!m_GameModeSettingQuery.IsEmptyIgnoreFilter)
@@ -225,9 +221,6 @@ namespace MapExtPDX.EcoShared
 
                 // 设置资源需求倍数（运行时值，可能被 ModeSettingData 覆盖）
                 m_ResourceDemandPerCitizenMultiplier = m_ResourceDemandPerCitizenMultiplier,
-
-                // 设置购物概率人口压制系数（运行时值，从 ModSettings 读取）
-                m_TrafficReduction = m_TrafficReduction,
 
                 // 创建命令缓冲区用于延迟执行实体操作
                 m_CommandBuffer = m_EndFrameBarrier.CreateCommandBuffer().AsParallelWriter(),
@@ -329,9 +322,6 @@ namespace MapExtPDX.EcoShared
 
             // 每个市民的资源需求乘数
             public float m_ResourceDemandPerCitizenMultiplier;
-
-            // 购物概率人口压制系数
-            public float m_TrafficReduction;
 
             // 经济参数
             public EconomyParameterData m_EconomyParameters;
@@ -533,20 +523,8 @@ namespace MapExtPDX.EcoShared
                 bool chunkHasHomeless = chunk.Has<HomelessHousehold>();
                 bool chunkHasCommuter = chunk.Has(ref m_CommuterHouseholdType);
 
-                // 获取当前城市总人口
+                // 获取当前城市总人口（保留供下方 idealBand 改善性找房使用）
                 int cityPopulation = m_Populations[m_City].m_Population;
-
-                // --- A. 预计算阶段 (Pre-calculation) ---
-                // 预计算避免放入主循环内重复计算
-
-                //// 1. 基础购物概率 (随人口指数衰减)
-                //
-                // 计算基于人口的概率因子 (人口越多，单次判定通过率越低)
-                float popFactor = math.max(1f, math.sqrt(m_TrafficReduction * cityPopulation));
-                int baseshopChance = (int)math.round(200f / popFactor);
-
-                // 低人口时遵循原版，百万人口后单次通过率限制在 1% - 5% 之间
-                baseshopChance = math.clamp(baseshopChance, 1, KMaxShoppingPossibility);
 
                 // =========================================================
                 // --- B. 主循环逻辑 ---
@@ -676,8 +654,7 @@ namespace MapExtPDX.EcoShared
                                 ref random,
                                 basecache,
                                 householdEntity,
-                                resources,
-                                baseshopChance);
+                                resources);
                         }
                     }
                     else // 具有无家可归组件
@@ -766,8 +743,7 @@ namespace MapExtPDX.EcoShared
                 ref Unity.Mathematics.Random random,
                 HouseholdCache cache,
                 Entity entity,
-                DynamicBuffer<Game.Economy.Resources> resources,
-                int baseShopChance)
+                DynamicBuffer<Game.Economy.Resources> resources)
             {
                 // 创建对当前家庭实体需求的引用
                 HouseholdNeed currentNeed = householdNeeds[index];
@@ -815,27 +791,12 @@ namespace MapExtPDX.EcoShared
                 // =========================================================
                 // 阶段 B: 资源耗尽或低库存，产生购物需求逻辑
                 // =========================================================
-                // --- 核心优化：概率剪枝 (Throttling) ---
-                int finalShopChance = baseShopChance;
+                // 1.7.0f 先对齐官方商业需求修复（移除人口购物概率门），后续大城实测后评估是否重新引入节流
                 // 1. 检查是否已经有未完成的订单
                 // 已经有需求了（可能正在寻路，或者正在排队买），等待它完成。
                 if (currentNeed.m_Resource != Resource.NoResource) return;
 
-                // 2. 购物欲望冷却.如果今天已经买过了，欲望大幅降低
-                if (household.m_ShoppedValuePerDay != 0) finalShopChance /= 20;
-
-                // 3. P0修复：安全阀仅在「库存彻底耗尽 + 当天还没买过」时激活
-                //    修复前: 低库存时无条件 max(25) 覆盖了 ÷20 的衰减，导致已购物家庭仍 25% 概率重复购物
-                //    修复后: 已购物家庭遵循 ÷20 衰减(~2%)，未购物且零库存家庭保留高概率保底
-                if (household is { m_Resources: 0, m_ShoppedValuePerDay: 0 })
-                {
-                    finalShopChance = math.max(finalShopChance, 30); // 零库存+首次购物: 至少30%
-                }
-
-                // 4. 第一道概率门槛 (RNG快速剪枝)
-                if (random.NextInt(100) > finalShopChance) return;
-
-                // 5. 资金检查:当可支配资金过低时，不产生购物需求
+                // 2. 资金检查:当可支配资金过低时，不产生购物需求
                 // 注意：kMinimumShoppingMoney = 1000
                 // 此时才计算可支配资金 (Lazy Evaluation)
                 PropertyRenter renter = m_PropertyRenters.HasComponent(entity) ? m_PropertyRenters[entity] : default;
