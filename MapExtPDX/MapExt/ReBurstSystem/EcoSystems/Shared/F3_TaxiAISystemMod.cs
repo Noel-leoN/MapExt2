@@ -671,7 +671,8 @@ namespace MapExtPDX.EcoShared
 						m_WalkSpeed = 5.555556f,
 						m_Weights = new PathfindWeights(1f, 1f, 1f, 1f),
 						m_Methods = (PathMethod.Pedestrian | PathMethod.Taxi),
-						m_TaxiIgnoredRules = (RuleFlags.ForbidPrivateTraffic | VehicleUtils.GetIgnoredPathfindRules(carData))
+						m_TaxiIgnoredRules = (RuleFlags.ForbidPrivateTraffic | VehicleUtils.GetIgnoredPathfindRules(carData)),
+						m_VehicleTypes = CarTypes.Taxi
 					};
 					origin = new SetupQueueTarget
 					{
@@ -798,7 +799,8 @@ namespace MapExtPDX.EcoShared
 						m_ParkingTarget = VehicleUtils.GetParkingSource(vehicleEntity, currentLane, ref m_ParkingLaneData, ref m_ConnectionLaneData),
 						m_ParkingDelta = currentLane.m_CurvePosition.z,
 						m_ParkingSize = VehicleUtils.GetParkingSize(vehicleEntity, ref m_PrefabRefData, ref m_PrefabObjectGeometryData),
-						m_IgnoredRules = (RuleFlags.ForbidPrivateTraffic | VehicleUtils.GetIgnoredPathfindRules(carData))
+						m_IgnoredRules = (RuleFlags.ForbidPrivateTraffic | VehicleUtils.GetIgnoredPathfindRules(carData)),
+						m_VehicleTypes = CarTypes.Taxi
 					};
 					origin = new SetupQueueTarget
 					{
