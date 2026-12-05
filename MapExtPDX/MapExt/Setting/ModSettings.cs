@@ -1163,11 +1163,13 @@ namespace MapExtPDX
         [SettingsUISection(kDebugTab, kDebugGroup)]
         public bool DisableLoadGameValidation { get; set; } = false;
 
-        // 购车救援系统主开关（默认关闭，保险起见）
+        // 购车救援系统主开关（默认关闭；CS2 1.7.0f 临时停用并隐藏，保留键以兼容既有 .coc，待 master 修复后恢复）
+        [SettingsUIHidden]
         [SettingsUISection(kDebugTab, kDebugGroup)]
         public bool EnableVehicleRescue { get; set; } = false;
 
-        // 购车救援调试日志开关
+        // 购车救援调试日志开关（随购车救援一并临时隐藏，保留键以兼容既有 .coc）
+        [SettingsUIHidden]
         [SettingsUISection(kDebugTab, kDebugGroup)]
         [SettingsUIDisableByCondition(typeof(ModSettings), nameof(IsVehicleRescueDisabled))]
         public bool EnableRescueDebugLog { get; set; } = false;
