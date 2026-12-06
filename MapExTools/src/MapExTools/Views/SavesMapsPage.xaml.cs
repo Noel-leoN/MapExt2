@@ -42,6 +42,9 @@ public partial class SavesMapsPage : UserControl
     private PreviewLoad? _previewLoad;
     private CancellationTokenSource? _previewCts;
 
+    // 加前缀或读取地图文案在后台进行时为 true，期间三个编辑按钮保持禁用，防止重复触发
+    private bool _packageOpBusy;
+
     // 重建列表或填充下拉框时会触发 SelectionChanged，这段时间不当作用户操作
     private bool _populating;
 
@@ -117,11 +120,14 @@ public partial class SavesMapsPage : UserControl
             ApplySettings();
         }
 
-        // 游戏刚退出：可能有新存档
+        // 游戏刚退出：可能有新存档；运行态变化时顺手刷新编辑按钮（保留现有 1.5s 轮询，不改接 CocSession）
         bool running = GameProcess.IsRunning();
+        bool changed = _gameRunning != running;
         if (_gameRunning == true && !running)
             _ = RescanAsync();
         _gameRunning = running;
+        if (changed && _shownItem != null)
+            UpdateEditButtons(_shownItem);
     }
 
     // === 设定 ===
@@ -356,6 +362,7 @@ public partial class SavesMapsPage : UserControl
         DetailTitle.Text = item.Title;
         DetailLines.ItemsSource = PackageText.Details(item.Package, _settings, CurrentLanguage, App.Services.Paths.Root);
         UpdateSwitchButton(item);
+        UpdateEditButtons(item);
 
         if (sameItem && !IsPreviewInterrupted(item))
             RenderPreviewCaption(item);
@@ -441,7 +448,252 @@ public partial class SavesMapsPage : UserControl
         }
     }
 
-    // === 两个按钮 ===
+    private void UpdateEditButtons(PackageListItem item)
+    {
+        CokPackageInfo pkg = item.Package;
+        bool isSaveTab = item.InSavesTab;
+        RenameSaveButton.Visibility = isSaveTab ? Visibility.Visible : Visibility.Collapsed;
+        PrefixModeButton.Visibility = isSaveTab ? Visibility.Visible : Visibility.Collapsed;
+        EditMapButton.Visibility = isSaveTab ? Visibility.Collapsed : Visibility.Visible;
+
+        bool running = _gameRunning ?? GameProcess.IsRunning();
+        string? commonReason = null;
+        if (running)
+            commonReason = Loc.Instance["Saves.Edit.Disabled.GameRunning"];
+        else if (pkg.Problem != PackageProblem.None)
+            commonReason = Loc.Instance["Saves.Edit.Disabled.Problem"];
+        else if (isSaveTab && (pkg.Kind != PackageKind.Save || pkg.Folder != PackageFolder.Saves))
+            commonReason = Loc.Instance["Saves.Edit.Disabled.WrongFolder"];
+        else if (!isSaveTab && (pkg.Kind != PackageKind.Map || pkg.Folder != PackageFolder.Maps))
+            commonReason = Loc.Instance["Saves.Edit.Disabled.WrongFolder"];
+        else if (PackageRenamer.IsFileReadOnly(pkg.Path) || (isSaveTab && PackageRenamer.IsFileReadOnly(pkg.Path + ".cid")))
+            commonReason = Loc.Instance["Saves.Edit.Disabled.ReadOnly"];
+
+        if (isSaveTab)
+        {
+            RenameSaveButton.IsEnabled = commonReason == null && !_packageOpBusy;
+            RenameSaveButton.ToolTip = commonReason;
+
+            string? prefixReason = commonReason
+                ?? (SaveGateRules.GetTargetMode(pkg) == null ? Loc.Instance["Saves.Edit.Disabled.NoTargetMode"] : null);
+            PrefixModeButton.IsEnabled = prefixReason == null && !_packageOpBusy;
+            PrefixModeButton.ToolTip = prefixReason;
+
+            string? note = commonReason ?? prefixReason;
+            EditDisabledNote.Text = note ?? string.Empty;
+            EditDisabledNote.Visibility = note != null ? Visibility.Visible : Visibility.Collapsed;
+        }
+        else
+        {
+            string? mapReason = commonReason
+                ?? (string.IsNullOrEmpty(pkg.Map?.DisplayName) ? Loc.Instance["Saves.Edit.Disabled.EmptyDisplayName"] : null);
+            EditMapButton.IsEnabled = mapReason == null && !_packageOpBusy;
+            EditMapButton.ToolTip = mapReason;
+
+            EditDisabledNote.Text = mapReason ?? string.Empty;
+            EditDisabledNote.Visibility = mapReason != null ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    /// <summary>保存成功后仅重读变更的单个文件，重跑重复 GUID 标记并保持当前选中项。</summary>
+    private void RefreshSinglePackage(string oldPath, string newPath, PackageFolder folder)
+    {
+        if (_scan == null)
+        {
+            _ = RescanAsync();
+            return;
+        }
+
+        CokPackageInfo fresh = CokPackageReader.Read(newPath, folder);
+        var updated = new List<CokPackageInfo>(_scan.Packages.Count);
+        bool replaced = false;
+        foreach (CokPackageInfo existing in _scan.Packages)
+        {
+            if (!replaced && string.Equals(existing.Path, oldPath, StringComparison.OrdinalIgnoreCase))
+            {
+                updated.Add(fresh);
+                replaced = true;
+            }
+            else
+            {
+                updated.Add(existing);
+            }
+        }
+
+        if (!replaced)
+            updated.Add(fresh);
+
+        IReadOnlyList<CokPackageInfo> marked = PackageScanner.MarkDuplicates(updated);
+        _scan = _scan with { Packages = marked };
+
+        var existingItems = new Dictionary<string, PackageListItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (PackageListItem old in _items)
+            existingItems.TryAdd(old.Package.Path, old);
+
+        PackageListItem? selectedNew = null;
+        var nextItems = new List<PackageListItem>(marked.Count);
+        foreach (CokPackageInfo pkg in marked)
+        {
+            bool isTarget = string.Equals(pkg.Path, newPath, StringComparison.OrdinalIgnoreCase);
+            PackageListItem listItem;
+            if (!isTarget
+                && existingItems.TryGetValue(pkg.Path, out PackageListItem? reused)
+                && reused.Package.DuplicatePaths.SequenceEqual(pkg.DuplicatePaths, StringComparer.OrdinalIgnoreCase))
+            {
+                listItem = reused;
+            }
+            else
+            {
+                listItem = new PackageListItem(pkg);
+            }
+
+            if (isTarget)
+                selectedNew = listItem;
+            nextItems.Add(listItem);
+        }
+
+        _items = nextItems
+            .OrderByDescending(i => i.Package.LastWriteTime)
+            .ThenBy(i => i.Package.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+        CancelPreview();
+        _previewLoad = null;
+        _shownItem = selectedNew;
+        ApplySettings();
+    }
+
+    // === 操作按钮 ===
+
+    private void OnRenameSaveClick(object sender, RoutedEventArgs e)
+    {
+        if (_shownItem == null || _packageOpBusy)
+            return;
+
+        PackageListItem targetItem = _shownItem;
+        var dialog = PackageEditDialog.ForSaveRename(Window.GetWindow(this), targetItem.Package);
+        if (dialog.ShowDialog() != true || dialog.RenameResult is not { } res)
+            return;
+
+        if (res.Status == PackageRenameStatus.Succeeded && res.NewPath != null)
+            RefreshSinglePackage(targetItem.Package.Path, res.NewPath, PackageFolder.Saves);
+    }
+
+    private async void OnPrefixModeClick(object sender, RoutedEventArgs e)
+    {
+        if (_shownItem == null || _packageOpBusy)
+            return;
+
+        CokPackageInfo pkg = _shownItem.Package;
+        ModePrefixResult preview = PackageRenamer.BuildModePrefixedName(pkg, pkg.Name);
+        if (!preview.HasTargetMode)
+        {
+            ShowMessage(Loc.Instance["Saves.Edit.Disabled.NoTargetMode"], MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!preview.IsSuccess || preview.PrefixedName == null)
+        {
+            ShowMessage(PackageEditText.NameError(preview.NameError, CurrentLanguage), MessageBoxImage.Warning);
+            return;
+        }
+
+        if (string.Equals(pkg.Name, preview.PrefixedName, StringComparison.Ordinal))
+        {
+            ShowMessage(Loc.Instance.Format("Saves.Edit.PrefixAlready", preview.PrefixedName), MessageBoxImage.Information);
+            return;
+        }
+
+        string confirmText = Loc.Instance.Format("Saves.Edit.PrefixConfirm", pkg.Name, preview.PrefixedName);
+        if (pkg.Save?.AutoSave == true)
+            confirmText += Environment.NewLine + Environment.NewLine + Loc.Instance["Saves.Edit.AutoSaveWarning"];
+
+        Window? owner = Window.GetWindow(this);
+        MessageBoxResult answer = owner != null
+            ? MessageBox.Show(owner, confirmText, Loc.Instance["App.Title"], MessageBoxButton.YesNo, MessageBoxImage.Question)
+            : MessageBox.Show(confirmText, Loc.Instance["App.Title"], MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes)
+            return;
+
+        // 准入要全量扫描 Saves 与 Maps，放到后台执行，避免存档多时界面卡顿
+        var paths = App.Services.Paths;
+        string sourcePath = pkg.Path;
+        PackageRenameResult res;
+        SetPackageOpBusy(true);
+        try
+        {
+            try
+            {
+                res = await Task.Run(() => PackageRenamer.PrefixSaveMode(paths, sourcePath, GameProcess.IsRunning));
+            }
+            finally
+            {
+                SetPackageOpBusy(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            ShowMessage(Loc.Instance.Format("Saves.Edit.Err.Io", ex.Message), MessageBoxImage.Warning);
+            return;
+        }
+
+        if (res.Status == PackageRenameStatus.Succeeded && res.NewPath != null)
+        {
+            RefreshSinglePackage(sourcePath, res.NewPath, PackageFolder.Saves);
+        }
+        else if (res.Status == PackageRenameStatus.NoChanges)
+        {
+            ShowMessage(Loc.Instance["Saves.Edit.NoChanges"], MessageBoxImage.Information);
+        }
+        else
+        {
+            ShowMessage(PackageEditText.FormatRenameResult(res, paths.Root, CurrentLanguage), MessageBoxImage.Warning);
+        }
+    }
+
+    private void SetPackageOpBusy(bool busy)
+    {
+        _packageOpBusy = busy;
+        if (_shownItem != null)
+            UpdateEditButtons(_shownItem);
+    }
+
+    private async void OnEditMapClick(object sender, RoutedEventArgs e)
+    {
+        if (_shownItem == null || _packageOpBusy)
+            return;
+
+        CokPackageInfo pkg = _shownItem.Package;
+        IReadOnlyList<CokPackageInfo>? scanned = _scan?.Packages;
+        MapLocalesSnapshot snapshot;
+        SetPackageOpBusy(true);
+        try
+        {
+            try
+            {
+                snapshot = await Task.Run(() => MapLocaleEditor.ReadAllLocales(pkg.Path, scanned));
+            }
+            finally
+            {
+                SetPackageOpBusy(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            ShowMessage(Loc.Instance.Format("Saves.Edit.MapReadFailed", ex.Message), MessageBoxImage.Warning);
+            return;
+        }
+
+        var dialog = PackageEditDialog.ForMapEdit(Window.GetWindow(this), pkg, snapshot);
+        if (dialog.ShowDialog() != true || dialog.MapSaveResult is not { } res)
+            return;
+
+        if (res.Status == MapLocaleSaveStatus.Succeeded)
+        {
+            RefreshSinglePackage(pkg.Path, pkg.Path, PackageFolder.Maps);
+            ShowMessage(PackageEditText.FormatMapSaveResult(res, App.Services.Paths.Root, CurrentLanguage), MessageBoxImage.Information);
+        }
+    }
 
     /// <summary>"切到该模式"：确认后只改 .coc 里的模式，游戏运行中拒绝写入（游戏退出时会写回设定）。</summary>
     private void OnSwitchClick(object sender, RoutedEventArgs e)

@@ -153,9 +153,17 @@
 
                     <WrapPanel Margin="0,12,0,0">
                         <Button x:Name="SwitchButton" Click="OnSwitchClick" Margin="0,0,8,4" />
+                        <Button x:Name="RenameSaveButton" Click="OnRenameSaveClick" Margin="0,0,8,4" Visibility="Collapsed"
+                                Content="{Binding [Saves.Rename], Source={x:Static svc:Loc.Instance}}" />
+                        <Button x:Name="PrefixModeButton" Click="OnPrefixModeClick" Margin="0,0,8,4" Visibility="Collapsed"
+                                Content="{Binding [Saves.PrefixMode], Source={x:Static svc:Loc.Instance}}" />
+                        <Button x:Name="EditMapButton" Click="OnEditMapClick" Margin="0,0,8,4" Visibility="Collapsed"
+                                Content="{Binding [Saves.EditMap], Source={x:Static svc:Loc.Instance}}" />
                         <Button x:Name="ExplorerButton" Click="OnShowInExplorerClick" Margin="0,0,8,4"
                                 Content="{Binding [Saves.ShowInExplorer], Source={x:Static svc:Loc.Instance}}" />
                     </WrapPanel>
+                    <TextBlock x:Name="EditDisabledNote" Margin="0,2,0,0" FontSize="11" TextWrapping="Wrap"
+                               Visibility="Collapsed" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </ScrollViewer>
         </Grid>
