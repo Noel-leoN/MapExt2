@@ -17,7 +17,13 @@
     justify-content: center;
     min-width: 3.4em;
     padding: 1rem 6rem;
-    border: 1.5rem solid var(--mapextTone);
+    /* Cohtml 不支持在 border / border-color 简写里使用 var()，必须拆为四边长写 */
+    border-width: 1.5rem;
+    border-style: solid;
+    border-top-color: var(--mapextTone);
+    border-right-color: var(--mapextTone);
+    border-bottom-color: var(--mapextTone);
+    border-left-color: var(--mapextTone);
     border-radius: 10rem;
     background-color: rgba(14, 20, 30, 0.88);
     color: var(--mapextTone);
@@ -73,37 +79,50 @@
     pointer-events: none;
 }
 
-/* === 详情区横幅：插在内容最前面，不参与弹性伸缩 === */
+/* === 详情区横幅：插在内容最前面，尺寸并入首行、收紧留白以减少右侧滚动 === */
 .mapext-banner {
     flex-shrink: 0;
-    margin: 12rem 24rem 6rem;
-    padding: 8rem 12rem;
-    border-left: 4rem solid var(--mapextTone);
+    margin: 6rem 12rem 2rem;
+    padding: 5rem 10rem;
+    /* Cohtml 不支持 border-left 简写里使用 var()，必须拆为长写 */
+    border-left-width: 4rem;
+    border-left-style: solid;
+    border-left-color: var(--mapextTone);
     border-radius: 4rem;
     background-color: rgba(14, 20, 30, 0.55);
     color: #e6ecf4;
     font-size: var(--fontSizeS);
-    line-height: 1.35;
+    line-height: 1.3;
+}
+
+/* Cohtml 中 div 默认是 flex-direction: column，必须显式 row 才会在同一行横排 */
+.mapext-banner-main {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.mapext-banner-size {
+    flex-shrink: 0;
+    color: var(--mapextTone);
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.mapext-banner-sep {
+    flex-shrink: 0;
+    padding: 0 5rem;
+    color: rgba(230, 236, 244, 0.55);
+    white-space: nowrap;
+}
+
+.mapext-banner-text {
+    flex: 1;
+    min-width: 0;
 }
 
 .mapext-banner-note {
-    margin-top: 4rem;
+    margin-top: 2rem;
     font-size: var(--fontSizeXS);
     color: rgba(230, 236, 244, 0.78);
-}
-
-/* === 详情区模式行 === */
-.mapext-field-note {
-    margin-left: 8rem;
-    color: var(--secondaryColor);
-}
-
-/* 取不到原版 Field 时的替代行，外观近似原版 */
-.mapext-fallback-field {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 2em;
-    padding: 0 24rem;
 }

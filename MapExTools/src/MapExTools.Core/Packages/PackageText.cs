@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using MapExTools.Core.Localization;
 using MapExtPDX;
 
@@ -188,6 +189,7 @@ public static class PackageText
             else if (package.Map is { } map)
             {
                 Add("Saves.D.MapName", map.DisplayName);
+                Add("Saves.D.Description", SummarizeDescription(map.GetDescription(language)));
                 Add("Saves.D.Area", map.Area is float area && float.IsFinite(area) ? Invariant($"{area / 1e6:N1} km²") : null);
                 Add("Saves.D.Theme", map.Theme);
             }
@@ -242,6 +244,65 @@ public static class PackageText
             TextureDecodeStatus.TooLarge => new DetailLine(label, Format(language, "Saves.Preview.TooLarge", h!.Width, h.Height), PackageTone.Muted),
             _ => new DetailLine(label, Format(language, "Saves.Preview.Corrupt", result.Detail ?? string.Empty), PackageTone.Warning),
         };
+    }
+
+    /// <summary>详情栏地图描述摘要上限（字符数），避免长文把面积、模式与操作按钮挤出视野。</summary>
+    private const int MaxDescriptionSummaryChars = 160;
+
+    /// <summary>将地图描述压成一行摘要：折叠连续空白与换行，超长时按上限截断并追加省略号。</summary>
+    public static string? SummarizeDescription(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+
+        var sb = new StringBuilder(Math.Min(text.Length, MaxDescriptionSummaryChars + 1));
+        bool pendingSpace = false;
+        bool truncated = false;
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (char.IsWhiteSpace(c))
+            {
+                if (sb.Length > 0)
+                    pendingSpace = true;
+                continue;
+            }
+
+            if (pendingSpace)
+            {
+                if (sb.Length >= MaxDescriptionSummaryChars)
+                {
+                    truncated = true;
+                    break;
+                }
+
+                sb.Append(' ');
+                pendingSpace = false;
+            }
+
+            if (sb.Length >= MaxDescriptionSummaryChars)
+            {
+                truncated = true;
+                break;
+            }
+
+            sb.Append(c);
+        }
+
+        if (sb.Length == 0)
+            return null;
+
+        if (truncated)
+        {
+            while (sb.Length > 0 && sb[^1] == ' ')
+                sb.Length--;
+            if (sb.Length > 0 && char.IsHighSurrogate(sb[^1]))
+                sb.Length--;
+            sb.Append('…');
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>文件大小：1 KB 以下写字节数，其余为 KB／MB／GB，保留一位小数。</summary>

@@ -18,9 +18,9 @@ public sealed class PackageTextTests
             PackageKind.Save, PackageProblem.None, null, CokTestData.SaveGuid,
             new SaveMetadata("Oakdale", "AFLAT57km", 12345, 987654, AutoSave: true, mods, CokTestData.PreviewGuid), null, previewEntry);
 
-    private static CokPackageInfo MapPackage(double ratio) =>
+    private static CokPackageInfo MapPackage(double ratio, IReadOnlyDictionary<string, string>? descriptions = null) =>
         new(@"C:\UserData\Maps\id\Flat.cok", "Flat", PackageFolder.Maps, 1024, default, PackageKind.Map, PackageProblem.None, null, null, null,
-            new MapMetadata("Flat", new Dictionary<string, string>(), (float)(ratio * TileArea), "European", null), null);
+            new MapMetadata("Flat", new Dictionary<string, string>(), descriptions ?? new Dictionary<string, string>(), (float)(ratio * TileArea), "European", null), null);
 
     [Theory]
     [InlineData(4, En, "ModeA 57km")]
@@ -120,6 +120,34 @@ public sealed class PackageTextTests
 
         Assert.Equal("未知 · 读不出设置的模式。", lines.Single(l => l.Label == "与设置模式").Value);
         Assert.Equal("3,288.3 km²", lines.Single(l => l.Label == "面积").Value);
+        Assert.DoesNotContain(lines, l => l.Label == "描述");
+    }
+
+    [Fact]
+    public void Details_MapWithDescription_ShowsCollapsedSummary()
+    {
+        var descriptions = new Dictionary<string, string>
+        {
+            ["zh-HANS"] = "  第一行说明。\r\n\r\n第二行   细节  ",
+            ["en-US"] = "English description.",
+        };
+
+        IReadOnlyList<DetailLine> hansLines = PackageText.Details(MapPackage(16, descriptions), s_modeA, Hans, @"C:\UserData");
+        IReadOnlyList<DetailLine> enLines = PackageText.Details(MapPackage(16, descriptions), s_modeA, En, @"C:\UserData");
+
+        Assert.Equal("第一行说明。 第二行 细节", hansLines.Single(l => l.Label == "描述").Value);
+        Assert.Equal("English description.", enLines.Single(l => l.Label == "Description").Value);
+    }
+
+    [Fact]
+    public void SummarizeDescription_TruncatesLongTextWithoutSplittingSurrogate()
+    {
+        Assert.Null(PackageText.SummarizeDescription("   \r\n\t  "));
+        string longText = new string('a', 159) + "😀" + "tail";
+        string? summary = PackageText.SummarizeDescription(longText);
+
+        Assert.NotNull(summary);
+        Assert.Equal(new string('a', 159) + "…", summary);
     }
 
     [Fact]

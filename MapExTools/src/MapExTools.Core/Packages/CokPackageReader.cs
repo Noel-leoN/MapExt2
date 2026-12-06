@@ -59,12 +59,14 @@ public sealed record SaveMetadata(
 }
 
 /// <summary>地图元数据 <c>.MapMetadata</c>（<c>MapInfo</c>）里工具用到的字段。</summary>
-/// <param name="DisplayName">地图名（保存时的文件名），也是标题文案键 <c>Maps.MAP_TITLE[名称]</c> 里的名称。</param>
+/// <param name="DisplayName">地图名（保存时的文件名），也是标题与描述文案键 <c>Maps.MAP_TITLE[名称]</c>／<c>Maps.MAP_DESCRIPTION[名称]</c> 里的名称。</param>
 /// <param name="Titles">包内 <c>.loc</c> 里的地图标题：语言 id → 标题。</param>
+/// <param name="Descriptions">包内 <c>.loc</c> 里的地图描述：语言 id → 描述。</param>
 /// <param name="Area">分块总面积（m²），按它推断制作模式。</param>
 public sealed record MapMetadata(
     string? DisplayName,
     IReadOnlyDictionary<string, string> Titles,
+    IReadOnlyDictionary<string, string> Descriptions,
     float? Area,
     string? Theme,
     string? PreviewGuid)
@@ -73,24 +75,30 @@ public sealed record MapMetadata(
     public MapModeInference Mode { get; } = SaveGateRules.InferMap(Area);
 
     /// <summary>按界面语言取标题：该语言 → en-US（游戏保存地图时总会写这一份）→ 任一语言 → 地图名。</summary>
-    public string? GetTitle(string language)
+    public string? GetTitle(string language) =>
+        PickLocalized(Titles, language) ?? DisplayName;
+
+    /// <summary>按界面语言取描述：该语言 → en-US → 任一非空白语言；没有描述时返回 null。</summary>
+    public string? GetDescription(string language) =>
+        PickLocalized(Descriptions, language);
+
+    private static string? PickLocalized(IReadOnlyDictionary<string, string> map, string language)
     {
         foreach (string candidate in new[] { language, "en-US" })
         {
-            foreach ((string localeId, string title) in Titles)
+            foreach ((string localeId, string value) in map)
             {
-                if (string.Equals(localeId, candidate, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(title))
-                    return title;
+                if (string.Equals(localeId, candidate, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(value))
+                    return value;
             }
         }
 
-        string? any = Titles.Values.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
-        return any ?? DisplayName;
+        return map.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
     }
 }
 
 /// <summary>一个 .cok 包的检视结果。</summary>
-/// <param name="Name">文件名去掉扩展名，即游戏里显示的存档名。</param>
+/// <param name="Name">文件名去掉扩展名并反转义后的显示名，即游戏里显示的存档名。</param>
 /// <param name="ProblemDetail">读取失败时的异常信息；没有时为 null。</param>
 /// <param name="MetadataGuid">元数据条目的 guid（取自包内 <c>.cid</c>，小写）；读不到时为 null。</param>
 /// <param name="PreviewEntry">预览图条目的名称；没有预览图或找不到对应条目时为 null。</param>
@@ -144,7 +152,7 @@ public static class CokPackageReader
         ArgumentException.ThrowIfNullOrEmpty(path);
 
         string fullPath = System.IO.Path.GetFullPath(path);
-        string name = System.IO.Path.GetFileNameWithoutExtension(fullPath);
+        string name = PathEscape.UnescapeFileName(System.IO.Path.GetFileNameWithoutExtension(fullPath));
         var file = new FileInfo(fullPath);
         long length = 0;
         DateTime lastWrite = default;
@@ -340,11 +348,13 @@ public static class CokPackageReader
     {
         string? displayName = GetString(root, "displayName");
         var titles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         IReadOnlyList<string?>? localeGuids = GetStringArray(root, "localeAssets");
         if (displayName != null && localeGuids != null)
         {
-            // 标题键与地图编辑器保存时一致：Maps.MAP_TITLE[地图名]（MapPanelSystem.SaveLocalization）
+            // 标题与描述键与地图编辑器保存时一致（MapPanelSystem.SaveLocalization）
             string titleKey = "Maps.MAP_TITLE[" + displayName + "]";
+            string descriptionKey = "Maps.MAP_DESCRIPTION[" + displayName + "]";
             foreach (string? raw in localeGuids)
             {
                 string? guid = NormalizeGuid(raw);
@@ -352,7 +362,7 @@ public static class CokPackageReader
                 if (entry == null || entry.Length > MaxSmallEntryBytes)
                     continue;
 
-                // 标题只是锦上添花：某个 .loc 读不了就跳过，退回地图名
+                // 标题与描述只是锦上添花：某个 .loc 读不了就跳过，退回地图名
                 LocaleAssetData? locale;
                 try
                 {
@@ -363,14 +373,19 @@ public static class CokPackageReader
                     continue;
                 }
 
-                if (locale != null && locale.Entries.TryGetValue(titleKey, out string? title))
+                if (locale == null)
+                    continue;
+
+                if (locale.Entries.TryGetValue(titleKey, out string? title))
                     titles.TryAdd(locale.LocaleId, title);
+                if (locale.Entries.TryGetValue(descriptionKey, out string? description))
+                    descriptions.TryAdd(locale.LocaleId, description);
             }
         }
 
         // 预览图优先，其次缩略图
         string? preview = NormalizeGuid(GetString(root, "preview")) ?? NormalizeGuid(GetString(root, "thumbnail"));
-        return new MapMetadata(displayName, titles, GetFloat(root, "area"), GetString(root, "theme"), preview);
+        return new MapMetadata(displayName, titles, descriptions, GetFloat(root, "area"), GetString(root, "theme"), preview);
     }
 
     private static bool IsReadableByGame(ZipArchiveEntry entry) =>

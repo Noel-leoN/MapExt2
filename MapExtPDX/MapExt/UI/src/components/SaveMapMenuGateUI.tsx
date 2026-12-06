@@ -213,17 +213,7 @@ function flattenContent(children: ReactNode, prefix: string, out: ReactNode[]): 
     });
 }
 
-/** 运行时取原版 Field（不缓存：其他 Mod 可能在本 Mod 之后改写它，SaveDetail 渲染时用的是当时的值） */
-function getVanillaField(registry: ModuleRegistry): ComponentType<any> | null {
-    try {
-        return registry.get(DETAIL_SECTION_PATH, "Field") ?? null;
-    } catch (err) {
-        warnOnce("field", `Vanilla Field not found, the map size row falls back to a plain row: ${String(err)}`);
-        return null;
-    }
-}
-
-const makeDetailSectionExtension = (registry: ModuleRegistry) => (Original: ComponentType<any>) => {
+const extendDetailSection = (Original: ComponentType<any>) => {
     const Wrapped = (props: any) => {
         const target = useContext(DetailInjectionContext);
         const t = useTranslation();
@@ -236,7 +226,7 @@ const makeDetailSectionExtension = (registry: ModuleRegistry) => (Original: Comp
         const entry = target && current > 0 ? (target.kind === "save" ? saves : maps)[target.id] ?? null : null;
         if (target && entry && content != null) {
             if (isValidElement(content) && content.type === Fragment) {
-                content = injectContent(content, target.kind, entry, current, configured, t, getVanillaField(registry));
+                content = injectContent(content, target.kind, entry, current, configured, t);
             } else {
                 warnOnce("content", "Unexpected DetailSection content shape, skipped the map size hint");
             }
@@ -260,46 +250,35 @@ function injectContent(
     current: number,
     configured: number,
     t: (key: LocaleKey) => string,
-    Field: ComponentType<any> | null,
 ): ReactNode {
     const [mode, verdict, hint] = entry;
     const size = sizeLabel(mode);
-    const values = { SAVE: size, MAP: size, CURRENT: sizeLabel(current), CONFIGURED: sizeLabel(configured) };
+    const sizeTag = kind === "save" && mode === -1
+        ? fill(t("menuVanillaSaveTag"), { SIZE: size })
+        : size;
+    const values = { CURRENT: sizeLabel(current), CONFIGURED: sizeLabel(configured) };
     const bannerKey = (kind === "save" ? SAVE_BANNER : MAP_BANNER)[verdict];
     const restartPending = configured > 0 && configured !== current;
 
+    // 尺寸并入横幅首行，不额外插入 Field 行，避免右侧详情区变长出现滚动条
     const banner = (
         <div key="mapext-gate-banner" className={cx(styles.mapextBanner, TONE_CLASS[VERDICT_TONE[verdict] ?? "gray"])}>
-            {bannerKey && <div>{fill(t(bannerKey), values)}</div>}
+            <div className={styles.mapextBannerMain}>
+                <span className={styles.mapextBannerSize}>{sizeTag}</span>
+                {bannerKey && (
+                    <>
+                        <span className={styles.mapextBannerSep}>·</span>
+                        <span className={styles.mapextBannerText}>{fill(t(bannerKey), values)}</span>
+                    </>
+                )}
+            </div>
             {hint === "EnableConversion" && <div className={styles.mapextBannerNote}>{t("menuHintEnableConversion")}</div>}
             {restartPending && <div className={styles.mapextBannerNote}>{fill(t("menuRestartPending"), values)}</div>}
         </div>
     );
 
-    const value = (
-        <>
-            <span>{size}</span>
-            {kind === "save" && mode === -1 && <span className={styles.mapextFieldNote}>{t("menuVanillaSave")}</span>}
-        </>
-    );
-    const field = Field ? (
-        <Field key="mapext-gate-field" label={t("menuSizeLabel")}>
-            {value}
-        </Field>
-    ) : (
-        <div key="mapext-gate-field" className={styles.mapextFallbackField}>
-            <span>{t("menuSizeLabel")}</span>
-            <span>{value}</span>
-        </div>
-    );
-
     const children: ReactNode[] = [];
     flattenContent(content.props.children, "", children);
-
-    // 模式行插在第一个原版 Field 之前；找不到就追加到末尾
-    const firstField = Field ? children.findIndex((child) => isValidElement(child) && child.type === Field) : -1;
-    if (firstField >= 0) children.splice(firstField, 0, field);
-    else children.push(field);
 
     return (
         <Fragment key={content.key ?? undefined}>
@@ -347,7 +326,7 @@ export function registerSaveMapMenuGateUI(registry: ModuleRegistry): void {
         makeDetailSourceExtension("save", "SaveDetail", (props) => props?.save?.id)));
     tryRegister("MapDetail", () => registry.extend(MAP_DETAIL_PATH, "MapDetail",
         makeDetailSourceExtension("map", "MapDetail", (props) => props?.selectedMap?.id)));
-    tryRegister("DetailSection", () => registry.extend(DETAIL_SECTION_PATH, "DetailSection", makeDetailSectionExtension(registry)));
+    tryRegister("DetailSection", () => registry.extend(DETAIL_SECTION_PATH, "DetailSection", extendDetailSection));
 
     // 日期留位没加上时不挂列表徽标，免得徽标压住日期
     if (saveDateReady) tryRegister("SaveItem", () => registry.extend(SAVE_ITEM_PATH, "SaveItem", makeSaveItemExtension("SaveItem")));

@@ -1034,6 +1034,7 @@ public static class Strings
         ["Saves.D.Money"] = ["Money", "资金", "資金"],
         ["Saves.D.MapUsed"] = ["Map", "地图", "地圖"],
         ["Saves.D.MapName"] = ["Map name", "地图名", "地圖名"],
+        ["Saves.D.Description"] = ["Description", "描述", "描述"],
         ["Saves.D.Area"] = ["Area", "面积", "面積"],
         ["Saves.D.Theme"] = ["Theme", "主题", "主題"],
         ["Saves.D.Mode"] = ["MapExt mode", "MapExt 模式", "MapExt 模式"],

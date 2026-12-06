@@ -138,16 +138,36 @@ public sealed class CokPackageReaderTests : IDisposable
     }
 
     [Fact]
-    public void Read_Map_ReadsTitlesByLocaleAndInfersMode()
+    public void Read_Save_UnescapesEscapedFileName()
     {
-        var titles = new Dictionary<string, string> { ["Maps.MAP_TITLE[Flat57]"] = "Flat Lands", ["Maps.MAP_DESCRIPTION[Flat57]"] = "-" };
-        var hansTitles = new Dictionary<string, string> { ["Maps.MAP_TITLE[Flat57]"] = "平原" };
+        string path = CokBuilder.Save(["MapExt2", "MapEXT_CoreValue=4"])
+            .Save(PathOf("%5B57km%5D 测试城市 v1%2E2 %231.cok"));
+
+        CokPackageInfo info = CokPackageReader.Read(path, PackageFolder.Saves);
+
+        Assert.Equal(PackageProblem.None, info.Problem);
+        Assert.Equal("[57km] 测试城市 v1.2 #1", info.Name);
+    }
+
+    [Fact]
+    public void Read_Map_ReadsTitlesAndDescriptionsByLocaleAndInfersMode()
+    {
+        var enEntries = new Dictionary<string, string>
+        {
+            ["Maps.MAP_TITLE[Flat57]"] = "Flat Lands",
+            ["Maps.MAP_DESCRIPTION[Flat57]"] = "Wide river valley for extended builds.",
+        };
+        var hansEntries = new Dictionary<string, string>
+        {
+            ["Maps.MAP_TITLE[Flat57]"] = "平原",
+            ["Maps.MAP_DESCRIPTION[Flat57]"] = "开阔的河谷平原，适合建设大都市。",
+        };
         string area = (16 * TileArea).ToString("E7", System.Globalization.CultureInfo.InvariantCulture);
         string path = new CokBuilder()
             .Asset("Flat57.MapMetadata", CokTestData.Utf8WithBom(CokTestData.MapJson("Flat57", area, [EnLocaleGuid, HansLocaleGuid])), MapGuid)
             .Asset("Flat57.MapData", [0], CokTestData.DataGuid)
-            .Asset("Flat57_en-US.loc", CokTestData.Locale("en-US", titles), EnLocaleGuid)
-            .Asset("Flat57_zh-HANS.loc", CokTestData.Locale("zh-HANS", hansTitles), HansLocaleGuid)
+            .Asset("Flat57_en-US.loc", CokTestData.Locale("en-US", enEntries), EnLocaleGuid)
+            .Asset("Flat57_zh-HANS.loc", CokTestData.Locale("zh-HANS", hansEntries), HansLocaleGuid)
             .Save(PathOf("Flat57.cok"));
 
         CokPackageInfo info = CokPackageReader.Read(path, PackageFolder.Maps);
@@ -158,6 +178,9 @@ public sealed class CokPackageReaderTests : IDisposable
         Assert.Equal("平原", map.GetTitle("zh-HANS"));
         Assert.Equal("Flat Lands", map.GetTitle("zh-HANT")); // 没有繁体时退回 en-US
         Assert.Equal("Flat Lands", map.GetTitle("en-US"));
+        Assert.Equal("开阔的河谷平原，适合建设大都市。", map.GetDescription("zh-HANS"));
+        Assert.Equal("Wide river valley for extended builds.", map.GetDescription("zh-HANT")); // 没有繁体时退回 en-US
+        Assert.Equal("Wide river valley for extended builds.", map.GetDescription("en-US"));
         Assert.True(map.Mode.Trusted);
         Assert.Equal(4, map.Mode.CoreValue);
         Assert.Null(info.PreviewEntry);
@@ -165,7 +188,7 @@ public sealed class CokPackageReaderTests : IDisposable
     }
 
     [Fact]
-    public void Read_MapWithoutLocales_TitleFallsBackToDisplayName()
+    public void Read_MapWithoutLocales_TitleFallsBackToDisplayNameAndDescriptionIsNull()
     {
         string path = new CokBuilder()
             .Asset("Plain.MapMetadata", CokTestData.Utf8WithBom(CokTestData.MapJson("Plain", "2.0552E+08")), MapGuid)
@@ -174,6 +197,7 @@ public sealed class CokPackageReaderTests : IDisposable
         MapMetadata map = CokPackageReader.Read(path, PackageFolder.Maps).Map!;
 
         Assert.Equal("Plain", map.GetTitle("zh-HANS"));
+        Assert.Null(map.GetDescription("zh-HANS"));
         Assert.Equal(1, map.Mode.CoreValue);
     }
 
