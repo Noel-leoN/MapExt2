@@ -227,7 +227,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)), "└─ 載具 AI 與尋路系統組（Beta）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)),
-                    "替換私家車 AI、出租車 AI、休閒系統和找學校系統為可配置版本，按出行目的分級設定尋路成本上限。防止車輛在大地圖中因尋路成本超過原版硬編碼上限而在途中消失。\n\n⚠️ 與修改相同載具 AI 系統的模組不相容！\n⚠️ 修改後需重啟遊戲生效。\n\n⚠️ 預設關閉 (Beta)。"
+                    "替換私家車 AI、計程車 AI 和找學校系統為可配置版本，按出行目的分級設定尋路成本上限（CS2 1.7.0f 起休閒系統暫退回原版引擎）。防止車輛在大地圖中因尋路成本超過原版硬編碼上限而在途中消失。\n\n⚠️ 與修改相同載具 AI 系統的模組不相容！\n⚠️ 修改後需重啟遊戲生效。\n\n⚠️ 預設關閉 (Beta)。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ResetEcoSystemToggles)), "重設" },
                 {
@@ -284,7 +284,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.LeisureMaxCost)), "休閒觀光最高尋路成本" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LeisureMaxCost)),
-                    "控制市民為了遊覽公園、地標或觀光願意承受的最大出行成本。數值越低，全圖無目的閒逛引發的尋路計算越少。\n" +
+                    "控制市民前往已選休閒目的地（公園、地標、觀光）時的出行段最高尋路成本（僅作用於出行生成與私家車 AI）。自 CS2 1.7.0f 起，休閒目的地選擇已退回原版系統並按出行優先級動態限定（預設約 4250～12750），本項只限制前往目的地的出行段。\n" +
                     "★ 建議值：\n" +
                     " - 14km / 28km： 8000 ~ 12000\n" +
                     " - 57km / 114km：12000 ~ 20000"
@@ -374,6 +374,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ShoppingTrafficReduction)), "購物頻率人口衰減係數（×0.0001）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.ShoppingTrafficReduction)),
+                    "[CS2 1.7.0f 暫未生效且已隱藏 — 家庭購物頻率已對齊官方 1.7.0f；保留鍵以相容舊設定，留待後續評估]\n\n" +
                     "控制城市人口對家庭購物機率的衰減影響。公式：shopChance = 200 / sqrt(係數 × 人口)。" +
                     "數值越大，高人口時購物機率越低，商業區交易量越少。\n\n" +
                     "★ 不同人口規模的效果對照：（以預設值 0.0004 為例）\n" +
@@ -456,6 +457,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LeisureCandidateCap)),
+                    "[CS2 1.7.0f 暫未生效且已隱藏 — 休閒尋路已暫退回原版引擎；保留鍵以相容舊設定，留待後續評估]\n\n" +
                     "市民休閒尋路（Leisure）在每個實體區塊（chunk）中最多收集的合格休閒設施候選數量。" +
                     "湊滿即結束該區塊的掃描（Early Exit）。掃描是跨區塊並行的，" +
                     "因此交給 A* 的候選總數約為「本上限 × 區塊數」，仍遠少於全城逐一評分，" +

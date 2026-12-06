@@ -29,20 +29,25 @@ public sealed class ConflictTargetsTests
         List<(string Group, string TargetId)> plan =
             Plan(["RWH", "RealisticParking", "Time2Work", "RealisticPathFinding"], s_allEconomyGroups);
 
-        // 顺序按清单而非命中顺序；DownstreamAI 记在清单中靠前的 Time2Work 名下，RealisticParking 不再重复停用
+        // 顺序按清单而非命中顺序；Time2Work 已随 1.7.0f 移出自动停用表，DownstreamAI 由 RealisticParking 接管
         (string, string)[] expected =
         [
             (ConflictTargets.GroupResidentAI, "RealisticPathFinding"),
             (ConflictTargets.GroupResourceBuyer, "RealisticPathFinding"),
-            (ConflictTargets.GroupDownstreamAI, "Time2Work"),
+            (ConflictTargets.GroupDownstreamAI, "RealisticParking"),
             (ConflictTargets.GroupHouseholdProperty, "RWH"),
         ];
         Assert.Equal(expected, plan);
     }
 
     [Fact]
-    public void SharedGroup_GoesToLaterTargetWhenEarlierOneIsAbsent()
+    public void DownstreamAiGroup_AutoDisablesForRealisticParking_AndNotForTime2Work()
     {
+        Assert.Null(ConflictTargets.FindProtectedSystem("Game.Simulation.LeisureSystem"));
+        Assert.Null(ConflictTargets.MatchRuntimeAutoDisableTarget("77171", "Time2Work"));
+        Assert.Null(ConflictTargets.MatchRuntimeAutoDisableTarget(null, "NightShift"));
+        Assert.Empty(ConflictTargets.PlanRuntimeAutoDisable(["Time2Work"], _ => true));
+
         List<RuntimeAutoDisableDecision> plan = ConflictTargets.PlanRuntimeAutoDisable(["RealisticParking"], _ => true);
 
         RuntimeAutoDisableDecision only = Assert.Single(plan);
@@ -120,5 +125,61 @@ public sealed class ConflictTargetsTests
         // 未挂载时：非阻断补丁直接为 None（不再误标 Mitigated），阻断/Transpiler 记为 Mitigated
         Assert.Equal(ConflictSeverity.None, ConflictTargets.EvaluatePatchOverlap(demandPatch, ecoOff, isTranspilerOrBlockingPrefix: false).Severity);
         Assert.Equal(ConflictSeverity.Mitigated, ConflictTargets.EvaluatePatchOverlap(demandPatch, ecoOff, isTranspilerOrBlockingPrefix: true).Severity);
+    }
+
+    [Fact]
+    public void CellMapReBurstHosts_Include170fAdditions_WithoutDuplicates()
+    {
+        // 受保护系统与补丁目标均不允许出现重复项
+        Assert.Equal(
+            ConflictTargets.ProtectedSystems.Length,
+            ConflictTargets.ProtectedSystems.Select(s => s.FullTypeName).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(
+            ConflictTargets.PatchedMethods.Length,
+            ConflictTargets.PatchedMethods
+                .Select(m => (m.TargetTypeName, m.MethodName, m.GenericArgumentTypeName))
+                .Distinct()
+                .Count());
+
+        // 1.7.0f 新增 2 个模拟核心宿主（18 → 20）+ 2 个工具／UI 辅助宿主（9 → 11）
+        Assert.Equal(20, ConflictTargets.ProtectedSystems.Count(s => s.Role == ProtectedSystemRole.ExpandedOnlyCellMapCoreHost));
+        Assert.Equal(11, ConflictTargets.ProtectedSystems.Count(s => s.Role == ProtectedSystemRole.ExpandedOnlyCellMapAuxHost));
+
+        foreach (string coreHost in new[] { "Game.Simulation.DistrictUpkeepSystem", "Game.Simulation.PollutionSensitivitySystem" })
+        {
+            ProtectedSystemTarget? target = ConflictTargets.FindProtectedSystem(coreHost);
+            Assert.NotNull(target);
+            Assert.Equal(ProtectedSystemRole.ExpandedOnlyCellMapCoreHost, target.Role);
+            Assert.True(target.CheckStaticEnabledWrite);
+        }
+
+        foreach (string auxHost in new[] { "Game.UI.Tooltip.AreaToolTooltipSystem", "Game.UI.InGame.LandValueInfoviewUISystem" })
+        {
+            ProtectedSystemTarget? target = ConflictTargets.FindProtectedSystem(auxHost);
+            Assert.NotNull(target);
+            Assert.Equal(ProtectedSystemRole.ExpandedOnlyCellMapAuxHost, target.Role);
+            Assert.False(target.CheckStaticEnabledWrite);
+        }
+
+        (string TypeName, string MethodName)[] addedPatches =
+        [
+            ("Game.Simulation.DistrictUpkeepSystem", "OnUpdate"),
+            ("Game.Simulation.PollutionSensitivitySystem", "OnUpdate"),
+            ("Game.UI.Tooltip.AreaToolTooltipSystem", "OnUpdate"),
+            ("Game.UI.InGame.LandValueInfoviewUISystem", "UpdateLandValue"),
+        ];
+        var modeA = new ConflictEvalSettings("ModeA", economyFix: false, false, false, false, false, false, false);
+        var modeNone = new ConflictEvalSettings("None", economyFix: false, false, false, false, false, false, false);
+
+        foreach (var (typeName, methodName) in addedPatches)
+        {
+            PatchedMethodTarget? patch = ConflictTargets.FindPatchedMethod(typeName, methodName);
+            Assert.NotNull(patch);
+            Assert.Equal(ConflictTargets.HarmonyOwnerModes, patch.HarmonyOwner);
+            Assert.Equal(PatchTargetScope.ExpandedModesOnly, patch.Scope);
+            Assert.Equal(ConflictSeverity.Warning, ConflictTargets.EvaluatePatchOverlap(patch, modeA, isTranspilerOrBlockingPrefix: true).Severity);
+            Assert.Equal(ConflictSeverity.Info, ConflictTargets.EvaluatePatchOverlap(patch, modeA, isTranspilerOrBlockingPrefix: false).Severity);
+            Assert.Equal(ConflictSeverity.None, ConflictTargets.EvaluatePatchOverlap(patch, modeNone, isTranspilerOrBlockingPrefix: true).Severity);
+        }
     }
 }

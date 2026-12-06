@@ -12,6 +12,7 @@ using Game.Net;
 using Game.Pathfind;
 using Game.Prefabs;
 using Game.Tools;
+using Game.Vehicles;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
@@ -268,6 +269,21 @@ namespace MapExtPDX.EcoShared
 					setupQueueTarget.m_RoadTypes = RoadTypes.Car;
 					break;
 			}
+
+			// [1.7.0f / D8] 置于 switch 外：Mod 已将 PostService 改为道路扩散，赋 PostVan 使邮政覆盖遵守邮车禁行车道；其余服务与原版一致
+			pathfindParameters.m_VehicleTypes = GetServiceVehicleTypes(service);
+		}
+
+		private static CarTypes GetServiceVehicleTypes(CoverageService service)
+		{
+			return service switch
+			{
+				CoverageService.Healthcare => CarTypes.Ambulance,
+				CoverageService.FireRescue => CarTypes.FireTruck,
+				CoverageService.Police => CarTypes.Police,
+				CoverageService.PostService => CarTypes.PostVan,
+				_ => CarTypes.None,
+			};
 		}
 
 		private static CoverageService GetFrameService(uint frame)
@@ -573,7 +589,8 @@ namespace MapExtPDX.EcoShared
 				m_Action.data.m_Parameters = new CoverageParameters
 				{
 					m_Methods = m_TargetSeeker.m_PathfindParameters.m_Methods,
-					m_Range = coverageData.m_Range
+					m_Range = coverageData.m_Range,
+					m_VehicleTypes = m_TargetSeeker.m_PathfindParameters.m_VehicleTypes
 				};
 			}
 		}
@@ -647,30 +664,8 @@ namespace MapExtPDX.EcoShared
 		public static bool Prefix(CoverageService service, ref PathfindParameters pathfindParameters,
 			ref SetupQueueTarget setupQueueTarget)
 		{
-			switch (service)
-			{
-				case CoverageService.PostService:
-				case CoverageService.Education:
-				case CoverageService.EmergencyShelter:
-				case CoverageService.Welfare:
-					// 放开纯步行网格限制，允许通过道路扩散
-					pathfindParameters.m_Methods = PathMethod.Road | PathMethod.Pedestrian;
-					setupQueueTarget.m_Methods = PathMethod.Road | PathMethod.Pedestrian;
-					setupQueueTarget.m_RoadTypes = RoadTypes.Car;
-					break;
-				case CoverageService.Park:
-					// 公园覆盖：放开路网限制，不再从每个活动设施发起 A* 扩散
-					pathfindParameters.m_Methods = PathMethod.Road | PathMethod.Pedestrian;
-					setupQueueTarget.m_Methods = PathMethod.Road | PathMethod.Pedestrian;
-					setupQueueTarget.m_RoadTypes = RoadTypes.Car;
-					break;
-				default:
-					pathfindParameters.m_Methods = PathMethod.Road;
-					setupQueueTarget.m_Methods = PathMethod.Road;
-					setupQueueTarget.m_RoadTypes = RoadTypes.Car;
-					break;
-			}
-
+			// [1.7.0f] 委托类内静态方法，避免双份实现漂移（含 D8 车种赋值）
+			ServiceCoverageSystemMod.SetupPathfindMethods(service, ref pathfindParameters, ref setupQueueTarget);
 			return false; // 跳过原方法
 		}
 	}

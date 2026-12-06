@@ -28,7 +28,7 @@ using UnityEngine;
 namespace MapExtPDX.EcoShared
 {
 	/// <summary>
-	/// ResourceBuyerSystem 完整替换（System Replacement，基准 1.6.2f）。
+	/// ResourceBuyerSystem 完整替换（System Replacement，基准 1.7.0f）。
 	/// 刻意不跟版項：1.6.0f 新增的 BuyerOutcome / IncrementOutcome 遙測統計體系
 	/// （纯 UI／遥测计数，Mod 无消费端，省略以减少 Job 开销）——版本升级比对时勿误报为遗漏。
 	/// </summary>
@@ -160,6 +160,7 @@ namespace MapExtPDX.EcoShared
 					m_ParkedCarData = SystemAPI.GetComponentLookup<ParkedCar>(isReadOnly: true),
 					m_PersonalCarData = SystemAPI.GetComponentLookup<Game.Vehicles.PersonalCar>(isReadOnly: true),
 					m_Targets = SystemAPI.GetComponentLookup<Target>(isReadOnly: true),
+					m_OnlineShoppings = SystemAPI.GetComponentLookup<OnlineShopping>(isReadOnly: true),
 					m_CurrentBuildings = SystemAPI.GetComponentLookup<CurrentBuilding>(isReadOnly: true),
 					m_OutsideConnections =
 						SystemAPI.GetComponentLookup<Game.Objects.OutsideConnection>(isReadOnly: true),
@@ -187,6 +188,7 @@ namespace MapExtPDX.EcoShared
 					m_OutsideConnectionDatas = SystemAPI.GetComponentLookup<OutsideConnectionData>(isReadOnly: true),
 					m_Populations = SystemAPI.GetComponentLookup<Population>(isReadOnly: false),
 					m_CurrentDistrictData = SystemAPI.GetComponentLookup<CurrentDistrict>(isReadOnly: true),
+					m_CurrentOverlayDistrictData = SystemAPI.GetComponentLookup<CurrentOverlayDistrict>(isReadOnly: true),
 					m_DistrictModifiers = SystemAPI.GetBufferLookup<DistrictModifier>(isReadOnly: true),
 					m_TimeOfDay = m_TimeSystem.normalizedTime,
 					m_FrameIndex = m_SimulationSystem.frameIndex,
@@ -519,6 +521,7 @@ namespace MapExtPDX.EcoShared
 
 			[ReadOnly] public ComponentLookup<Game.Vehicles.PersonalCar> m_PersonalCarData;
 			[ReadOnly] public ComponentLookup<Target> m_Targets;
+			[ReadOnly] public ComponentLookup<OnlineShopping> m_OnlineShoppings;
 
 			[ReadOnly] public ComponentLookup<CurrentBuilding> m_CurrentBuildings;
 			[ReadOnly] public ComponentLookup<Game.Objects.OutsideConnection> m_OutsideConnections;
@@ -557,6 +560,7 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public ComponentLookup<Population> m_Populations;
 
 			[ReadOnly] public ComponentLookup<CurrentDistrict> m_CurrentDistrictData;
+			[ReadOnly] public ComponentLookup<CurrentOverlayDistrict> m_CurrentOverlayDistrictData;
 			[ReadOnly] public BufferLookup<DistrictModifier> m_DistrictModifiers;
 
 			[ReadOnly] public float m_TimeOfDay;
@@ -676,7 +680,7 @@ namespace MapExtPDX.EcoShared
 								// 虛擬商品分支的症狀；重試負載由 tick 節流閥與 MaxCost 滑塊約束。
 								if (num <= 0 || (!flag2 && num < resourceBuyer.m_AmountNeeded / 2))
 								{
-									m_CommandBuffer.RemoveComponent(unfilteredChunkIndex, entity, in m_PathfindTypes);
+									RemovePathfindState(unfilteredChunkIndex, entity);
 									continue;
 								}
 							}
@@ -723,12 +727,10 @@ namespace MapExtPDX.EcoShared
 								m_SalesQueue.Enqueue(value);
 							}
 
-							m_CommandBuffer.RemoveComponent(unfilteredChunkIndex, entity, in m_PathfindTypes);
+							// [1.7.0f] 寻路后改为读取寻路前写入的 OnlineShopping 标记，移除旧版随机丢弃门
+							bool flag5 = m_OnlineShoppings.HasComponent(entity);
+							RemovePathfindState(unfilteredChunkIndex, entity);
 							m_CommandBuffer.RemoveComponent<ResourceBuyer>(unfilteredChunkIndex, entity);
-							int population = m_Populations[m_City].m_Population;
-							bool flag5 = citizens.Length > 0 && random.NextInt(100) <
-								100 - Mathf.RoundToInt(100f / math.max(1f,
-									math.sqrt(m_EconomyParameterData.m_TrafficReduction * population * 0.1f)));
 							if (!flag && !flag5 && flag4)
 							{
 								m_CommandBuffer.AddBuffer<CurrentTrading>(unfilteredChunkIndex, entity).Add(
@@ -763,7 +765,7 @@ namespace MapExtPDX.EcoShared
 						}
 
 						m_CommandBuffer.RemoveComponent<ResourceBuyer>(unfilteredChunkIndex, entity);
-						m_CommandBuffer.RemoveComponent(unfilteredChunkIndex, entity, in m_PathfindTypes);
+						RemovePathfindState(unfilteredChunkIndex, entity);
 						if (meetings.IsCreated)
 						{
 							AttendingMeeting attendingMeeting = meetings[i];
@@ -819,9 +821,20 @@ namespace MapExtPDX.EcoShared
 							Entity household = m_HouseholdMembers[entity].m_Household;
 							Household householdData = m_Households[household];
 							DynamicBuffer<HouseholdCitizen> dynamicBuffer2 = m_HouseholdCitizens[household];
+							// [1.7.0f] 网购判定置于 Tick 节流阀 continue 之后，避免被跳过实体每 tick 反复变更 Archetype
+							bool isOnlineShopping = !flag && IsOnlineShopping(ref random);
+							if (isOnlineShopping)
+							{
+								m_CommandBuffer.AddComponent<OnlineShopping>(unfilteredChunkIndex, entity);
+							}
+							else if (m_OnlineShoppings.HasComponent(entity))
+							{
+								m_CommandBuffer.RemoveComponent<OnlineShopping>(unfilteredChunkIndex, entity);
+							}
+
 							FindShopForCitizen(ref random, chunk, unfilteredChunkIndex, entity,
 								resourceBuyer.m_ResourceNeeded, resourceBuyer.m_AmountNeeded, resourceBuyer.m_Flags,
-								citizen, householdData, dynamicBuffer2.Length, flag);
+								citizen, householdData, dynamicBuffer2.Length, flag, isOnlineShopping);
 						}
 						else
 						{
@@ -832,9 +845,26 @@ namespace MapExtPDX.EcoShared
 				}
 			}
 
+			private bool IsOnlineShopping(ref Unity.Mathematics.Random random)
+			{
+				float num = math.sqrt(m_EconomyParameterData.m_TrafficReduction * (float)m_Populations[m_City].m_Population);
+				float num2 = m_EconomyParameterData.m_InPersonShoppingScale /
+				             math.max(1f, num * (num + m_EconomyParameterData.m_InPersonShoppingOffset));
+				return random.NextFloat() >= num2;
+			}
+
+			private void RemovePathfindState(int index, Entity entity)
+			{
+				m_CommandBuffer.RemoveComponent(index, entity, in m_PathfindTypes);
+				if (m_OnlineShoppings.HasComponent(entity))
+				{
+					m_CommandBuffer.RemoveComponent<OnlineShopping>(index, entity);
+				}
+			}
+
 			private void FindShopForCitizen(ref Unity.Mathematics.Random random, ArchetypeChunk chunk, int index,
 				Entity buyer, Resource resource, int amount, SetupTargetFlags flags, Citizen citizenData,
-				Household householdData, int householdCitizenCount, bool virtualGood)
+				Household householdData, int householdCitizenCount, bool virtualGood, bool onlineShopping)
 			{
 				// [1.6.0f] 虛擬商品允許以 OC 進口作為賣家（與 ProcessResourceBuyer 的跳過庫存檢查配套）
 				if (virtualGood)
@@ -884,9 +914,16 @@ namespace MapExtPDX.EcoShared
 					m_RandomCost = 30f,
 					m_ActivityMask = creatureData.m_SupportedActivities
 				};
-				if (virtualGood)
+				if (virtualGood | onlineShopping)
 				{
 					parameters.m_PathfindFlags |= PathfindFlags.SkipPathfind;
+				}
+
+				if (onlineShopping)
+				{
+					float num = EconomyUtils.GetServicePriceMultiplier(0f, 1) - EconomyUtils.GetServicePriceMultiplier(1f, 1);
+					float num2 = EconomyUtils.GetMarketPrice(resource, m_ResourcePrefabs, ref m_ResourceDatas) * (float)amount;
+					destination.m_RandomCost = m_EconomyParameterData.m_OnlineShoppingAvailabilitySpread * num * num2 * parameters.m_Weights.money;
 				}
 
 				Entity entity2 = Entity.Null;
@@ -903,12 +940,15 @@ namespace MapExtPDX.EcoShared
 					parameters.m_Authorization2 = m_Properties.HasComponent(worker.m_Workplace) ? m_Properties[worker.m_Workplace].m_Property : worker.m_Workplace;
 				}
 
-				// [1.5.7f] 区域自行车概率修正
+				// [1.5.7f / 1.7.0f] 区域自行车概率修正（兼容公园叠加区修饰符）
 				float bikeProbability = 20f;
-				if (m_CurrentDistrictData.TryGetComponent(entity2, out var districtData)
-				    && m_DistrictModifiers.TryGetBuffer(districtData.m_District, out var districtModifiers))
+				if (m_CurrentDistrictData.TryGetComponent(entity2, out var districtData))
 				{
-					AreaUtils.ApplyModifier(ref bikeProbability, districtModifiers, DistrictModifierType.BikeProbability);
+					CurrentOverlayDistrict currentOverlayDistrict = (m_CurrentOverlayDistrictData.HasComponent(entity2)
+						? m_CurrentOverlayDistrictData[entity2]
+						: default(CurrentOverlayDistrict));
+					AreaUtils.ApplyModifier(ref bikeProbability, districtData, currentOverlayDistrict, m_DistrictModifiers,
+						DistrictModifierType.BikeProbability);
 				}
 				bool flag = random.NextFloat(100f) < bikeProbability;
 				if (m_CarKeepers.IsComponentEnabled(buyer))

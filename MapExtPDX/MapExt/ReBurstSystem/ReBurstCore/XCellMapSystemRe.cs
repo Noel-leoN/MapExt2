@@ -3,6 +3,8 @@
 // 注意: 本文件本身也参与编译（命名空间 MapExtPDX.MapExt.ReBurstSystemCore，与生成文件不冲突）
 
 using Colossal.Entities;
+using Colossal.Mathematics;
+using Game.Areas;
 using Game.Buildings;
 using Game.Citizens;
 using Game.City;
@@ -355,6 +357,135 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
             }
         }
 
+        // === 1.7.0f 公园叠加区地价维护费计算（镜像 DistrictUpkeepUtils，重定向至当前模式 kMapSize / LandValueSystemkTextureSize） ===
+
+        public static int DistrictUpkeepCalculateLandValueUpkeep(
+            Geometry geometry, DynamicBuffer<Node> nodes, DynamicBuffer<Triangle> triangles,
+            NativeArray<LandValueCell> landValueMap, float rate, float referenceArea, out float averageLandValue)
+        {
+            return (int)math.round(DistrictUpkeepGetLandValueUpkeep(
+                geometry, nodes, triangles, landValueMap, rate, referenceArea, out averageLandValue));
+        }
+
+        public static int DistrictUpkeepCalculateLandValueUpkeep(
+            Geometry geometry, DynamicBuffer<Node> nodes, DynamicBuffer<Triangle> triangles,
+            DynamicBuffer<DistrictModifier> modifiers,
+            NativeArray<LandValueCell> landValueMap, float rate, float referenceArea, out float averageLandValue)
+        {
+            float value = DistrictUpkeepGetLandValueUpkeep(
+                geometry, nodes, triangles, landValueMap, rate, referenceArea, out averageLandValue);
+            AreaUtils.ApplyModifier(ref value, modifiers, DistrictModifierType.LeisureDistrictUpkeep);
+            return (int)math.round(value);
+        }
+
+        private static float DistrictUpkeepGetLandValueUpkeep(
+            Geometry geometry, DynamicBuffer<Node> nodes, DynamicBuffer<Triangle> triangles,
+            NativeArray<LandValueCell> landValueMap, float rate, float referenceArea, out float averageLandValue)
+        {
+            averageLandValue = DistrictUpkeepAverageLandValue(geometry, nodes, triangles, landValueMap);
+            float num = math.max(1f, referenceArea);
+            return averageLandValue * (geometry.m_SurfaceArea / num) * rate;
+        }
+
+        private static float DistrictUpkeepAverageLandValue(
+            Geometry geometry, DynamicBuffer<Node> nodes, DynamicBuffer<Triangle> triangles,
+            NativeArray<LandValueCell> landValueMap)
+        {
+            const int kTextureSize = LandValueSystemkTextureSize;
+            int cellSize = kMapSize / kTextureSize;
+            int2 cell = GetCell(geometry.m_Bounds.min, kMapSize, kTextureSize);
+            int2 cell2 = GetCell(geometry.m_Bounds.max, kMapSize, kTextureSize);
+            cell = math.clamp(cell, 0, kTextureSize - 1);
+            cell2 = math.clamp(cell2, 0, kTextureSize - 1);
+            int2 int5 = cell2 - cell + 1;
+            NativeArray<int> nativeArray = new NativeArray<int>(int5.x * int5.y, Allocator.Temp);
+            for (int i = 0; i < triangles.Length; i++)
+            {
+                Triangle2 triangle = AreaUtils.GetTriangle2(nodes, triangles[i]);
+                Bounds2 bounds = MathUtils.Bounds(triangle);
+                int2 int6 = math.max(cell, GetCell(new float3(bounds.min.x, 0f, bounds.min.y), kMapSize, kTextureSize));
+                int2 int7 = math.min(cell2, GetCell(new float3(bounds.max.x, 0f, bounds.max.y), kMapSize, kTextureSize));
+                for (int j = int6.y; j <= int7.y; j++)
+                {
+                    for (int k = int6.x; k <= int7.x; k++)
+                    {
+                        int index = k - cell.x + (j - cell.y) * int5.x;
+                        nativeArray[index] = AddCoveredSamples(
+                            nativeArray[index],
+                            GetCellCenter(k + j * kTextureSize, kTextureSize).xz,
+                            cellSize,
+                            triangle);
+                    }
+                }
+            }
+
+            float num = 0f;
+            float num2 = 0f;
+            for (int l = cell.y; l <= cell2.y; l++)
+            {
+                for (int m = cell.x; m <= cell2.x; m++)
+                {
+                    int index2 = m + l * kTextureSize;
+                    float num3 = (float)math.countbits(nativeArray[m - cell.x + (l - cell.y) * int5.x]) / 16f;
+                    if (num3 > 0f)
+                    {
+                        num += landValueMap[index2].m_LandValue * num3;
+                        num2 += num3;
+                    }
+                }
+            }
+
+            nativeArray.Dispose();
+            if (num2 > 0f)
+            {
+                return num / num2;
+            }
+
+            int cellIndex = LandValueSystemGetCellIndex(geometry.m_CenterPosition);
+            if (cellIndex < 0 || cellIndex >= landValueMap.Length)
+            {
+                return 0f;
+            }
+
+            return landValueMap[cellIndex].m_LandValue;
+        }
+
+        private static int AddCoveredSamples(int sampleMask, float2 cellCenter, int cellSize, Triangle2 triangle)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                for (int j = 0; j < 4; j++)
+                {
+                    int num = 1 << (j + i * 4);
+                    if ((sampleMask & num) == 0)
+                    {
+                        float2 float5 = (new float2((float)j + 0.5f, (float)i + 0.5f) / 4f - 0.5f) * cellSize;
+                        if (PointInTriangle(cellCenter + float5, triangle))
+                        {
+                            sampleMask |= num;
+                        }
+                    }
+                }
+            }
+
+            return sampleMask;
+        }
+
+        private static bool PointInTriangle(float2 p, Triangle2 triangle)
+        {
+            float num = EdgeSign(p, triangle.a, triangle.b);
+            float num2 = EdgeSign(p, triangle.b, triangle.c);
+            float num3 = EdgeSign(p, triangle.c, triangle.a);
+            bool flag = num < 0f || num2 < 0f || num3 < 0f;
+            bool flag2 = num > 0f || num2 > 0f || num3 > 0f;
+            return !(flag & flag2);
+        }
+
+        private static float EdgeSign(float2 p, float2 a, float2 b)
+        {
+            return (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+        }
+
         #endregion
 
         #region NoisePollutionSystem
@@ -699,7 +830,8 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
             ref ComponentLookup<MailProducer> mailProducers, ref BufferLookup<Renter> renters,
             ref ComponentLookup<Citizen> citizenDatas, ref BufferLookup<HouseholdCitizen> householdCitizens,
             ref ComponentLookup<BuildingData> buildingDatas, ref LocalEffectSystem.ReadData localEffectData,
-            CitizenHappinessParameterData citizenHappinessParameters, GarbageParameterData garbageParameters,
+            CitizenHappinessParameterData citizenHappinessParameters, LeisureConfigData leisureConfig,
+            GarbageParameterData garbageParameters,
             HealthcareParameterData healthcareParameters, ParkParameterData parkParameters,
             EducationParameterData educationParameters, TelecomParameterData telecomParameters,
             DynamicBuffer<HappinessFactorParameterData> happinessFactorParameters,
@@ -742,7 +874,7 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
                 num /= (float)buildingPropertyData.m_ResidentialProperties;
                 float num2 = 1f;
                 int currentHappiness = 50;
-                int leisureCounter = 128;
+                int leisureWellbeing = 64;
                 float num3 = 0.3f;
                 float num4 = 0.25f;
                 float num5 = 0.25f;
@@ -779,7 +911,7 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
                                 Citizen citizen2 = citizenDatas[citizen];
                                 int2.x += citizen2.Happiness;
                                 int2.y++;
-                                num9 += citizen2.m_LeisureCounter;
+                                num9 += citizen2.GetLeisureWellbeing();
                                 switch (citizen2.GetEducationLevel())
                                 {
                                     case 0:
@@ -817,7 +949,7 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
                     if (int2.y > 0)
                     {
                         currentHappiness = Mathf.RoundToInt((float)int2.x / (float)int2.y);
-                        leisureCounter = Mathf.RoundToInt((float)num9 / (float)int2.y);
+                        leisureWellbeing = Mathf.RoundToInt((float)num9 / (float)int2.y);
                         num3 /= (float)int2.y;
                         num4 /= (float)int2.y;
                         num5 /= (float)int2.y;
@@ -1038,7 +1170,8 @@ namespace MapExtPDX.MapExt.ReBurstSystemCore
 
                 if (!locked.HasEnabledComponent(happinessFactorParameters[16].m_LockedEntity))
                 {
-                    int2 leisureBonuses = CitizenHappinessSystem.GetLeisureBonuses(leisureCounter, isTourist: false);
+                    int2 leisureBonuses = CitizenHappinessSystem.GetLeisureBonuses(leisureWellbeing, isTourist: false,
+                        leisureConfig.m_LeisureWellbeingCurve);
                     int2 value18 = factors[15];
                     value18.x++;
                     value18.y += (leisureBonuses.x + leisureBonuses.y) / 2 - happinessFactorParameters[16].m_BaseLevel;

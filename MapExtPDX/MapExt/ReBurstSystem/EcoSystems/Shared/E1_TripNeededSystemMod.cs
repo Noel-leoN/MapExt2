@@ -52,11 +52,13 @@ namespace MapExtPDX.EcoShared
 		private ComponentTypeSet m_CurrentLaneTypesRelative;
 		private PersonalCarSelectData m_PersonalCarSelectData;
 		private EndFrameBarrier m_EndFrameBarrier;
+		private SimulationSystem m_SimulationSystem;
 		private TimeSystem m_TimeSystem;
 		private PathfindSetupSystem m_PathfindSetupSystem;
 		private CityConfigurationSystem m_CityConfigurationSystem;
 		private VehicleCapacitySystem m_VehicleCapacitySystem;
 		private TriggerSystem m_TriggerSystem;
+		private LocationVisitorSystem m_LocationVisitorSystem;
 		// 1.6.0f: TripPriority 查询（完整系统替换无编译对齐约束；仅保留 RequireForUpdate 门控，Mod 使用自定义滑块）
 		private EntityQuery m_TripPriorityParametersQuery;
 
@@ -94,14 +96,16 @@ namespace MapExtPDX.EcoShared
 			m_DebugPedestrianDurationShort = new DebugWatchDistribution(persistent: true);
 
 			m_EndFrameBarrier = World.GetOrCreateSystemManaged<EndFrameBarrier>();
+			m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
 			m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
 			m_CityConfigurationSystem = World.GetOrCreateSystemManaged<CityConfigurationSystem>();
 			m_VehicleCapacitySystem = World.GetOrCreateSystemManaged<VehicleCapacitySystem>();
 			m_TriggerSystem = World.GetOrCreateSystemManaged<TriggerSystem>();
+			m_LocationVisitorSystem = World.GetOrCreateSystemManaged<LocationVisitorSystem>();
 			m_PersonalCarSelectData = new PersonalCarSelectData(this);
 			m_CitizenGroup = SystemAPI.QueryBuilder()
 				.WithAll<Citizen, HouseholdMember, TripNeeded, CurrentBuilding>()
-				.WithNone<TravelPurpose, ResourceBuyer, Deleted, Temp>()
+				.WithNone<TravelPurpose, EngagedInActivity, ResourceBuyer, Deleted, Temp>()
 				.Build();
 			m_ResidentPrefabGroup = SystemAPI.QueryBuilder()
 				.WithAll<ObjectData, HumanData, ResidentData, PrefabData>()
@@ -268,6 +272,7 @@ namespace MapExtPDX.EcoShared
 					m_AmbulanceData = SystemAPI.GetComponentLookup<Game.Vehicles.Ambulance>(isReadOnly: true),
 					m_ConnectionLaneData = SystemAPI.GetComponentLookup<Game.Net.ConnectionLane>(isReadOnly: true),
 					m_CurrentDistrictData = SystemAPI.GetComponentLookup<CurrentDistrict>(isReadOnly: true),
+					m_CurrentOverlayDistrictData = SystemAPI.GetComponentLookup<CurrentOverlayDistrict>(isReadOnly: true),
 					m_DistrictModifiers = SystemAPI.GetBufferLookup<DistrictModifier>(isReadOnly: true),
 					m_PathInfos = SystemAPI.GetComponentLookup<PathInformation>(isReadOnly: true),
 					m_Properties = SystemAPI.GetComponentLookup<PropertyRenter>(isReadOnly: true),
@@ -293,14 +298,18 @@ namespace MapExtPDX.EcoShared
 					m_Attendees = SystemAPI.GetBufferLookup<CoordinatedMeetingAttendee>(isReadOnly: true),
 					m_HouseholdAnimals = SystemAPI.GetBufferLookup<HouseholdAnimal>(isReadOnly: true),
 					m_TravelPurposes = SystemAPI.GetComponentLookup<TravelPurpose>(isReadOnly: true),
+					m_CurrentVisits = SystemAPI.GetComponentLookup<CurrentVisit>(isReadOnly: true),
 					m_HaveCoordinatedMeetingDatas =
 						SystemAPI.GetBufferLookup<HaveCoordinatedMeetingData>(isReadOnly: true),
 					m_Households = SystemAPI.GetComponentLookup<Household>(isReadOnly: true),
 					m_HouseholdCitizens = SystemAPI.GetBufferLookup<HouseholdCitizen>(isReadOnly: true),
 					m_CriminalData = SystemAPI.GetComponentLookup<Criminal>(isReadOnly: true),
+					m_RideBuildings = SystemAPI.GetComponentLookup<Game.Buildings.AmusementRideBuilding>(isReadOnly: true),
+					m_LeisureDistricts = SystemAPI.GetComponentLookup<LeisureDistrict>(isReadOnly: true),
 					m_HumanChunks = humanChunks,
 					m_RandomSeed = RandomSeed.Next(),
 					m_TimeOfDay = m_TimeSystem.normalizedTime,
+					m_SimulationFrame = m_SimulationSystem.frameIndex,
 					m_ResetTripArchetype = m_ResetTripArchetype,
 					m_TripPriorityParameters = m_TripPriorityParametersQuery.GetSingleton<TripPriorityParametersData>(),
 					m_HumanSpawnTypes = m_HumanSpawnTypes,
@@ -311,6 +320,7 @@ namespace MapExtPDX.EcoShared
 					m_LeaveQueue = leaveQueue.AsParallelWriter(),
 					m_CommandBuffer = m_EndFrameBarrier.CreateCommandBuffer().AsParallelWriter(),
 					m_TriggerBuffer = m_TriggerSystem.CreateActionBuffer().AsParallelWriter(),
+					m_VisitorLeftQueue = m_LocationVisitorSystem.GetEventWriter(out var visitorLeftDeps),
 					m_DebugDisableSpawning = debugDisableSpawning,
 					// [MOD EXT]
 					m_DynamicLeisureMaxCost = Mod.Instance?.Settings?.LeisureMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
@@ -330,7 +340,8 @@ namespace MapExtPDX.EcoShared
 					m_CitizenPresenceData = SystemAPI.GetComponentLookup<CitizenPresence>(isReadOnly: false),
 					m_LeaveQueue = leaveQueue
 				};
-				jobHandle2 = jobData.ScheduleParallel(m_CitizenGroup, jobHandle2);
+				jobHandle2 = jobData.ScheduleParallel(m_CitizenGroup,
+					JobHandle.CombineDependencies(jobHandle2, visitorLeftDeps));
 				JobHandle jobHandle4 = jobData2.Schedule(jobHandle2);
 				JobHandle jobHandle5 = jobData3.Schedule(jobHandle2);
 				jobHandle3 = JobHandle.CombineDependencies(jobHandle4, jobHandle5);
@@ -338,6 +349,7 @@ namespace MapExtPDX.EcoShared
 				leaveQueue.Dispose(jobHandle5);
 				m_PathfindSetupSystem.AddQueueWriter(jobHandle2);
 				m_TriggerSystem.AddActionBufferWriter(jobHandle2);
+				m_LocationVisitorSystem.AddJobHandleForProducer(jobHandle2);
 				m_EndFrameBarrier.AddJobHandleForProducer(jobHandle3);
 			}
 
@@ -857,6 +869,7 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public ComponentLookup<Game.Vehicles.Ambulance> m_AmbulanceData;
 			[ReadOnly] public ComponentLookup<Game.Net.ConnectionLane> m_ConnectionLaneData;
 			[ReadOnly] public ComponentLookup<CurrentDistrict> m_CurrentDistrictData;
+			[ReadOnly] public ComponentLookup<CurrentOverlayDistrict> m_CurrentOverlayDistrictData;
 			[ReadOnly] public BufferLookup<DistrictModifier> m_DistrictModifiers;
 			[ReadOnly] public ComponentLookup<Target> m_Targets;
 			[ReadOnly] public ComponentLookup<Deleted> m_Deleteds;
@@ -870,16 +883,20 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public BufferLookup<CoordinatedMeetingAttendee> m_Attendees;
 			[ReadOnly] public BufferLookup<HouseholdAnimal> m_HouseholdAnimals;
 			[ReadOnly] public ComponentLookup<TravelPurpose> m_TravelPurposes;
+			[ReadOnly] public ComponentLookup<CurrentVisit> m_CurrentVisits;
 			[ReadOnly] public BufferLookup<HaveCoordinatedMeetingData> m_HaveCoordinatedMeetingDatas;
 			[ReadOnly] public ComponentLookup<Household> m_Households;
 			[ReadOnly] public BufferLookup<HouseholdCitizen> m_HouseholdCitizens;
 			[ReadOnly] public ComponentLookup<Criminal> m_CriminalData;
+			[ReadOnly] public ComponentLookup<Game.Buildings.AmusementRideBuilding> m_RideBuildings;
+			[ReadOnly] public ComponentLookup<LeisureDistrict> m_LeisureDistricts;
 			[NativeDisableParallelForRestriction] public ComponentLookup<CoordinatedMeeting> m_Meetings;
 			[NativeDisableParallelForRestriction] public ComponentLookup<Worker> m_Workers;
 			[NativeDisableParallelForRestriction] public ComponentLookup<Game.Citizens.Student> m_Students;
 			[ReadOnly] public NativeList<ArchetypeChunk> m_HumanChunks;
 			[ReadOnly] public RandomSeed m_RandomSeed;
 			[ReadOnly] public float m_TimeOfDay;
+			[ReadOnly] public uint m_SimulationFrame;
 			[ReadOnly] public EntityArchetype m_ResetTripArchetype;
 			// 1.6.0f: TripPriority 参数字段（完整系统替换无编译对齐约束；当前由自定义滑块接管）
 			[ReadOnly] public TripPriorityParametersData m_TripPriorityParameters;
@@ -891,6 +908,7 @@ namespace MapExtPDX.EcoShared
 			public NativeQueue<AnimalTargetInfo>.ParallelWriter m_AnimalQueue;
 			public NativeQueue<Entity>.ParallelWriter m_LeaveQueue;
 			public NativeQueue<TriggerAction>.ParallelWriter m_TriggerBuffer;
+			public NativeQueue<VisitorLeftEvent>.ParallelWriter m_VisitorLeftQueue;
 
 			public bool m_DebugDisableSpawning;
 
@@ -1126,6 +1144,30 @@ namespace MapExtPDX.EcoShared
 				}
 			}
 
+			// [1.7.0f] 入狱/医院/殡葬/游乐设施，以及公园叠加区内的休闲目的地禁止携带宠物
+			private bool ArePetsAllowed(Entity building, Purpose purpose)
+			{
+				if (purpose == Purpose.GoingToJail || purpose == Purpose.GoingToPrison || purpose == Purpose.Hospital ||
+				    purpose == Purpose.Deathcare || m_RideBuildings.HasComponent(building))
+				{
+					return false;
+				}
+
+				if (purpose != Purpose.Leisure)
+				{
+					return true;
+				}
+
+				CurrentOverlayDistrict overlayDistrict =
+					AreaUtils.GetOverlayDistrict(building, ref m_CurrentOverlayDistrictData, ref m_PropertyRenters);
+				if (!(overlayDistrict.m_District == Entity.Null))
+				{
+					return !m_LeisureDistricts.HasComponent(overlayDistrict.m_District);
+				}
+
+				return true;
+			}
+
 			public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask,
 				in v128 chunkEnabledMask)
 			{
@@ -1250,10 +1292,28 @@ namespace MapExtPDX.EcoShared
 							continue;
 						}
 
-						if ((((componentData.m_Origin != Entity.Null &&
-						       componentData.m_Origin == componentData.m_Destination) ||
-						      nativeArray3[i].m_CurrentBuilding == componentData.m_Destination) && !isSafetyOrEscape) ||
-						    !m_Targets.HasComponent(entity))
+						// [1.7.0f] 原地到达修复：起终点相同且仍有行程与目标时直接触发 Arrived + TravelPurpose
+						bool sameBuilding = ((componentData.m_Origin != Entity.Null &&
+						                      componentData.m_Origin == componentData.m_Destination) ||
+						                     nativeArray3[i].m_CurrentBuilding == componentData.m_Destination) &&
+						                    !isSafetyOrEscape;
+						bool hasTripAndTarget = trips.Length > 0 && m_Targets.HasComponent(entity);
+						if (sameBuilding & hasTripAndTarget)
+						{
+							m_CommandBuffer.SetComponentEnabled<Arrived>(unfilteredChunkIndex, entity, value: true);
+							m_CommandBuffer.AddComponent(unfilteredChunkIndex, entity, new TravelPurpose
+							{
+								m_Data = trips[0].m_Data,
+								m_Purpose = trips[0].m_Purpose,
+								m_Resource = trips[0].m_Resource
+							});
+							m_CommandBuffer.RemoveComponent<Target>(unfilteredChunkIndex, entity);
+							m_CommandBuffer.RemoveComponent(unfilteredChunkIndex, entity, in m_PathfindTypes);
+							RemoveAllTrips(trips);
+							continue;
+						}
+
+						if (sameBuilding || !m_Targets.HasComponent(entity))
 						{
 							m_CommandBuffer.RemoveComponent(unfilteredChunkIndex, entity, in m_PathfindTypes);
 							RemoveAllTrips(trips);
@@ -1414,9 +1474,14 @@ namespace MapExtPDX.EcoShared
 							}
 
 							float bikeProbability = 20f;
-							if (m_CurrentDistrictData.TryGetComponent(componentData4.m_Property, out var districtData) && m_DistrictModifiers.TryGetBuffer(districtData.m_District, out var districtModifiers))
+							if (m_CurrentDistrictData.TryGetComponent(componentData4.m_Property, out var districtData))
 							{
-								AreaUtils.ApplyModifier(ref bikeProbability, districtModifiers, DistrictModifierType.BikeProbability);
+								CurrentOverlayDistrict currentOverlayDistrict =
+									(m_CurrentOverlayDistrictData.HasComponent(componentData4.m_Property)
+										? m_CurrentOverlayDistrictData[componentData4.m_Property]
+										: default(CurrentOverlayDistrict));
+								AreaUtils.ApplyModifier(ref bikeProbability, districtData, currentOverlayDistrict,
+									m_DistrictModifiers, DistrictModifierType.BikeProbability);
 							}
 							bool useBicycle = random.NextFloat(100f) < bikeProbability;
 							if (m_CarKeepers.IsComponentEnabled(entity))
@@ -1434,6 +1499,7 @@ namespace MapExtPDX.EcoShared
 										ref m_ObjectGeometryData);
 									parameters.m_Methods |= VehicleUtils.GetPathMethods(carData) | PathMethod.Parking;
 									parameters.m_IgnoredRules = VehicleUtils.GetIgnoredPathfindRules(carData);
+									parameters.m_VehicleTypes = CarTypes.PersonalCar;
 									if (m_PersonalCarData.TryGetComponent(car, out var componentData5) &&
 									    (componentData5.m_State & PersonalCarFlags.HomeTarget) == 0)
 									{
@@ -1695,6 +1761,16 @@ namespace MapExtPDX.EcoShared
 
 							if (isPedestrianGoingHomeFromOC || isPedestrianMovingAwayToOC)
 							{
+								// [1.7.0f] 离开当前访问建筑时通知 LocationVisitorSystem
+								if (m_CurrentVisits.HasComponent(entity) && m_CurrentVisits.IsComponentEnabled(entity))
+								{
+									m_VisitorLeftQueue.Enqueue(new VisitorLeftEvent
+									{
+										m_Citizen = entity,
+										m_Building = currentBuilding2
+									});
+								}
+
 								// 步行/出租车路径直接传送：更新 CurrentBuilding，不生成 Creature 实体
 								m_CommandBuffer.SetComponent(unfilteredChunkIndex, entity, new CurrentBuilding
 								{
@@ -1726,6 +1802,15 @@ namespace MapExtPDX.EcoShared
 							Purpose divertPurpose = Purpose.None;
 							bool pathFailed = !needsTransport && dynamicBuffer3.Length == 0;
 							bool hasDivertPath = false;
+							// [1.7.0f / D5] 休闲寻路失败写入冷却（SetComponent 避免结构变更），防止高频重试
+							if (pathFailed && tripNeeded.m_Purpose == Purpose.Leisure)
+							{
+								m_CommandBuffer.SetComponent(unfilteredChunkIndex, entity, new LeisureSeekerCooldown
+								{
+									m_EndFrame = m_SimulationFrame + CitizenBehaviorSystem.kLeisureSeekerCooldownFrames
+								});
+							}
+
 							GetResidentFlags(entity, currentBuilding2, isMailSender, pathFailed, ref target,
 								ref tripNeeded.m_Purpose, ref divertPurpose, ref timer, ref hasDivertPath);
 							if (m_UnderConstructionData.TryGetComponent(entity2, out var componentData12) &&
@@ -1748,9 +1833,10 @@ namespace MapExtPDX.EcoShared
 									new CurrentTransport(entity5));
 							}
 
-							if ((tripNeeded.m_Purpose != Purpose.GoingToWork &&
-							     tripNeeded.m_Purpose != Purpose.GoingToSchool) ||
-							    currentBuilding != componentData11.m_Property)
+							if (((tripNeeded.m_Purpose != Purpose.GoingToWork &&
+							      tripNeeded.m_Purpose != Purpose.GoingToSchool) ||
+							     currentBuilding != componentData11.m_Property) &&
+							    ArePetsAllowed(entity2, tripNeeded.m_Purpose))
 							{
 								AddPetTargets(household, currentBuilding, target.m_Target);
 							}
@@ -1761,6 +1847,15 @@ namespace MapExtPDX.EcoShared
 								m_Purpose = tripNeeded.m_Purpose,
 								m_Resource = tripNeeded.m_Resource
 							});
+							if (m_CurrentVisits.HasComponent(entity) && m_CurrentVisits.IsComponentEnabled(entity))
+							{
+								m_VisitorLeftQueue.Enqueue(new VisitorLeftEvent
+								{
+									m_Citizen = entity,
+									m_Building = currentBuilding2
+								});
+							}
+
 							m_CommandBuffer.RemoveComponent<CurrentBuilding>(unfilteredChunkIndex, entity);
 						}
 						else if ((m_Households[household].m_Flags & HouseholdFlags.MovedIn) == 0)
@@ -1914,9 +2009,14 @@ namespace MapExtPDX.EcoShared
 							}
 
 							float bikeProbability2 = 20f;
-							if (m_CurrentDistrictData.TryGetComponent(componentData13.m_Property, out var districtData2) && m_DistrictModifiers.TryGetBuffer(districtData2.m_District, out var districtModifiers2))
+							if (m_CurrentDistrictData.TryGetComponent(componentData13.m_Property, out var districtData2))
 							{
-								AreaUtils.ApplyModifier(ref bikeProbability2, districtModifiers2, DistrictModifierType.BikeProbability);
+								CurrentOverlayDistrict currentOverlayDistrict2 =
+									(m_CurrentOverlayDistrictData.HasComponent(componentData13.m_Property)
+										? m_CurrentOverlayDistrictData[componentData13.m_Property]
+										: default(CurrentOverlayDistrict));
+								AreaUtils.ApplyModifier(ref bikeProbability2, districtData2, currentOverlayDistrict2,
+									m_DistrictModifiers, DistrictModifierType.BikeProbability);
 							}
 							bool useBicycle = random.NextFloat(100f) < bikeProbability2;
 							if (m_CarKeepers.IsComponentEnabled(entity))
@@ -1934,6 +2034,7 @@ namespace MapExtPDX.EcoShared
 										ref m_ObjectGeometryData);
 									parameters2.m_Methods |= VehicleUtils.GetPathMethods(carData2) | PathMethod.Parking;
 									parameters2.m_IgnoredRules = VehicleUtils.GetIgnoredPathfindRules(carData2);
+									parameters2.m_VehicleTypes = CarTypes.PersonalCar;
 									if (m_PersonalCarData.TryGetComponent(car2, out var componentData14) &&
 									    (componentData14.m_State & PersonalCarFlags.HomeTarget) == 0)
 									{

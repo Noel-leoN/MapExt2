@@ -1421,9 +1421,9 @@ public static class Strings
             "緩解大地圖市民尋路等待邏輯與記憶體壓力。預設關閉。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableDownstreamAIEcoSystem"] = [
-            "Replaces PersonalCarAI, TaxiAI, Leisure and FindSchool systems to support configurable MaxCost per trip purpose. Off by default (Beta). In-game changes require a game restart.",
-            "替换私家车 AI、出租车 AI、休闲与找学校系统以支持分级寻路成本上限，防止远途车辆半途消失。默认关闭（Beta）。游戏内修改后需重启游戏。",
-            "替換私家車 AI、計程車 AI、休閒與找學校系統以支援分級尋路成本上限，防止遠途車輛半途消失。預設關閉（Beta）。遊戲內修改後需重新啟動遊戲。",
+            "Replaces PersonalCarAI, TaxiAI and FindSchool systems to support configurable MaxCost per trip purpose (LeisureSystem temporarily falls back to vanilla in CS2 1.7.0f). Off by default (Beta). In-game changes require a game restart.",
+            "替换私家车 AI、出租车 AI 与找学校系统以支持分级寻路成本上限，防止远途车辆半途消失（CS2 1.7.0f 起休闲系统暂退回原版引擎）。默认关闭（Beta）。游戏内修改后需重启游戏。",
+            "替換私家車 AI、計程車 AI 與找學校系統以支援分級尋路成本上限，防止遠途車輛半途消失（CS2 1.7.0f 起休閒系統暫退回原版引擎）。預設關閉（Beta）。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.DisableLoadGameValidation"] = [
             "Bypasses map-size validation when loading saves. Risk of save corruption if sizes mismatch! Keep unchecked normally. In-game changes apply the next time you load a save or start a new city.",
@@ -1501,14 +1501,14 @@ public static class Strings
             "道路邊緣兩側額外擴展的地形保護寬度（0～30 m，建議 1～4 m）。",
         ],
         ["Startup.Tip.EnableVehicleRescue"] = [
-            "Finds \"ghost\" personal cars stuck in place for lack of parking: cars whose owner has a home are sent home to park again, and ownerless cars are removed.",
-            "找出因车位不足卡在原地的“幽灵”私家车：车主有住处的送回家重新停放，无主车辆直接清理。",
-            "找出因車位不足卡在原地的「幽靈」私家車：車主有住處的送回家重新停放，無主車輛直接清除。",
+            "Inactive in CS2 1.7.0f (temporarily disabled and hidden in-game pending fix). Finds \"ghost\" personal cars stuck in place for lack of parking: cars whose owner has a home are sent home to park again, and ownerless cars are removed.",
+            "CS2 1.7.0f 暂已停用（游戏内已隐藏，待修复后恢复）。找出因车位不足卡在原地的“幽灵”私家车：车主有住处的送回家重新停放，无主车辆直接清理。",
+            "CS2 1.7.0f 暫已停用（遊戲內已隱藏，待修復後恢復）。找出因車位不足卡在原地的「幽靈」私家車：車主有住處的送回家重新停放，無主車輛直接清除。",
         ],
         ["Startup.Tip.EnableRescueDebugLog"] = [
-            "Logs every stuck-vehicle rescue, retry or cleanup event. Keep off in large cities to avoid log growth.",
-            "每次执行卡住车辆救援或清理时记录详细日志；日常游玩建议关闭以免日志膨胀。",
-            "每次執行卡住車輛救援或清除時記錄詳細日誌；日常遊玩建議關閉以免日誌膨脹。",
+            "Inactive in CS2 1.7.0f (temporarily disabled and hidden in-game along with Stuck Vehicle Rescue). Logs every stuck-vehicle rescue, retry or cleanup event. Keep off in large cities to avoid log growth.",
+            "CS2 1.7.0f 暂已停用（随卡住车辆救援在游戏内一并隐藏）。每次执行卡住车辆救援或清理时记录详细日志；日常游玩建议关闭以免日志膨胀。",
+            "CS2 1.7.0f 暫已停用（隨卡住車輛救援在遊戲內一併隱藏）。每次執行卡住車輛救援或清除時記錄詳細日誌；日常遊玩建議關閉以免日誌膨脹。",
         ],
         ["Startup.Tip.ShoppingMaxCost"] = [
             "Max travel cost for citizen shopping (1000–200000). Recommended: 8000 (14/28km), 8000–12000 (57/114km).",
@@ -1521,9 +1521,9 @@ public static class Strings
             "企業呼叫貨車採購補貨的最大搜尋成本（1000～200000）。建議全尺寸保持 200000 以防大地圖缺料。",
         ],
         ["Startup.Tip.LeisureMaxCost"] = [
-            "Max travel cost for parks and sightseeing (1000–200000). Recommended: 8000–12000 (14/28km), 12000–20000 (57/114km).",
-            "市民游览公园与观光的最大成本（1000～200000）。建议：14/28km 用 8000～12000，57/114km 用 12000～20000。",
-            "市民遊覽公園與觀光的最大成本（1000～200000）。建議：14/28km 用 8000～12000，57/114km 用 12000～20000。",
+            "Max travel cost for the leisure trip leg to a chosen park or sightseeing venue (1000–200000; venue selection uses vanilla dynamic limits in CS2 1.7.0f). Recommended: 8000–12000 (14/28km), 12000–20000 (57/114km).",
+            "前往已选公园或观光目的地的出行段最大成本（1000～200000；CS2 1.7.0f 起目的地选择由原版动态限定）。建议：14/28km 用 8000～12000，57/114km 用 12000～20000。",
+            "前往已選公園或觀光目的地的出行段最大成本（1000～200000；CS2 1.7.0f 起目的地選擇由原版動態限定）。建議：14/28km 用 8000～12000，57/114km 用 12000～20000。",
         ],
         ["Startup.Tip.EmergencyMaxCost"] = [
             "Max search range for citizens seeking hospitals or police crime response (1000–17000, default 6000).",
@@ -1571,9 +1571,9 @@ public static class Strings
             "每次求職尋路最多處理的請求數（500～10000，預設 4000；通常設為求職吞吐量的 2～4 倍）。",
         ],
         ["Startup.Tip.ShoppingTrafficReduction"] = [
-            "Population damping factor on household shopping chance (1–20 ×0.0001, stored as 0.0001–0.0020; default 4 = 0.0004). Lower values boost commercial demand in mega-cities.",
-            "人口对家庭购物概率的衰减系数（界面 1～20 对应存储 0.0001～0.0020，默认 4 即 0.0004）。超大城市适当调低可提振商业消费。",
-            "人口對家庭購物機率的衰減係數（介面 1～20 對應儲存 0.0001～0.0020，預設 4 即 0.0004）。超大城市適當調低可提振商業消費。",
+            "Inactive in CS2 1.7.0f (hidden in-game; household shopping aligns with vanilla, pending future evaluation). Population damping factor on household shopping chance (1–20 ×0.0001, stored as 0.0001–0.0020; default 4 = 0.0004).",
+            "CS2 1.7.0f 暂未生效，留待后续评估（游戏内已隐藏，家庭购物频率已对齐官方 1.7.0f）。人口对家庭购物概率的衰减系数（界面 1～20 对应存储 0.0001～0.0020，默认 4 即 0.0004）。",
+            "CS2 1.7.0f 暫未生效，留待後續評估（遊戲內已隱藏，家庭購物頻率已對齊官方 1.7.0f）。人口對家庭購物機率的衰減係數（介面 1～20 對應儲存 0.0001～0.0020，預設 4 即 0.0004）。",
         ],
         ["Startup.Tip.HouseholdResourceDemandMultiplier"] = [
             "Per-trip purchase multiplier compensating reduced shopping tick rate (1.0–8.0×, default 3.5×; 14km: 1–2×, 28km: 2–3.5×, 57km: 3.5–5×, 114km: 5–8×).",
@@ -1596,9 +1596,9 @@ public static class Strings
             "企業採購時每批最多比較的供應商數（3～20，預設 8），找夠就停止搜尋；稀缺資源仍會搜遍全城。",
         ],
         ["Startup.Tip.LeisureCandidateCap"] = [
-            "Max venues compared per batch for leisure trips (3–15, default 6); the search stops once enough are found.",
-            "休闲出行时每批最多比较的场所数（3～15，默认 6），找够就停止搜索。",
-            "休閒出行時每批最多比較的場所數（3～15，預設 6），找夠就停止搜尋。",
+            "Inactive in CS2 1.7.0f (hidden in-game; leisure pathfinding temporarily falls back to vanilla, pending future evaluation). Max venues compared per batch for leisure trips (3–15, default 6).",
+            "CS2 1.7.0f 暂未生效，留待后续评估（游戏内已隐藏，休闲寻路暂退回原版引擎）。休闲出行时每批最多比较的场所数（3～15，默认 6）。",
+            "CS2 1.7.0f 暫未生效，留待後續評估（遊戲內已隱藏，休閒尋路暫退回原版引擎）。休閒出行時每批最多比較的場所數（3～15，預設 6）。",
         ],
         ["Startup.Tip.FindHomeCandidateCap"] = [
             "Max homes compared per batch when households look for housing (3–15, default 5); higher values find better homes at slightly higher CPU cost.",
