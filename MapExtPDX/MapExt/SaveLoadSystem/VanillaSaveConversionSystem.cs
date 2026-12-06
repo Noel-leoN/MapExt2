@@ -1942,13 +1942,18 @@ namespace MapExtPDX.SaveLoadSystem
                     LocalizedString.Id("VANILLA_CONVERT.QuitConfirm"),
                     LocalizedString.Id("VANILLA_CONVERT.QuitCancel"));
 
-                // 使用 MainThreadDispatcher 延迟显示，确保排在其他 Mod 的
-                // OnGameLoadingComplete 对话框之后显示（避免被覆盖）
+                // 经 MainThreadDispatcher 轮询等到 !isGameLoading && WorldReady 再弹：
+                // 避免加载画面期间 app.confirmationDialog 无人订阅而静默丢窗，并排在其他 Mod 加载完成弹窗之后
                 Colossal.Core.MainThreadDispatcher.RegisterUpdater(() =>
                 {
                     try
                     {
-                        var bindings = GameManager.instance?.userInterface?.appBindings;
+                        if (Mod.IsUnloading) return true;
+                        GameManager gm = GameManager.instance;
+                        if (gm == null || gm.gameMode != GameMode.Game || IsGameTerminating(gm)) return true;
+                        if (gm.isGameLoading || gm.state != GameManager.State.WorldReady) return false;
+
+                        var bindings = gm.userInterface?.appBindings;
                         if (bindings == null) return true;
 
                         bindings.ShowConfirmationDialog(dialog, (int result) =>
@@ -2043,18 +2048,23 @@ namespace MapExtPDX.SaveLoadSystem
         private static void ShowErrorMessage(LocalizedString message) =>
             ShowMessage(LocalizedString.Id("LOAD_VALIDATION.TitleError"), message);
 
-        /// <summary>延后一帧弹出对话框，排在其他 Mod 的加载完成对话框之后。</summary>
+        /// <summary>经 MainThreadDispatcher 轮询等到 WorldReady 后弹出对话框，避开加载画面丢窗并排在其他 Mod 弹窗之后。</summary>
         private static void ShowMessage(LocalizedString title, LocalizedString message)
         {
             Colossal.Core.MainThreadDispatcher.RegisterUpdater(() =>
             {
                 try
                 {
+                    if (Mod.IsUnloading) return true;
+                    GameManager gm = GameManager.instance;
+                    if (gm == null || gm.gameMode != GameMode.Game || IsGameTerminating(gm)) return true;
+                    if (gm.isGameLoading || gm.state != GameManager.State.WorldReady) return false;
+
                     var dialog = new MessageDialog(
                         title,
                         message,
                         LocalizedString.Id("LOAD_VALIDATION.ConfirmOK"));
-                    GameManager.instance?.userInterface?.appBindings?.ShowMessageDialog(dialog, null);
+                    gm.userInterface?.appBindings?.ShowMessageDialog(dialog, null);
                 }
                 catch (Exception ex)
                 {
@@ -2064,6 +2074,11 @@ namespace MapExtPDX.SaveLoadSystem
                 return true;
             });
         }
+
+        private static bool IsGameTerminating(GameManager gm) =>
+            gm.state == GameManager.State.Quitting
+            || gm.state == GameManager.State.WorldDisposed
+            || gm.state == GameManager.State.Terminated;
 
         #endregion
     }

@@ -30,7 +30,7 @@ namespace MapExtPDX.SaveLoadSystem
     /// 改不了这次的路由。已路由的系统一律中心嵌入，本类记下"本次读档已路由的类型"供基类判断。</para>
     ///
     /// <para><b>只在 ModeA 挂</b>：<c>PatchManager</c> 的可选补丁集，非 CV=4 跳过。失败只让 28→57 不可用，不降级；
-    /// 闸门按 <see cref="CanExpand"/> 决定给不给转换。</para>
+    /// 闸门把 <see cref="IsApplied"/> 交给 <see cref="SaveGateCore"/>，决定给不给转换。</para>
     /// </summary>
     [HarmonyPatch(typeof(SystemSerializerLibrary), nameof(SystemSerializerLibrary.Initialize))]
     public static class SaveExpansionTypeMapPatch
@@ -42,10 +42,10 @@ namespace MapExtPDX.SaveLoadSystem
         #region Constants
 
         /// <summary>源模式：ModeB 28 km。</summary>
-        public const int SourceCoreValue = 2;
+        public const int SourceCoreValue = SaveGateCore.ExpansionSourceCoreValue;
 
         /// <summary>目标模式：ModeA 57 km。</summary>
-        public const int TargetCoreValue = 4;
+        public const int TargetCoreValue = SaveGateCore.ExpansionTargetCoreValue;
 
         /// <summary>白名单：ModeB 类型 → ModeA 同名系统。其余 7 个按模式的贴图是派生数据，由模拟重建。</summary>
         private static readonly (Type Source, Type Target)[] s_Routes =
@@ -83,10 +83,6 @@ namespace MapExtPDX.SaveLoadSystem
         // === Public API ===
 
         #region Public API
-
-        /// <summary>这个存档能否走 28→57：补丁已挂上、存档是 CV=2、当前是 CV=4。</summary>
-        public static bool CanExpand(int savedCoreValue, int currentCoreValue) =>
-            IsApplied && savedCoreValue == SourceCoreValue && currentCoreValue == TargetCoreValue;
 
         /// <summary>本次读档是否把 ModeB 的区段路由给了这个系统类型；基类据此改用中心嵌入。</summary>
         public static bool IsRoutedThisLoad(Type systemType) => s_RoutedTargets.Contains(systemType);

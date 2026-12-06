@@ -354,7 +354,8 @@ namespace MapExtPDX.MapExt.Core
                     {
                         if (Mod.IsUnloading || s_LoadGeneration != generation) return true;
                         GameManager gm = GameManager.instance;
-                        if (gm == null || gm.gameMode != GameMode.Game) return true;
+                        if (gm == null || gm.gameMode != GameMode.Game || IsGameTerminating(gm)) return true;
+                        if (gm.isGameLoading || gm.state != GameManager.State.WorldReady) return false;
 
                         var bindings = gm.userInterface?.appBindings;
                         if (bindings == null) return true;
@@ -468,11 +469,17 @@ namespace MapExtPDX.MapExt.Core
                     new LocalizedString("MAPEXT_MAPSIZE.MismatchMessage", null, locParams),
                     LocalizedString.Id("LOAD_VALIDATION.ConfirmOK"));
 
+                int generation = s_LoadGeneration;
                 Colossal.Core.MainThreadDispatcher.RegisterUpdater(() =>
                 {
                     try
                     {
-                        var bindings = GameManager.instance?.userInterface?.appBindings;
+                        if (Mod.IsUnloading || s_LoadGeneration != generation) return true;
+                        GameManager gm = GameManager.instance;
+                        if (gm == null || IsGameTerminating(gm)) return true;
+                        if (gm.isGameLoading || gm.state != GameManager.State.WorldReady) return false;
+
+                        var bindings = gm.userInterface?.appBindings;
                         bindings?.ShowMessageDialog(dialog, null);
                     }
                     catch (Exception ex)
@@ -552,11 +559,17 @@ namespace MapExtPDX.MapExt.Core
                         new LocalizedString(editor ? "MAPEXT_MAPSIZE.StretchEditorMessage" : "MAPEXT_MAPSIZE.StretchMessage", null, locParams),
                         LocalizedString.Id("LOAD_VALIDATION.ConfirmOK"));
 
+                    int generation = s_LoadGeneration;
                     Colossal.Core.MainThreadDispatcher.RegisterUpdater(() =>
                     {
                         try
                         {
-                            var bindings = GameManager.instance?.userInterface?.appBindings;
+                            if (Mod.IsUnloading || s_LoadGeneration != generation) return true;
+                            GameManager gm = GameManager.instance;
+                            if (gm == null || IsGameTerminating(gm)) return true;
+                            if (gm.isGameLoading || gm.state != GameManager.State.WorldReady) return false;
+
+                            var bindings = gm.userInterface?.appBindings;
                             bindings?.ShowMessageDialog(dialog, null);
                         }
                         catch (Exception ex)
@@ -1152,7 +1165,12 @@ namespace MapExtPDX.MapExt.Core
                 {
                     try
                     {
-                        var bindings = GameManager.instance?.userInterface?.appBindings;
+                        if (Mod.IsUnloading) return true;
+                        GameManager gm = GameManager.instance;
+                        if (gm == null || IsGameTerminating(gm)) return true;
+                        if (gm.isGameLoading || gm.state != GameManager.State.WorldReady) return false;
+
+                        var bindings = gm.userInterface?.appBindings;
                         if (bindings == null) return true;
 
                         bindings.ShowConfirmationDialog(dialog, (int result) =>
@@ -1183,6 +1201,11 @@ namespace MapExtPDX.MapExt.Core
                 ModLog.Warn(Tag, $"显示 CellMap 冲突弹窗失败: {ex.Message}");
             }
         }
+
+        private static bool IsGameTerminating(GameManager gm) =>
+            gm.state == GameManager.State.Quitting
+            || gm.state == GameManager.State.WorldDisposed
+            || gm.state == GameManager.State.Terminated;
 
         private static string FormatLocalizedCriticalIssue(CriticalIssueItem item)
         {

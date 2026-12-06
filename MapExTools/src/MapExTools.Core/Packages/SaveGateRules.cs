@@ -1,10 +1,9 @@
-using System.Globalization;
 using MapExTools.Core.Coc;
 using MapExtPDX;
 
 namespace MapExTools.Core.Packages;
 
-/// <summary>存档 <c>modsEnabled</c> 里 MapExt 标签的情况，对应 <c>SaveEntryGate.ValidateSave</c> 的四个分支。</summary>
+/// <summary>存档 <c>modsEnabled</c> 里 MapExt 标签的情况，对应 <see cref="SaveGateTagKind"/> 的四种结果。</summary>
 public enum SaveTagKind
 {
     /// <summary>没有以 <c>MapExt</c> 开头的条目：原版存档，判定值 −1。</summary>
@@ -73,12 +72,9 @@ public sealed record GateSettings(string ModeName, int CurrentCoreValue, bool Co
 }
 
 /// <summary>
-/// 存档、地图与设定模式的关系判定，照 MapExt 的 <c>SaveEntryGate</c>（v4.12.0）一一对应：
-/// <c>ValidateSave</c>（存档标签）、<c>InferMapCoreValue</c>（地图面积）、<c>EvaluateSave</c>／<c>EvaluateNewGame</c>（是否转换、拦下或拉伸）。
-/// 本会话降级、转换补丁有没有挂上只能在游戏里知道，这里按正常情况判断。
-///
-/// <para><b>同步</b>：Mod 端改了这几处的规则，这里要一起改。判定用到的常量取自共用的 <see cref="StartupKeys"/>；
-/// 转换开关键名与可转换的模式值不在其中，定义在本类，出处见各成员的注释。</para>
+/// 存档、地图与设定模式的关系判定。规则在与 Mod 共用的 <see cref="SaveGateCore"/>，游戏内闸门调用的是同一份源码；
+/// 本类把工具的数据类型换成核心的输入，再把核心的界面判定换回 <see cref="PackageRelation"/>。
+/// 本会话降级、28→57 路由有没有挂上只能在游戏里知道，这里按正常情况判断：不降级、路由已挂上。
 /// </summary>
 public static class SaveGateRules
 {
@@ -95,16 +91,16 @@ public static class SaveGateRules
     public const string ValidationKey = "DisableLoadGameValidation";
 
     /// <summary>None 模式（原版 14 km）的 CoreValue。</summary>
-    public const int NoneCoreValue = 1;
+    public const int NoneCoreValue = SaveGateCore.NoneCoreValue;
 
-    /// <summary>28→57 扩展的源模式与目标模式（<c>SaveExpansionTypeMapPatch.SourceCoreValue</c>／<c>TargetCoreValue</c>）。</summary>
-    public const int ExpansionSourceCoreValue = 2;
+    /// <summary>28→57 扩展的源模式与目标模式（<see cref="SaveGateCore.ExpansionSourceCoreValue"/>／<see cref="SaveGateCore.ExpansionTargetCoreValue"/>）。</summary>
+    public const int ExpansionSourceCoreValue = SaveGateCore.ExpansionSourceCoreValue;
 
     /// <inheritdoc cref="ExpansionSourceCoreValue"/>
-    public const int ExpansionTargetCoreValue = 4;
+    public const int ExpansionTargetCoreValue = SaveGateCore.ExpansionTargetCoreValue;
 
-    /// <summary>转换只支持转到 57 km（CV=4）与 28 km（CV=2）（<c>SaveEntryGate.CanConvertTo</c>）。</summary>
-    public static bool CanConvertTo(int coreValue) => coreValue is 4 or 2;
+    /// <summary>转换只支持转到 57 km（CV=4）与 28 km（CV=2）（<see cref="SaveGateCore.CanConvertTo"/>）。</summary>
+    public static bool CanConvertTo(int coreValue) => SaveGateCore.CanConvertTo(coreValue);
 
     /// <summary>.coc 里 <see cref="ConversionKey"/> 的值：由受管键解码得到，只认 <c>true</c>，其余按默认 false。</summary>
     public static bool ReadConversionEnabled(StartupSettingsState state)
@@ -114,27 +110,18 @@ public static class SaveGateRules
     }
 
     /// <summary>
-    /// 按存档的 <c>modsEnabled</c> 判定模式值（<c>SaveEntryGate.ValidateSave</c>）：
+    /// 按存档的 <c>modsEnabled</c> 判定模式值（<see cref="SaveGateCore.ClassifySave"/>）：
     /// 没有以 <c>MapExt</c> 开头的条目（不分大小写）为原版；有但没有 <c>MapEXT_CoreValue=</c> 条目（区分大小写）为旧版；
     /// 取第一个标签后面的整数，解析不出为 0。
     /// </summary>
     public static SaveModeTag ClassifySave(IReadOnlyList<string?>? modsEnabled)
     {
-        if (modsEnabled == null || !modsEnabled.Any(m => m != null && m.StartsWith(StartupKeys.ModIdentifierPrefix, StringComparison.OrdinalIgnoreCase)))
-            return new SaveModeTag(SaveTagKind.Vanilla, StartupKeys.UntaggedVanillaCoreValue);
-
-        string? tag = modsEnabled.FirstOrDefault(m => m != null && m.StartsWith(StartupKeys.CoreValueTagPrefix, StringComparison.Ordinal));
-        if (tag == null)
-            return new SaveModeTag(SaveTagKind.Legacy, StartupKeys.LegacySaveCoreValue);
-
-        // Mod 用 int.TryParse(string)：允许首尾空白与正负号
-        return int.TryParse(tag.AsSpan(StartupKeys.CoreValueTagPrefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int coreValue)
-            ? new SaveModeTag(SaveTagKind.Tagged, coreValue)
-            : new SaveModeTag(SaveTagKind.Unparsable, StartupKeys.UnparsableCoreValue);
+        SaveGateTag tag = SaveGateCore.ClassifySave(modsEnabled);
+        return new SaveModeTag(ToTagKind(tag.Kind), tag.CoreValue);
     }
 
     /// <summary>
-    /// 按 <c>MapInfo.area</c> 推断地图的制作模式（<c>SaveEntryGate.InferMapCoreValue</c>）：
+    /// 按 <c>MapInfo.area</c> 推断地图的制作模式（<see cref="SaveGateCore.InferMap"/>）：
     /// 面积 ÷ 14336² ≈ CV²，相对容差 5%，且 CV 须为现行模式之一。面积反映的是分块而不是地形，分块与地形不一致的旧图可能误判。
     /// </summary>
     public static MapModeInference InferMap(float? area)
@@ -142,20 +129,12 @@ public static class SaveGateRules
         if (area is not float value)
             return new MapModeInference(null, double.NaN, 0, false);
 
-        double ratio = value / StartupKeys.VanillaTileArea;
-        if (!double.IsFinite(ratio))
-            return new MapModeInference(area, ratio, 0, false);
-
-        int coreValue = (int)Math.Round(Math.Sqrt(Math.Max(ratio, 0d)));
-        double square = (double)coreValue * coreValue;
-        bool trusted = coreValue >= 1
-                       && Math.Abs(ratio - square) <= StartupKeys.MapAreaRatioTolerance * square
-                       && StartupKeys.IsKnownCoreValue(coreValue);
-        return new MapModeInference(area, ratio, coreValue, trusted);
+        SaveGateMapInference inference = SaveGateCore.InferMap(value);
+        return new MapModeInference(area, inference.Ratio, inference.CoreValue, inference.Trusted);
     }
 
     /// <summary>
-    /// 读存档时闸门的处理（<c>SaveEntryGate.EvaluateSave</c>）。"禁止读档校验"开启时整段跳过：不拦，也不提供转换。
+    /// 读存档时闸门的处理（<see cref="SaveGateCore.EvaluateSave"/>）。"禁止读档校验"开启时整段跳过：不拦，也不提供转换。
     /// <list type="bullet">
     /// <item>原版存档：None 模式直接读；57／28 km 下可转换；</item>
     /// <item>CV=1 存档：57／28 km 下可转换；CV=2 存档：57 km 下可走 28→57 扩展；</item>
@@ -167,28 +146,12 @@ public static class SaveGateRules
         ArgumentNullException.ThrowIfNull(tag);
         ArgumentNullException.ThrowIfNull(settings);
 
-        int current = settings.CurrentCoreValue;
-        bool match = tag.Kind == SaveTagKind.Vanilla ? current == NoneCoreValue : tag.CoreValue == current;
-        if (match)
-            return PackageRelation.Match;
-        if (settings.ValidationDisabled)
-            return PackageRelation.Unchecked;
-
-        bool convertible = tag.Kind switch
-        {
-            SaveTagKind.Vanilla => CanConvertTo(current),
-            SaveTagKind.Tagged => (tag.CoreValue == NoneCoreValue && CanConvertTo(current))
-                                  || (tag.CoreValue == ExpansionSourceCoreValue && current == ExpansionTargetCoreValue),
-            _ => false,
-        };
-
-        if (!convertible)
-            return PackageRelation.Mismatch;
-        return settings.ConversionEnabled ? PackageRelation.Convertible : PackageRelation.ConvertibleWhenEnabled;
+        var coreTag = new SaveGateTag(ToCoreKind(tag.Kind), tag.CoreValue);
+        return ToRelation(SaveGateCore.EvaluateSave(coreTag, ToInput(settings)).Verdict);
     }
 
     /// <summary>
-    /// 用地图开新城时闸门的处理（<c>SaveEntryGate.EvaluateNewGame</c>）。面积不可信时放行、载入后按地形判定；
+    /// 用地图开新城时闸门的处理（<see cref="SaveGateCore.EvaluateMap"/>）。面积不可信时放行、载入后按地形判定；
     /// 原版地图在扩展模式下可转换时弹转换确认，否则弹拉伸警告，都不受"禁止读档校验"影响；
     /// 其余模式不符的地图被拦下，开了"禁止读档校验"时放行。
     /// </summary>
@@ -197,20 +160,8 @@ public static class SaveGateRules
         ArgumentNullException.ThrowIfNull(inference);
         ArgumentNullException.ThrowIfNull(settings);
 
-        int current = settings.CurrentCoreValue;
-        if (!inference.Trusted)
-            return PackageRelation.Unknown;
-        if (inference.CoreValue == current)
-            return PackageRelation.Match;
-
-        if (inference.CoreValue == NoneCoreValue)
-        {
-            return CanConvertTo(current) && settings.ConversionEnabled
-                ? PackageRelation.Convertible
-                : PackageRelation.Stretched;
-        }
-
-        return settings.ValidationDisabled ? PackageRelation.Unchecked : PackageRelation.Mismatch;
+        var map = new SaveGateMapInference(inference.Ratio, inference.CoreValue, inference.Trusted);
+        return ToRelation(SaveGateCore.EvaluateMap(map, ToInput(settings)).Verdict);
     }
 
     /// <summary>
@@ -259,4 +210,42 @@ public static class SaveGateRules
         ArgumentNullException.ThrowIfNull(inference);
         return inference.Trusted ? StartupKeys.FindModeByCoreValue(inference.CoreValue) : null;
     }
+
+    // === 与核心类型互换 ===
+
+    /// <summary>工具的判定口径：不降级、28→57 路由已挂上、按菜单入口判。</summary>
+    private static SaveGateInput ToInput(GateSettings settings) =>
+        new(settings.CurrentCoreValue, settings.ConversionEnabled, settings.ValidationDisabled,
+            sessionDegraded: false, canExpand28To57: true, atConvergence: false);
+
+    private static SaveTagKind ToTagKind(SaveGateTagKind kind) => kind switch
+    {
+        SaveGateTagKind.Vanilla => SaveTagKind.Vanilla,
+        SaveGateTagKind.Legacy => SaveTagKind.Legacy,
+        SaveGateTagKind.Tagged => SaveTagKind.Tagged,
+        SaveGateTagKind.Unparsable => SaveTagKind.Unparsable,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+
+    private static SaveGateTagKind ToCoreKind(SaveTagKind kind) => kind switch
+    {
+        SaveTagKind.Vanilla => SaveGateTagKind.Vanilla,
+        SaveTagKind.Legacy => SaveGateTagKind.Legacy,
+        SaveTagKind.Tagged => SaveGateTagKind.Tagged,
+        SaveTagKind.Unparsable => SaveGateTagKind.Unparsable,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+
+    /// <summary>界面判定换成关系；工具按不降级判定，不会出现降级的两种判定。</summary>
+    private static PackageRelation ToRelation(SaveGateVerdict verdict) => verdict switch
+    {
+        SaveGateVerdict.Match => PackageRelation.Match,
+        SaveGateVerdict.Convertible => PackageRelation.Convertible,
+        SaveGateVerdict.ConvertibleWhenEnabled => PackageRelation.ConvertibleWhenEnabled,
+        SaveGateVerdict.Stretched => PackageRelation.Stretched,
+        SaveGateVerdict.Mismatch => PackageRelation.Mismatch,
+        SaveGateVerdict.Unchecked => PackageRelation.Unchecked,
+        SaveGateVerdict.Unknown => PackageRelation.Unknown,
+        _ => throw new ArgumentOutOfRangeException(nameof(verdict), verdict, null),
+    };
 }

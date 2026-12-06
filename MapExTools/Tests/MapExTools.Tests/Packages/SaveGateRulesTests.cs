@@ -9,7 +9,7 @@ public sealed class SaveGateRulesTests
 {
     private const double TileArea = 14336.0 * 14336.0;
 
-    // === 存档标签（ValidateSave 的四种情况）===
+    // === 存档标签（SaveGateCore.ClassifySave 的四种情况）===
 
     public static TheoryData<string?[]?, SaveTagKind, int> SaveTagCases() => new()
     {
@@ -40,7 +40,7 @@ public sealed class SaveGateRulesTests
         Assert.Equal(new SaveModeTag(kind, coreValue), SaveGateRules.ClassifySave(mods));
     }
 
-    // === 地图面积推断（InferMapCoreValue）===
+    // === 地图面积推断（SaveGateCore.InferMap）===
 
     [Theory]
     [InlineData(1.0, 1)]

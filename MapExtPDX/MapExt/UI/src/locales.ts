@@ -112,6 +112,27 @@ export const locales = {
         findHomeMax: "Max pathfind cost for all home-searching households (moving and homeless). With the related pathing groups enabled, it also applies to essential trips (home/work/school) and moving away.\nDefault: 200000",
         findSchoolMax: "Max pathfind cost for children finding an elementary school.\nDefault: 10000",
         pathfindingOptionHint: "More pathfinding options (Company Delivery, High School, College, University) are available in Options > #MapExt > EconomyEX > Pathfinding Cost Limits.",
+
+        // === 读档与开新城界面的模式提示 ===
+        // 占位符：{SIZE} 尺寸标、{CURRENT} 本会话尺寸、{CONFIGURED} 设置里选的尺寸
+        menuVanillaSaveTag: "{SIZE} (vanilla)",
+        menuSaveMatch: "Matches current MapExt mode. Ready to load.",
+        menuSaveConvertible: "Current MapExt mode is {CURRENT}. Click to convert.",
+        menuSaveConvertibleWhenEnabled: "Doesn't match MapExt mode ({CURRENT}); can't load.",
+        menuSaveMismatch: "Doesn't match MapExt mode ({CURRENT}); can't load.",
+        menuSaveUnchecked: "Doesn't match MapExt mode ({CURRENT}); check off (may corrupt).",
+        menuSaveDegradedConfirm: "MapExt partially failed; confirmation required.",
+        menuSaveDegradedBlocked: "MapExt partially failed; can't load this save.",
+        menuMapMatch: "Matches current MapExt mode. Ready to start.",
+        menuMapConvertible: "Current MapExt mode is {CURRENT}. Click to convert.",
+        menuMapStretched: "Current MapExt mode is {CURRENT}; terrain will stretch.",
+        menuMapMismatch: "Doesn't match MapExt mode ({CURRENT}); can't start.",
+        menuMapUnchecked: "Doesn't match MapExt mode ({CURRENT}); size check off.",
+        menuMapUnknown: "MapExt can't read size from area; checked on load.",
+        menuMapDegradedConfirm: "MapExt partially failed; confirmation required.",
+        menuMapDegradedBlocked: "MapExt partially failed; vanilla map blocked.",
+        menuHintEnableConversion: "Turn on \"⚠ Map Extension Conversion\" to convert.",
+        menuRestartPending: "{CONFIGURED} selected (restart to apply); now {CURRENT}.",
     },
     zh: {
         // === 核心参数 ===
@@ -218,6 +239,26 @@ export const locales = {
         findHomeMax: "全部找房家庭（含常规搬家与流浪家庭）的最大寻路成本上限；启用相关寻路系统组后，也用于回家、上班、上学等刚需出行与搬离城市。\n默认值：200000",
         findSchoolMax: "孩子找小学的最大寻路成本。\n默认值：10000",
         pathfindingOptionHint: "更多寻路参数（公司货运、高中、学院(大专)、大学）请前往 选项 > #大地图 > 经济修复与优化 > 寻路成本上限 调节。",
+
+        // === 读档与开新城界面的模式提示 ===
+        menuVanillaSaveTag: "{SIZE}（原版）",
+        menuSaveMatch: "符合 MapExt 当前模式设置，可直接加载。",
+        menuSaveConvertible: "MapExt 当前模式为 {CURRENT}，点击可确认转换。",
+        menuSaveConvertibleWhenEnabled: "与 MapExt 当前模式（{CURRENT}）不符，无法加载。",
+        menuSaveMismatch: "与 MapExt 当前模式（{CURRENT}）不符，无法加载。",
+        menuSaveUnchecked: "与 MapExt 当前模式（{CURRENT}）不符，已关闭检查（可能损档）。",
+        menuSaveDegradedConfirm: "MapExt 本次加载不完整，加载前需确认。",
+        menuSaveDegradedBlocked: "MapExt 本次加载不完整，暂无法加载。",
+        menuMapMatch: "符合 MapExt 当前模式设置，可直接开始。",
+        menuMapConvertible: "MapExt 当前模式为 {CURRENT}，点击可确认转换。",
+        menuMapStretched: "MapExt 当前模式为 {CURRENT}，地形将被拉伸（可继续）。",
+        menuMapMismatch: "与 MapExt 当前模式（{CURRENT}）不符，无法开始。",
+        menuMapUnchecked: "与 MapExt 当前模式（{CURRENT}）不符，已关闭检查。",
+        menuMapUnknown: "MapExt 无法按面积判断尺寸，进入后再检查地形。",
+        menuMapDegradedConfirm: "MapExt 本次加载不完整，开始前需确认。",
+        menuMapDegradedBlocked: "MapExt 本次加载不完整，原版地图暂不可用。",
+        menuHintEnableConversion: "开启「⚠ 地图扩展转换」后可转换。",
+        menuRestartPending: "已改选 {CONFIGURED}（重启游戏生效），当前仍为 {CURRENT}。",
     },
     zhHant: {
         // === 核心参数 ===
@@ -324,6 +365,26 @@ export const locales = {
         findHomeMax: "全部找房家庭（含常規搬家與流浪家庭）的最大尋路成本上限；啟用相關尋路系統組後，也用於回家、上班、上學等剛需出行與搬離城市。\n預設值：200000",
         findSchoolMax: "孩子找小學的最大尋路成本。\n預設值：10000",
         pathfindingOptionHint: "更多尋路參數（公司貨運、高中、學院(大專)、大學）請前往 選項 > #大地圖 > 經濟修復與最佳化 > 尋路成本上限 調節。",
+
+        // === 读档与开新城界面的模式提示 ===
+        menuVanillaSaveTag: "{SIZE}（原版）",
+        menuSaveMatch: "符合 MapExt 目前模式設定，可直接載入。",
+        menuSaveConvertible: "MapExt 目前模式為 {CURRENT}，點擊可確認轉換。",
+        menuSaveConvertibleWhenEnabled: "與 MapExt 目前模式（{CURRENT}）不符，無法載入。",
+        menuSaveMismatch: "與 MapExt 目前模式（{CURRENT}）不符，無法載入。",
+        menuSaveUnchecked: "與 MapExt 目前模式（{CURRENT}）不符，已關閉檢查（可能損檔）。",
+        menuSaveDegradedConfirm: "MapExt 本次載入不完整，載入前需確認。",
+        menuSaveDegradedBlocked: "MapExt 本次載入不完整，暫無法載入。",
+        menuMapMatch: "符合 MapExt 目前模式設定，可直接開始。",
+        menuMapConvertible: "MapExt 目前模式為 {CURRENT}，點擊可確認轉換。",
+        menuMapStretched: "MapExt 目前模式為 {CURRENT}，地形將被拉伸（可繼續）。",
+        menuMapMismatch: "與 MapExt 目前模式（{CURRENT}）不符，無法開始。",
+        menuMapUnchecked: "與 MapExt 目前模式（{CURRENT}）不符，已關閉檢查。",
+        menuMapUnknown: "MapExt 無法依面積判斷尺寸，進入後再檢查地形。",
+        menuMapDegradedConfirm: "MapExt 本次載入不完整，開始前需確認。",
+        menuMapDegradedBlocked: "MapExt 本次載入不完整，原版地圖暫不可用。",
+        menuHintEnableConversion: "開啟「⚠ 地圖擴展轉換」後可轉換。",
+        menuRestartPending: "已改選 {CONFIGURED}（重啟遊戲生效），目前仍為 {CURRENT}。",
     }
 };
 

@@ -5,7 +5,7 @@
 * **Extended Maps:** 57km (default), 28km, an experimental 43km mode and a 114km mode (not recommended), alongside the vanilla 14km size.
 * **Economy and Performance:** Reworked demand, job and home search, and consumption to ease pathfinding load at large populations, adjustable in game.
 * **In-Game Tools:** HUD dashboard with key economic metrics, sea level and water tools, through-traffic and pet controls, editor collision override and heightmap export.
-* **Safeguards:** Checks map size before loading on normal paths (and pauses with a save lock if deferred mod loading bypasses the gate), and detects conflicting mods.
+* **Safeguards:** Shows color-coded size badges and status banners in Load, Save, and New Game menus, blocks mismatched loads (with save-lock fallback if deferred), and detects conflicting mods.
 * **Map Extension Conversion (Optional):** Move a vanilla 14km city or map, or a 28km city, onto an extended map.
 
 ---
@@ -90,7 +90,7 @@ The original save or map is never modified. The result is saved as `{Name}_MapEx
 * **No Through-Traffic:** Disables through-traffic vehicle spawning to reduce transit routing pressure.
 * **Ghost Vehicle Cleanup:** The base game leaves a car bought with no parking space nearby stranded without a parking lane, turning it into a permanent "ghost". Stuck Vehicle Rescue (Debug tab, default off) re-parks these near the owner's home, deletes orphans whose household is gone, and works through the backlog in existing saves in batches. Use the "Scan Ghost Vehicles" button to check your save first.
 
-> **📖 EconomyEX Migration Note:** Standalone [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) is currently paused and all of its economy and land value features have been migrated into **MapExt** (including the 14km vanilla mode). All tunable sliders live directly in MapExt's own settings panel — no need to install EconomyEX (its old page still lists per-slider ranges and defaults for reference).
+> **📖 EconomyEX:** All sliders now live in MapExt's settings panel (including 14km vanilla); see the old [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) page for reference ranges.
 
 ### 🛠️ In-Game Tools and Performance
 * **HUD Dashboard:** Click the **MAP/EXT** button on the in-game HUD to open the dashboard, featuring city statistics, rent control, and pathfinding sliders. Zero overhead when closed.
@@ -159,7 +159,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 * **更大的地图**：57km（默认）、28km、实验性的 43km 与不推荐的 114km 模式，也可使用原版 14km 尺寸。
 * **经济与性能**：改写需求、求职找房与消费逻辑，缓解大人口规模下的寻路负担，可在游戏内调整。
 * **游戏内工具**：HUD 经济数据面板、海平面与水体工具、过境交通与宠物控制、编辑器碰撞跳过与高度图导出。
-* **防错机制**：常规途径载入前校验地图尺寸，推迟加载进城时自动暂停并拦下存档；支持启动与运行期冲突检测。
+* **防错与菜单提示**：在读档、存盘与开新城界面显示按结果着色的尺寸徽标与状态横幅；常规载入前检查尺寸，推迟加载进城时暂停并锁存，支持启动与运行期冲突检测。
 * **地图扩展转换（可选）**：把原版 14km 的城市或地图、或 28km 的城市迁到更大的地图上。
 
 ---
@@ -244,7 +244,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 * **过境交通控制**：禁止过境交通车辆生成，降低道路寻路计算量。
 * **幽灵车清理**：原版在购车时若附近无停车位，车辆不会被分配车道，从此成为永久“幽灵车”。卡住车辆救援（调试面板，默认关闭）将其移至车主住宅附近重新停放，家庭已消失的孤儿车则直接删除；存档中的存量幽灵车分批处理。可先用“扫描幽灵车”按钮查看存档内数量。
 
-> **📖 EconomyEX 功能迁移说明**：独立版 [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) 已暂停更新，其全部经济与地价改动均已迁移至 **MapExt** 统一维护（含原版 14km 模式）。所有可调滑块均在 MapExt 的设置面板中提供，无需再安装 EconomyEX（各滑块的范围与默认值说明仍可参阅旧页）。
+> **📖 EconomyEX**：全部滑块已迁入 MapExt 设置面板（含 14km 原版），各滑块范围与默认值仍可参阅 [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) 旧页。
 
 ### 🛠️ 游戏内工具与性能
 * **HUD 仪表盘**：点击游戏内 HUD 的 **MAP/EXT** 按钮可展开面板，包含城市统计、租金调控与寻路参数。面板关闭时零开销。

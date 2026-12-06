@@ -1,5 +1,6 @@
 // MapExt2 UI Bindings
-// 与 C# MapExtUISystem.cs 的 Binding 一一对应（SystemStatusTooltip 未接入前端）
+// 与 C# MapExtUISystem.cs 的 Binding 一一对应（SystemStatusTooltip 未接入前端）；
+// 末尾的 mapext2Menu 组对应 MapExtMenuUISystem.cs（读档、存盘与开新城界面的模式提示）
 
 import { bindValue, trigger } from "cs2/api";
 
@@ -128,3 +129,38 @@ export const lockedSeaLevel$    = bindValue<number>(G, "LockedSeaLevel", 0);
 // === 重置 ===
 export const resetRentControl = () => trigger(G, "ResetRentControl");
 export const resetPathfinding = () => trigger(G, "ResetPathfinding");
+
+// === 读档、存盘与开新城界面的模式提示（C# MapExtMenuUISystem，全模式，主菜单也刷新）===
+const M = "mapext2Menu"; // 与 C# MapExtMenuUISystem.kGroup 一致
+
+/** 界面判定：点读档或开始之后会怎样；取值即 C# SaveGateVerdict 的成员名 */
+export type MenuVerdict =
+    | "Match"
+    | "Convertible"
+    | "ConvertibleWhenEnabled"
+    | "Stretched"
+    | "Mismatch"
+    | "Unchecked"
+    | "Unknown"
+    | "DegradedConfirm"
+    | "DegradedBlocked";
+
+/** 附加提示；取值即 C# SaveGateHint 的成员名 */
+export type MenuHint = "None" | "EnableConversion";
+
+/**
+ * 一项的判定：[模式值, 判定, 附加提示]。
+ * 模式值：存档为标签判定值（原版 −1、旧版 4、标签无法解析 0），地图为面积推断的 CV（面积不可信为 0）。
+ */
+export type MenuVerdictEntry = [number, MenuVerdict, MenuHint];
+
+/** 存档或地图 ID → 判定 */
+export type MenuVerdictTable = Record<string, MenuVerdictEntry>;
+
+const emptyVerdicts: MenuVerdictTable = {};
+
+// 两个模式值默认 0 是未就绪哨兵：C# 系统注册前不渲染任何提示
+export const menuCurrentCoreValue$    = bindValue<number>(M, "currentCoreValue", 0);
+export const menuConfiguredCoreValue$ = bindValue<number>(M, "configuredCoreValue", 0);
+export const saveVerdicts$ = bindValue<MenuVerdictTable>(M, "saveVerdicts", emptyVerdicts);
+export const mapVerdicts$  = bindValue<MenuVerdictTable>(M, "mapVerdicts", emptyVerdicts);
