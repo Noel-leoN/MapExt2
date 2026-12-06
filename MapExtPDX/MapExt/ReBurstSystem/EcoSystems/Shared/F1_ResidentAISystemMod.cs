@@ -38,6 +38,15 @@ namespace MapExtPDX.EcoShared
 {
 	public partial class ResidentAISystemMod : GameSystemBase
 	{
+		#region Constants
+
+		// [1.7.0f] 沿途休闲活动分流状态位掩码（对应原版 ResidentAISystem L4120-L4124）
+		public const uint kActivityDivertStartedFlag = 1073741824u;
+		public const uint kActivityDivertStartFrameMask = 1048575u;
+		public const uint kActivityDivertDataMask = 1072693248u;
+
+		#endregion
+
 		#region Fields
 
 		private EndFrameBarrier m_EndFrameBarrier;
@@ -46,6 +55,7 @@ namespace MapExtPDX.EcoShared
 		private TimeSystem m_TimeSystem;
 		private CityConfigurationSystem m_CityConfigurationSystem;
 		private Actions m_Actions;
+		private LocationVisitorSystem m_LocationVisitorSystem;
 		private PersonalCarSelectData m_PersonalCarSelectData;
 		private EntityQuery m_CreatureQuery;
 		private EntityQuery m_GroupCreatureQuery;
@@ -71,6 +81,7 @@ namespace MapExtPDX.EcoShared
 			m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
 			m_CityConfigurationSystem = World.GetOrCreateSystemManaged<CityConfigurationSystem>();
 			m_Actions = World.GetOrCreateSystemManaged<Actions>();
+			m_LocationVisitorSystem = World.GetOrCreateSystemManaged<LocationVisitorSystem>();
 			m_PersonalCarSelectData = new PersonalCarSelectData(this);
 			m_CreatureQuery = SystemAPI.QueryBuilder()
 				.WithAllRW<Game.Creatures.Resident>()
@@ -129,6 +140,19 @@ namespace MapExtPDX.EcoShared
 			m_Actions.m_ActionQueue = new NativeQueue<ResidentAction>(Allocator.TempJob);
 			m_PersonalCarSelectData.PreUpdate(this, m_CityConfigurationSystem, m_CarPrefabQuery, Allocator.TempJob,
 				out var jobHandle);
+			// [1.7.0f] F1 无 RequireForUpdate（须保持与 Actions 队列分配/释放对称），新增单例统一走 TryGetSingleton 守卫
+			SystemAPI.TryGetSingleton<CitizenParametersData>(out var citizenParameters);
+			bool hasLeisureConfig = SystemAPI.TryGetSingleton<LeisureConfigData>(out var leisureConfig);
+			if (!SystemAPI.TryGetSingleton<TripPriorityParametersData>(out var tripPriorityParameters))
+			{
+				tripPriorityParameters = new TripPriorityParametersData
+				{
+					m_BaseMaxCost = CitizenBehaviorSystem.kMaxPathfindCost,
+					// 对齐 TripPriorityParametersPrefab.m_PrioritySendMail 默认值 32（17000 * 32 / 128 = 4250）
+					m_PrioritySendMail = 32
+				};
+			}
+
 			ResidentTickJob jobData = new ResidentTickJob
 			{
 				m_EntityType = SystemAPI.GetEntityTypeHandle(),
@@ -181,6 +205,8 @@ namespace MapExtPDX.EcoShared
 				m_BicycleOwnerData = SystemAPI.GetComponentLookup<BicycleOwner>(isReadOnly: true),
 				m_HealthProblemData = SystemAPI.GetComponentLookup<HealthProblem>(isReadOnly: true),
 				m_TravelPurposeData = SystemAPI.GetComponentLookup<TravelPurpose>(isReadOnly: true),
+				m_AmusementRideBuildingData = SystemAPI.GetComponentLookup<Game.Buildings.AmusementRideBuilding>(isReadOnly: true),
+				m_CurrentVisitData = SystemAPI.GetComponentLookup<CurrentVisit>(isReadOnly: true),
 				m_HomelessHouseholdData = SystemAPI.GetComponentLookup<HomelessHousehold>(isReadOnly: true),
 				m_TouristHouseholds = SystemAPI.GetComponentLookup<TouristHousehold>(isReadOnly: true),
 				m_HouseholdNeedData = SystemAPI.GetComponentLookup<HouseholdNeed>(isReadOnly: true),
@@ -195,6 +221,7 @@ namespace MapExtPDX.EcoShared
 				m_PoliceCarData = SystemAPI.GetComponentLookup<Game.Vehicles.PoliceCar>(isReadOnly: true),
 				m_AmbulanceData = SystemAPI.GetComponentLookup<Game.Vehicles.Ambulance>(isReadOnly: true),
 				m_HearseData = SystemAPI.GetComponentLookup<Game.Vehicles.Hearse>(isReadOnly: true),
+				m_AmusementRideCartData = SystemAPI.GetComponentLookup<AmusementRideCart>(isReadOnly: true),
 				m_ControllerData = SystemAPI.GetComponentLookup<Controller>(isReadOnly: true),
 				m_VehicleData = SystemAPI.GetComponentLookup<Vehicle>(isReadOnly: true),
 				m_TrainData = SystemAPI.GetComponentLookup<Train>(isReadOnly: true),
@@ -224,12 +251,14 @@ namespace MapExtPDX.EcoShared
 				m_AreaNodes = SystemAPI.GetBufferLookup<Game.Areas.Node>(isReadOnly: true),
 				m_AreaTriangles = SystemAPI.GetBufferLookup<Triangle>(isReadOnly: true),
 				m_ConnectedBuildings = SystemAPI.GetBufferLookup<ConnectedBuilding>(isReadOnly: true),
+				m_ConnectedActivityLocations = SystemAPI.GetBufferLookup<ConnectedActivityLocation>(isReadOnly: true),
 				m_Renters = SystemAPI.GetBufferLookup<Renter>(isReadOnly: true),
 				m_SpawnLocationElements = SystemAPI.GetBufferLookup<SpawnLocationElement>(isReadOnly: true),
 				m_Resources = SystemAPI.GetBufferLookup<Game.Economy.Resources>(isReadOnly: true),
 				m_ServiceDispatches = SystemAPI.GetBufferLookup<ServiceDispatch>(isReadOnly: true),
 				m_PrefabActivityLocationElements = SystemAPI.GetBufferLookup<ActivityLocationElement>(isReadOnly: true),
 				m_CurrentDistrictData = SystemAPI.GetComponentLookup<CurrentDistrict>(isReadOnly: true),
+				m_CurrentOverlayDistrictData = SystemAPI.GetComponentLookup<CurrentOverlayDistrict>(isReadOnly: true),
 				m_DistrictModifiers = SystemAPI.GetBufferLookup<DistrictModifier>(isReadOnly: true),
 				m_PathOwnerData = SystemAPI.GetComponentLookup<PathOwner>(isReadOnly: false),
 				m_PathElements = SystemAPI.GetBufferLookup<PathElement>(isReadOnly: false),
@@ -243,23 +272,31 @@ namespace MapExtPDX.EcoShared
 				m_ParkedToMovingCarAddTypes = m_ParkedToMovingCarAddTypes,
 				m_ParkedToMovingTrailerAddTypes = m_ParkedToMovingTrailerAddTypes,
 				m_DeletedResidents = m_DeletedResidents,
+				m_ActivityDivertChance = citizenParameters.m_ActivityDivertChance,
+				m_ActivityMinDwellFrames = citizenParameters.m_MinActivityDwellFrames,
+				m_ActivityMaxDwellFrames = citizenParameters.m_MaxActivityDwellFrames,
 				m_TimeOfDay = m_TimeSystem.normalizedTime,
+				m_HasLeisureConfig = hasLeisureConfig,
+				m_LeisureConfig = leisureConfig,
+				m_TripPriorityParameters = tripPriorityParameters,
 				// [MapExt2-Spread] 原版為 GetQueue(this, 64)，即 spreadFrames=0 —— 該 tick 的請求整批單幀
 				// 湧入 PathfindSetupSystem.FindTargets，O(S×T) 一幀付清。補 16 讓請求分 16 幀出隊，攤平尖峰。
 				// 注意：本系統每幀 tick，故穩態下會有約 16 份 active queue 並存，且重尋路最遲延後 16 模擬幀。
 				m_PathfindQueue = m_PathfindSetupSystem.GetQueue(this, 64, 16).AsParallelWriter(),
 				m_BoardingQueue = m_Actions.m_BoardingQueue.AsParallelWriter(),
 				m_ActionQueue = m_Actions.m_ActionQueue.AsParallelWriter(),
+				m_VisitorLeftQueue = m_LocationVisitorSystem.GetEventWriter(out var visitorLeftDeps),
 				m_CommandBuffer = m_EndFrameBarrier.CreateCommandBuffer().AsParallelWriter(),
 				m_FindHomeMaxCost = Mod.Instance.Settings.FindHomeMaxCost
 			};
 			JobHandle dependsOn = jobData.ScheduleParallel(m_CreatureQuery,
-				JobHandle.CombineDependencies(Dependency, jobHandle));
+				JobHandle.CombineDependencies(Dependency, jobHandle, visitorLeftDeps));
 			jobData.m_GroupMember = true;
 			JobHandle jobHandle2 = jobData.ScheduleParallel(m_GroupCreatureQuery, dependsOn);
 			m_PersonalCarSelectData.PostUpdate(jobHandle2);
 			m_PathfindSetupSystem.AddQueueWriter(jobHandle2);
 			m_EndFrameBarrier.AddJobHandleForProducer(jobHandle2);
+			m_LocationVisitorSystem.AddJobHandleForProducer(jobHandle2);
 			m_Actions.m_Dependency = jobHandle2;
 			Dependency = jobHandle2;
 		}
@@ -267,6 +304,26 @@ namespace MapExtPDX.EcoShared
 		#endregion
 
 		#region Jobs
+
+		private struct DivertNeeds
+		{
+			public ActivityMask m_ActionMask;
+			public HouseholdNeed m_HouseholdNeed;
+			public ActivityMask m_LeisureMask;
+
+			public bool HasAny
+			{
+				get
+				{
+					if (m_ActionMask.m_Mask == 0 && m_HouseholdNeed.m_Resource == Resource.NoResource)
+					{
+						return m_LeisureMask.m_Mask != 0;
+					}
+
+					return true;
+				}
+			}
+		}
 
 		[BurstCompile]
 		private struct ResidentTickJob : IJobChunk
@@ -339,6 +396,8 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public ComponentLookup<BicycleOwner> m_BicycleOwnerData;
 			[ReadOnly] public ComponentLookup<HealthProblem> m_HealthProblemData;
 			[ReadOnly] public ComponentLookup<TravelPurpose> m_TravelPurposeData;
+			[ReadOnly] public ComponentLookup<Game.Buildings.AmusementRideBuilding> m_AmusementRideBuildingData;
+			[ReadOnly] public ComponentLookup<CurrentVisit> m_CurrentVisitData;
 			[ReadOnly] public ComponentLookup<TouristHousehold> m_TouristHouseholds;
 			[ReadOnly] public ComponentLookup<HomelessHousehold> m_HomelessHouseholdData;
 			[ReadOnly] public ComponentLookup<HouseholdNeed> m_HouseholdNeedData;
@@ -353,6 +412,7 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public ComponentLookup<Game.Vehicles.PoliceCar> m_PoliceCarData;
 			[ReadOnly] public ComponentLookup<Game.Vehicles.Ambulance> m_AmbulanceData;
 			[ReadOnly] public ComponentLookup<Game.Vehicles.Hearse> m_HearseData;
+			[ReadOnly] public ComponentLookup<AmusementRideCart> m_AmusementRideCartData;
 			[ReadOnly] public ComponentLookup<Controller> m_ControllerData;
 			[ReadOnly] public ComponentLookup<Vehicle> m_VehicleData;
 			[ReadOnly] public ComponentLookup<Train> m_TrainData;
@@ -382,12 +442,14 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public BufferLookup<Game.Areas.Node> m_AreaNodes;
 			[ReadOnly] public BufferLookup<Triangle> m_AreaTriangles;
 			[ReadOnly] public BufferLookup<ConnectedBuilding> m_ConnectedBuildings;
+			[ReadOnly] public BufferLookup<ConnectedActivityLocation> m_ConnectedActivityLocations;
 			[ReadOnly] public BufferLookup<Renter> m_Renters;
 			[ReadOnly] public BufferLookup<SpawnLocationElement> m_SpawnLocationElements;
 			[ReadOnly] public BufferLookup<Game.Economy.Resources> m_Resources;
 			[ReadOnly] public BufferLookup<ServiceDispatch> m_ServiceDispatches;
 			[ReadOnly] public BufferLookup<ActivityLocationElement> m_PrefabActivityLocationElements;
 			[ReadOnly] public ComponentLookup<CurrentDistrict> m_CurrentDistrictData;
+			[ReadOnly] public ComponentLookup<CurrentOverlayDistrict> m_CurrentOverlayDistrictData;
 			[ReadOnly] public BufferLookup<DistrictModifier> m_DistrictModifiers;
 
 			[NativeDisableContainerSafetyRestriction]
@@ -396,6 +458,9 @@ namespace MapExtPDX.EcoShared
 			[NativeDisableParallelForRestriction] public ComponentLookup<PathOwner> m_PathOwnerData;
 			[NativeDisableParallelForRestriction] public BufferLookup<PathElement> m_PathElements;
 			[ReadOnly] public float m_TimeOfDay;
+			[ReadOnly] public bool m_HasLeisureConfig;
+			[ReadOnly] public LeisureConfigData m_LeisureConfig;
+			[ReadOnly] public TripPriorityParametersData m_TripPriorityParameters;
 			[ReadOnly] public RandomSeed m_RandomSeed;
 			[ReadOnly] public uint m_SimulationFrameIndex;
 			[ReadOnly] public bool m_LefthandTraffic;
@@ -406,9 +471,13 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public ComponentTypeSet m_ParkedToMovingCarAddTypes;
 			[ReadOnly] public ComponentTypeSet m_ParkedToMovingTrailerAddTypes;
 			[ReadOnly] public NativeArray<int> m_DeletedResidents;
+			[ReadOnly] public float m_ActivityDivertChance;
+			[ReadOnly] public int m_ActivityMinDwellFrames;
+			[ReadOnly] public int m_ActivityMaxDwellFrames;
 			public NativeQueue<SetupQueueItem>.ParallelWriter m_PathfindQueue;
 			public NativeQueue<Boarding>.ParallelWriter m_BoardingQueue;
 			public NativeQueue<ResidentAction>.ParallelWriter m_ActionQueue;
+			public NativeQueue<VisitorLeftEvent>.ParallelWriter m_VisitorLeftQueue;
 			public EntityCommandBuffer.ParallelWriter m_CommandBuffer;
 			// [MapExt2-MaxCost] 1.6.0f: 替代已移除的 kMaxMovingAwayCost
 			[ReadOnly] public float m_FindHomeMaxCost;
@@ -434,29 +503,32 @@ namespace MapExtPDX.EcoShared
 					{
 						for (int i = 0; i < nativeArray.Length; i++)
 						{
-							Entity entity = nativeArray[i];
-							PrefabRef prefabRef = nativeArray2[i];
-							Game.Creatures.Resident resident = nativeArray4[i];
-							Creature creature = nativeArray3[i];
-							CurrentVehicle currentVehicle = nativeArray6[i];
-							Target target = nativeArray5[i];
-							GroupMember groupMember = nativeArray10[i];
-							CollectionUtils.TryGet(nativeArray7, i, out var value);
-							CollectionUtils.TryGet(nativeArray8, i, out var value2);
-							CollectionUtils.TryGet(nativeArray9, i, out var value3);
-							PathOwner pathOwner = m_PathOwnerData[entity];
-							refRW = m_HumanData.GetRefRW(entity);
-							ref Human valueRW = ref refRW.ValueRW;
-							TickGroupMemberInVehicle(unfilteredChunkIndex, ref random, entity, prefabRef, value2,
-								groupMember, currentVehicle, nativeArray7.Length != 0, ref resident, ref valueRW,
-								ref value, ref pathOwner, ref target, ref value3);
-							TickQueue(ref random, ref resident, ref creature, ref value);
-							m_PathOwnerData[entity] = pathOwner;
-							nativeArray4[i] = resident;
-							nativeArray3[i] = creature;
-							nativeArray5[i] = target;
-							CollectionUtils.TrySet(nativeArray7, i, value);
-							CollectionUtils.TrySet(nativeArray9, i, value3);
+							if (!IsSeatedOnRide(nativeArray6[i]))
+							{
+								Entity entity = nativeArray[i];
+								PrefabRef prefabRef = nativeArray2[i];
+								Game.Creatures.Resident resident = nativeArray4[i];
+								Creature creature = nativeArray3[i];
+								CurrentVehicle currentVehicle = nativeArray6[i];
+								Target target = nativeArray5[i];
+								GroupMember groupMember = nativeArray10[i];
+								CollectionUtils.TryGet(nativeArray7, i, out var value);
+								CollectionUtils.TryGet(nativeArray8, i, out var value2);
+								CollectionUtils.TryGet(nativeArray9, i, out var value3);
+								PathOwner pathOwner = m_PathOwnerData[entity];
+								refRW = m_HumanData.GetRefRW(entity);
+								ref Human valueRW = ref refRW.ValueRW;
+								TickGroupMemberInVehicle(unfilteredChunkIndex, ref random, entity, prefabRef, value2,
+									groupMember, currentVehicle, nativeArray7.Length != 0, ref resident, ref valueRW,
+									ref value, ref pathOwner, ref target, ref value3);
+								TickQueue(ref random, ref resident, ref creature, ref value);
+								m_PathOwnerData[entity] = pathOwner;
+								nativeArray4[i] = resident;
+								nativeArray3[i] = creature;
+								nativeArray5[i] = target;
+								CollectionUtils.TrySet(nativeArray7, i, value);
+								CollectionUtils.TrySet(nativeArray9, i, value3);
+							}
 						}
 
 						return;
@@ -500,29 +572,32 @@ namespace MapExtPDX.EcoShared
 				{
 					for (int k = 0; k < nativeArray.Length; k++)
 					{
-						Entity entity3 = nativeArray[k];
-						PrefabRef prefabRef3 = nativeArray2[k];
-						Game.Creatures.Resident resident3 = nativeArray4[k];
-						Creature creature3 = nativeArray3[k];
-						Human human = nativeArray11[k];
-						CurrentVehicle currentVehicle2 = nativeArray6[k];
-						Target target3 = nativeArray5[k];
-						CollectionUtils.TryGet(nativeArray7, k, out var value6);
-						CollectionUtils.TryGet(nativeArray8, k, out var value7);
-						CollectionUtils.TryGet(nativeArray9, k, out var value8);
-						CollectionUtils.TryGet(bufferAccessor, k, out var value9);
-						PathOwner pathOwner3 = m_PathOwnerData[entity3];
-						TickInVehicle(unfilteredChunkIndex, ref random, entity3, prefabRef3, value7, currentVehicle2,
-							nativeArray7.Length != 0, ref resident3, ref creature3, ref human, ref value6,
-							ref pathOwner3, ref target3, ref value8, value9);
-						TickQueue(ref random, ref resident3, ref creature3, ref value6);
-						m_PathOwnerData[entity3] = pathOwner3;
-						nativeArray4[k] = resident3;
-						nativeArray3[k] = creature3;
-						nativeArray11[k] = human;
-						nativeArray5[k] = target3;
-						CollectionUtils.TrySet(nativeArray7, k, value6);
-						CollectionUtils.TrySet(nativeArray9, k, value8);
+						if (!IsSeatedOnRide(nativeArray6[k]))
+						{
+							Entity entity3 = nativeArray[k];
+							PrefabRef prefabRef3 = nativeArray2[k];
+							Game.Creatures.Resident resident3 = nativeArray4[k];
+							Creature creature3 = nativeArray3[k];
+							Human human = nativeArray11[k];
+							CurrentVehicle currentVehicle2 = nativeArray6[k];
+							Target target3 = nativeArray5[k];
+							CollectionUtils.TryGet(nativeArray7, k, out var value6);
+							CollectionUtils.TryGet(nativeArray8, k, out var value7);
+							CollectionUtils.TryGet(nativeArray9, k, out var value8);
+							CollectionUtils.TryGet(bufferAccessor, k, out var value9);
+							PathOwner pathOwner3 = m_PathOwnerData[entity3];
+							TickInVehicle(unfilteredChunkIndex, ref random, entity3, prefabRef3, value7, currentVehicle2,
+								nativeArray7.Length != 0, ref resident3, ref creature3, ref human, ref value6,
+								ref pathOwner3, ref target3, ref value8, value9);
+							TickQueue(ref random, ref resident3, ref creature3, ref value6);
+							m_PathOwnerData[entity3] = pathOwner3;
+							nativeArray4[k] = resident3;
+							nativeArray3[k] = creature3;
+							nativeArray11[k] = human;
+							nativeArray5[k] = target3;
+							CollectionUtils.TrySet(nativeArray7, k, value6);
+							CollectionUtils.TrySet(nativeArray9, k, value8);
+						}
 					}
 
 					return;
@@ -556,6 +631,12 @@ namespace MapExtPDX.EcoShared
 					CollectionUtils.TrySet(nativeArray7, l, value10);
 					CollectionUtils.TrySet(nativeArray9, l, value11);
 				}
+			}
+
+			// [1.7.0f] 乘坐在游乐设施车厢中时跳过载具内 AI 逻辑
+			private bool IsSeatedOnRide(CurrentVehicle currentVehicle)
+			{
+				return m_AmusementRideCartData.HasComponent(currentVehicle.m_Vehicle);
 			}
 
 			private void TickGroupMemberInVehicle(int jobIndex, ref Unity.Mathematics.Random random, Entity entity,
@@ -683,12 +764,16 @@ namespace MapExtPDX.EcoShared
 					return;
 				}
 
-				if (CreatureUtils.ResetUpdatedPath(ref pathOwner) && CheckPath(jobIndex, entity, prefabRef, ref random,
-					    ref creature, ref human, ref currentLane, ref target, ref divert, ref pathOwner, ref resident))
+				if (CreatureUtils.ResetUpdatedPath(ref pathOwner))
 				{
-					FindNewPath(entity, prefabRef, ref random, ref resident, ref human, ref currentLane, ref pathOwner,
-						ref target, ref divert);
-					return;
+					bool isGroupCitizen = m_GroupMember || (groupCreatures.IsCreated && groupCreatures.Length > 0);
+					if (CheckPath(jobIndex, entity, prefabRef, ref random, ref creature, ref human, ref currentLane,
+						    ref target, ref divert, ref pathOwner, ref resident, isGroupCitizen))
+					{
+						FindNewPath(entity, prefabRef, ref random, ref resident, ref human, ref currentLane,
+							ref pathOwner, ref target, ref divert);
+						return;
+					}
 				}
 
 				Entity entity2 = currentVehicle.m_Vehicle;
@@ -997,8 +1082,10 @@ namespace MapExtPDX.EcoShared
 				ref Creature creature, ref Human human, ref HumanCurrentLane currentLane, ref PathOwner pathOwner,
 				ref Target target, ref Divert divert, DynamicBuffer<GroupCreature> groupCreatures)
 			{
+				bool isGroupCitizen = m_GroupMember || (groupCreatures.IsCreated && groupCreatures.Length > 0);
 				if (CreatureUtils.ResetUpdatedPath(ref pathOwner) && CheckPath(jobIndex, entity, prefabRef, ref random,
-					    ref creature, ref human, ref currentLane, ref target, ref divert, ref pathOwner, ref resident))
+					    ref creature, ref human, ref currentLane, ref target, ref divert, ref pathOwner, ref resident,
+					    isGroupCitizen))
 				{
 					FindNewPath(entity, prefabRef, ref random, ref resident, ref human, ref currentLane, ref pathOwner,
 						ref target, ref divert);
@@ -1006,7 +1093,8 @@ namespace MapExtPDX.EcoShared
 				}
 
 				if (CreatureUtils.ResetUncheckedLane(ref currentLane) && CheckLane(jobIndex, entity, prefabRef,
-					    ref random, ref human, ref currentLane, ref target, ref divert, ref pathOwner, ref resident))
+					    ref random, ref human, ref currentLane, ref target, ref divert, ref pathOwner, ref resident,
+					    isGroupCitizen))
 				{
 					FindNewPath(entity, prefabRef, ref random, ref resident, ref human, ref currentLane, ref pathOwner,
 						ref target, ref divert);
@@ -1051,8 +1139,8 @@ namespace MapExtPDX.EcoShared
 				{
 					if (CreatureUtils.PathEndReached(currentLane))
 					{
-						if (PathEndReached(jobIndex, entity, ref random, ref resident, ref human, ref currentLane,
-							    ref target, ref divert, ref pathOwner))
+						if (PathEndReached(jobIndex, entity, ref random, ref resident, ref human, navigation,
+							    ref currentLane, ref target, ref divert, ref pathOwner))
 						{
 							return;
 						}
@@ -1474,7 +1562,8 @@ namespace MapExtPDX.EcoShared
 
 			private bool CheckLane(int jobIndex, Entity entity, PrefabRef prefabRef,
 				ref Unity.Mathematics.Random random, ref Human human, ref HumanCurrentLane currentLane,
-				ref Target target, ref Divert divert, ref PathOwner pathOwner, ref Game.Creatures.Resident resident)
+				ref Target target, ref Divert divert, ref PathOwner pathOwner, ref Game.Creatures.Resident resident,
+				bool isGroupCitizen)
 			{
 				Entity entity2 = Entity.Null;
 				if (m_OwnerData.HasComponent(currentLane.m_Lane))
@@ -1492,7 +1581,8 @@ namespace MapExtPDX.EcoShared
 						if (owner != entity2)
 						{
 							return FindDivertTargets(jobIndex, entity, prefabRef, ref random, ref human,
-								ref currentLane, ref target, ref divert, ref pathOwner, ref resident, owner, entity2);
+								ref currentLane, ref target, ref divert, ref pathOwner, ref resident, owner, entity2,
+								isGroupCitizen);
 						}
 					}
 				}
@@ -1501,68 +1591,95 @@ namespace MapExtPDX.EcoShared
 			}
 
 			private bool GetDivertNeeds(PrefabRef prefabRef, ref Unity.Mathematics.Random random, ref Human human,
-				ref Game.Creatures.Resident resident, ref Divert divert, out ActivityMask actionMask,
-				out HouseholdNeed householdNeed)
+				ref Game.Creatures.Resident resident, ref Divert divert, bool isGroupCitizen, out DivertNeeds needs)
 			{
 				CreatureData creatureData = m_PrefabCreatureData[prefabRef.m_Prefab];
-				householdNeed = default(HouseholdNeed);
-				actionMask = default(ActivityMask);
+				needs = default(DivertNeeds);
 				if ((human.m_Flags & HumanFlags.Selfies) == 0)
 				{
-					actionMask.m_Mask |= creatureData.m_SupportedActivities.m_Mask &
-					                     new ActivityMask(ActivityType.Selfies).m_Mask;
+					needs.m_ActionMask.m_Mask |= creatureData.m_SupportedActivities.m_Mask &
+					                             new ActivityMask(ActivityType.Selfies).m_Mask;
 				}
 
 				if ((resident.m_Flags & ResidentFlags.ActivityDone) != ResidentFlags.None)
 				{
 					if (random.NextInt(3) != 0)
 					{
-						actionMask = default(ActivityMask);
+						needs.m_ActionMask = default(ActivityMask);
 					}
 
 					resident.m_Flags &= ~ResidentFlags.ActivityDone;
 				}
 
-				bool flag = actionMask.m_Mask != 0;
 				if (divert.m_Purpose != Purpose.None)
 				{
-					return flag;
+					return needs.HasAny;
 				}
 
-				if (m_AttendingMeetingData.HasComponent(resident.m_Citizen))
+				if (IsAttendingMeeting(ref resident))
 				{
-					AttendingMeeting attendingMeeting = m_AttendingMeetingData[resident.m_Citizen];
-					if (m_PrefabRefData.HasComponent(attendingMeeting.m_Meeting))
-					{
-						return flag;
-					}
+					return needs.HasAny;
 				}
 
 				if (m_CitizenData.HasComponent(resident.m_Citizen))
 				{
-					CitizenAge age = m_CitizenData[resident.m_Citizen].GetAge();
-					if ((age == CitizenAge.Adult || age == CitizenAge.Elderly) &&
-					    m_HouseholdMembers.HasComponent(resident.m_Citizen))
+					Citizen citizen = m_CitizenData[resident.m_Citizen];
+					GetShoppingNeed(citizen, ref resident, ref needs);
+					if (!isGroupCitizen)
 					{
-						HouseholdMember householdMember = m_HouseholdMembers[resident.m_Citizen];
-						if (m_HouseholdNeedData.HasComponent(householdMember.m_Household))
-						{
-							householdNeed = m_HouseholdNeedData[householdMember.m_Household];
-							flag |= householdNeed.m_Resource != Resource.NoResource;
-						}
+						GetLeisureNeed(resident.m_Citizen, citizen, creatureData, ref random, ref needs);
 					}
 				}
 
-				return flag;
+				return needs.HasAny;
+			}
+
+			private bool IsAttendingMeeting(ref Game.Creatures.Resident resident)
+			{
+				if (m_AttendingMeetingData.TryGetComponent(resident.m_Citizen, out var componentData))
+				{
+					return m_PrefabRefData.HasComponent(componentData.m_Meeting);
+				}
+
+				return false;
+			}
+
+			private void GetShoppingNeed(Citizen citizen, ref Game.Creatures.Resident resident, ref DivertNeeds needs)
+			{
+				CitizenAge age = citizen.GetAge();
+				if ((age == CitizenAge.Adult || age == CitizenAge.Elderly) &&
+				    m_HouseholdMembers.HasComponent(resident.m_Citizen))
+				{
+					HouseholdMember householdMember = m_HouseholdMembers[resident.m_Citizen];
+					if (m_HouseholdNeedData.HasComponent(householdMember.m_Household))
+					{
+						needs.m_HouseholdNeed = m_HouseholdNeedData[householdMember.m_Household];
+					}
+				}
+			}
+
+			// [1.7.0f / D9] 沿途休闲活动分流（出发端）：仅在 Shopping/Leisure/GoingHome 且休闲计数 < 11 时按概率触发
+			private void GetLeisureNeed(Entity citizenEntity, Citizen citizen, CreatureData creatureData,
+				ref Unity.Mathematics.Random random, ref DivertNeeds needs)
+			{
+				if (citizen.GetLeisureCounter() < 11 && !(random.NextFloat() >= m_ActivityDivertChance) &&
+				    m_TravelPurposeData.TryGetComponent(citizenEntity, out var componentData))
+				{
+					Purpose purpose = componentData.m_Purpose;
+					if (purpose == Purpose.Shopping || purpose == Purpose.Leisure || purpose == Purpose.GoingHome)
+					{
+						needs.m_LeisureMask.m_Mask = creatureData.m_SupportedActivities.m_Mask;
+					}
+				}
 			}
 
 			private bool FindDivertTargets(int jobIndex, Entity entity, PrefabRef prefabRef,
 				ref Unity.Mathematics.Random random, ref Human human, ref HumanCurrentLane currentLane,
 				ref Target target, ref Divert divert, ref PathOwner pathOwner, ref Game.Creatures.Resident resident,
-				Entity element, Entity ignoreElement)
+				Entity element, Entity ignoreElement, bool isGroupCitizen)
 			{
-				if (!GetDivertNeeds(prefabRef, ref random, ref human, ref resident, ref divert, out var actionMask,
-					    out var householdNeed))
+				if (!GetDivertNeeds(prefabRef, ref random, ref human, ref resident, ref divert, isGroupCitizen,
+					    out var needs))
 				{
 					return false;
 				}
@@ -1575,7 +1692,7 @@ namespace MapExtPDX.EcoShared
 						Entity edge = dynamicBuffer[i].m_Edge;
 						if (!(edge == ignoreElement) && FindDivertTargets(jobIndex, entity, ref random, ref human,
 							    ref currentLane, ref target, ref divert, ref pathOwner, ref resident, edge,
-							    ref actionMask, householdNeed))
+							    ref needs))
 						{
 							return true;
 						}
@@ -1597,7 +1714,7 @@ namespace MapExtPDX.EcoShared
 				}
 
 				return FindDivertTargets(jobIndex, entity, ref random, ref human, ref currentLane, ref target,
-					ref divert, ref pathOwner, ref resident, element, ref actionMask, householdNeed);
+					ref divert, ref pathOwner, ref resident, element, ref needs);
 			}
 
 			private HumanFlags SelectAttractionFlags(ref Unity.Mathematics.Random random, ActivityMask actionMask)
@@ -1621,14 +1738,14 @@ namespace MapExtPDX.EcoShared
 			private bool FindDivertTargets(int jobIndex, Entity entity, ref Unity.Mathematics.Random random,
 				ref Human human, ref HumanCurrentLane currentLane, ref Target target, ref Divert divert,
 				ref PathOwner pathOwner, ref Game.Creatures.Resident resident, Entity element,
-				ref ActivityMask actionMask, HouseholdNeed householdNeed)
+				ref DivertNeeds needs)
 			{
 				if (m_ConnectedBuildings.HasBuffer(element))
 				{
 					DynamicBuffer<ConnectedBuilding> dynamicBuffer = m_ConnectedBuildings[element];
-					int num = random.NextInt(dynamicBuffer.Length);
-					bool flag = actionMask.m_Mask != 0;
-					bool flag2 = householdNeed.m_Resource != Resource.NoResource;
+					int num = random.NextInt(math.max(1, dynamicBuffer.Length));
+					bool flag = needs.m_ActionMask.m_Mask != 0;
+					bool flag2 = needs.m_HouseholdNeed.m_Resource != Resource.NoResource;
 					for (int i = 0; i < dynamicBuffer.Length; i++)
 					{
 						int num2 = num + i;
@@ -1647,11 +1764,14 @@ namespace MapExtPDX.EcoShared
 								num3 += Mathf.RoundToInt(m_OnFireData[building].m_Intensity);
 							}
 
-							if (random.NextInt(10) < num3 && AddPathAction(entity, ref random, ref currentLane,
+							float num4 = m_HasLeisureConfig
+								? m_LeisureConfig.m_AttractionSelfieChance.Evaluate(num3)
+								: 0f;
+							if (random.NextFloat() < num4 && AddPathAction(entity, ref random, ref currentLane,
 								    ref pathOwner, building))
 							{
-								human.m_Flags |= SelectAttractionFlags(ref random, actionMask);
-								actionMask = default(ActivityMask);
+								human.m_Flags |= SelectAttractionFlags(ref random, needs.m_ActionMask);
+								needs.m_ActionMask = default(ActivityMask);
 								flag = false;
 							}
 						}
@@ -1673,19 +1793,40 @@ namespace MapExtPDX.EcoShared
 							PrefabRef prefabRef = m_PrefabRefData[renter];
 							if (m_PrefabIndustrialProcessData.HasComponent(prefabRef.m_Prefab) &&
 							    (m_PrefabIndustrialProcessData[prefabRef.m_Prefab].m_Output.m_Resource &
-							     householdNeed.m_Resource) != Resource.NoResource)
+							     needs.m_HouseholdNeed.m_Resource) != Resource.NoResource)
 							{
 								ServiceAvailable serviceAvailable = m_ServiceAvailableData[renter];
 								DynamicBuffer<Game.Economy.Resources> resources = m_Resources[renter];
-								if (math.min(EconomyUtils.GetResources(householdNeed.m_Resource, resources),
-									    serviceAvailable.m_ServiceAvailable) >= householdNeed.m_Amount)
+								if (math.min(EconomyUtils.GetResources(needs.m_HouseholdNeed.m_Resource, resources),
+									    serviceAvailable.m_ServiceAvailable) >= needs.m_HouseholdNeed.m_Amount)
 								{
 									SetDivert(jobIndex, entity, ref resident, ref currentLane, ref divert,
-										ref pathOwner, Purpose.Shopping, renter, householdNeed.m_Amount,
-										householdNeed.m_Resource);
+										ref pathOwner, Purpose.Shopping, renter, needs.m_HouseholdNeed.m_Amount,
+										needs.m_HouseholdNeed.m_Resource);
 									return true;
 								}
 							}
+						}
+					}
+				}
+
+				// [1.7.0f / D9] 扫描沿途关联活动点，触发休闲活动分流
+				if (needs.m_LeisureMask.m_Mask != 0 && m_ConnectedActivityLocations.HasBuffer(element))
+				{
+					DynamicBuffer<ConnectedActivityLocation> dynamicBuffer3 = m_ConnectedActivityLocations[element];
+					int num5 = random.NextInt(math.max(1, dynamicBuffer3.Length));
+					for (int k = 0; k < dynamicBuffer3.Length; k++)
+					{
+						int num6 = num5 + k;
+						num6 = math.select(num6, num6 - dynamicBuffer3.Length, num6 >= dynamicBuffer3.Length);
+						Entity activityLocation = dynamicBuffer3[num6].m_ActivityLocation;
+						PrefabRef prefabRef2 = m_PrefabRefData[activityLocation];
+						if (m_PrefabSpawnLocationData.TryGetComponent(prefabRef2.m_Prefab, out var componentData) &&
+						    (componentData.m_ActivityMask.m_Mask & needs.m_LeisureMask.m_Mask) != 0)
+						{
+							SetDivert(jobIndex, entity, ref resident, ref currentLane, ref divert, ref pathOwner,
+								Purpose.Leisure, activityLocation, 0, Resource.NoResource);
+							return true;
 						}
 					}
 				}
@@ -1780,7 +1921,7 @@ namespace MapExtPDX.EcoShared
 			private bool CheckPath(int jobIndex, Entity entity, PrefabRef prefabRef,
 				ref Unity.Mathematics.Random random, ref Creature creature, ref Human human,
 				ref HumanCurrentLane currentLane, ref Target target, ref Divert divert, ref PathOwner pathOwner,
-				ref Game.Creatures.Resident resident)
+				ref Game.Creatures.Resident resident, bool isGroupCitizen)
 			{
 				DynamicBuffer<PathElement> path = m_PathElements[entity];
 				human.m_Flags &= ~(HumanFlags.Selfies | HumanFlags.Carried);
@@ -1912,7 +2053,7 @@ namespace MapExtPDX.EcoShared
 				{
 					Entity owner = m_OwnerData[currentLane.m_Lane].m_Owner;
 					return FindDivertTargets(jobIndex, entity, prefabRef, ref random, ref human, ref currentLane,
-						ref target, ref divert, ref pathOwner, ref resident, owner, Entity.Null);
+						ref target, ref divert, ref pathOwner, ref resident, owner, Entity.Null, isGroupCitizen);
 				}
 
 				return false;
@@ -2037,8 +2178,8 @@ namespace MapExtPDX.EcoShared
 			}
 
 			private bool PathEndReached(int jobIndex, Entity entity, ref Unity.Mathematics.Random random,
-				ref Game.Creatures.Resident resident, ref Human human, ref HumanCurrentLane currentLane,
-				ref Target target, ref Divert divert, ref PathOwner pathOwner)
+				ref Game.Creatures.Resident resident, ref Human human, HumanNavigation navigation,
+				ref HumanCurrentLane currentLane, ref Target target, ref Divert divert, ref PathOwner pathOwner)
 			{
 				return divert.m_Purpose switch
 				{
@@ -2047,6 +2188,8 @@ namespace MapExtPDX.EcoShared
 						{
 							m_Target = target.m_Target
 						}),
+					Purpose.Leisure => ReachActivityLocation(jobIndex, entity, ref random, ref resident, navigation,
+						ref currentLane, ref target, ref divert, ref pathOwner),
 					Purpose.SendMail => ReachSendMail(jobIndex, entity, ref resident, ref currentLane, ref target,
 						ref divert, ref pathOwner),
 					Purpose.Safety => ReachSafety(jobIndex, entity, ref random, ref resident, ref human,
@@ -2602,6 +2745,38 @@ namespace MapExtPDX.EcoShared
 				return false;
 			}
 
+			// [1.7.0f / D9] 沿途休闲活动分流（到达端）：核查空位并在停留帧区间完成后退出分流
+			private bool ReachActivityLocation(int jobIndex, Entity entity, ref Unity.Mathematics.Random random,
+				ref Game.Creatures.Resident resident, HumanNavigation navigation, ref HumanCurrentLane currentLane,
+				ref Target target, ref Divert divert, ref PathOwner pathOwner)
+			{
+				bool flag = (currentLane.m_Flags & CreatureLaneFlags.ActivityDone) != 0;
+				if (((uint)divert.m_Data & kActivityDivertStartedFlag) == 0)
+				{
+					if (navigation.m_TargetActivity == 0)
+					{
+						SetDivert(jobIndex, entity, ref resident, ref currentLane, ref divert, ref pathOwner,
+							Purpose.None, Entity.Null, 0, Resource.NoResource);
+						return false;
+					}
+
+					divert.m_Data = (int)((m_SimulationFrameIndex & kActivityDivertStartFrameMask) |
+					                      kActivityDivertStartedFlag);
+					return false;
+				}
+
+				uint num = (uint)divert.m_Data & kActivityDivertStartFrameMask;
+				uint num2 = (m_SimulationFrameIndex - num) & kActivityDivertStartFrameMask;
+				if ((flag && num2 >= m_ActivityMinDwellFrames) || num2 >= m_ActivityMaxDwellFrames)
+				{
+					SetDivert(jobIndex, entity, ref resident, ref currentLane, ref divert, ref pathOwner, Purpose.None,
+						Entity.Null, 0, Resource.NoResource);
+					return false;
+				}
+
+				return false;
+			}
+
 			private bool ReturnHome(int jobIndex, Entity entity, ref Unity.Mathematics.Random random,
 				ref Game.Creatures.Resident resident, ref HumanCurrentLane currentLane, ref Target target,
 				ref Divert divert, ref PathOwner pathOwner)
@@ -2865,6 +3040,17 @@ namespace MapExtPDX.EcoShared
 				if ((resident.m_Flags & ResidentFlags.Arrived) != ResidentFlags.None &&
 				    m_PrefabRefData.HasComponent(resident.m_Citizen))
 				{
+					if (m_CurrentVisitData.HasComponent(resident.m_Citizen) &&
+					    m_CurrentVisitData.IsComponentEnabled(resident.m_Citizen) &&
+					    m_CurrentBuildingData.HasComponent(resident.m_Citizen))
+					{
+						m_VisitorLeftQueue.Enqueue(new VisitorLeftEvent
+						{
+							m_Citizen = resident.m_Citizen,
+							m_Building = m_CurrentBuildingData[resident.m_Citizen].m_CurrentBuilding
+						});
+					}
+
 					m_CommandBuffer.RemoveComponent<CurrentBuilding>(jobIndex, resident.m_Citizen);
 				}
 
@@ -2883,6 +3069,17 @@ namespace MapExtPDX.EcoShared
 				{
 					if (m_PrefabRefData.HasComponent(resident.m_Citizen))
 					{
+						if (m_CurrentVisitData.HasComponent(resident.m_Citizen) &&
+						    m_CurrentVisitData.IsComponentEnabled(resident.m_Citizen) &&
+						    m_CurrentBuildingData.HasComponent(resident.m_Citizen))
+						{
+							m_VisitorLeftQueue.Enqueue(new VisitorLeftEvent
+							{
+								m_Citizen = resident.m_Citizen,
+								m_Building = m_CurrentBuildingData[resident.m_Citizen].m_CurrentBuilding
+							});
+						}
+
 						m_CommandBuffer.RemoveComponent<CurrentBuilding>(jobIndex, resident.m_Citizen);
 					}
 
@@ -3212,7 +3409,9 @@ namespace MapExtPDX.EcoShared
 					m_Methods = (PathMethod.Pedestrian | RouteUtils.GetTaxiMethods(resident) |
 					             RouteUtils.GetPublicTransportMethods(resident, m_TimeOfDay)),
 					m_TaxiIgnoredRules = VehicleUtils.GetIgnoredPathfindRulesTaxiDefaults(),
-					m_MaxCost = CitizenBehaviorSystem.kMaxPathfindCost
+					m_MaxCost = ((divert.m_Purpose == Purpose.SendMail)
+						? m_TripPriorityParameters.GetMaxCost(m_TripPriorityParameters.m_PrioritySendMail)
+						: CitizenBehaviorSystem.kMaxPathfindCost)
 				};
 				SetupQueueTarget origin = new SetupQueueTarget
 				{
@@ -3256,12 +3455,15 @@ namespace MapExtPDX.EcoShared
 					parameters.m_Authorization2 = m_PropertyRenters.HasComponent(worker.m_Workplace) ? m_PropertyRenters[worker.m_Workplace].m_Property : worker.m_Workplace;
 				}
 
-				// [1.5.7f] 自行车概率受区域修正器影响
+				// [1.5.7f / 1.7.0f] 自行车概率受区域修正器影响（兼容公园叠加区）
 				float bikeProbability = 20f;
-				if (m_CurrentDistrictData.TryGetComponent(entity2, out var districtData) &&
-				    m_DistrictModifiers.TryGetBuffer(districtData.m_District, out var districtModifiers))
+				if (m_CurrentDistrictData.TryGetComponent(entity2, out var districtData))
 				{
-					AreaUtils.ApplyModifier(ref bikeProbability, districtModifiers, DistrictModifierType.BikeProbability);
+					CurrentOverlayDistrict currentOverlayDistrict = (m_CurrentOverlayDistrictData.HasComponent(entity2)
+						? m_CurrentOverlayDistrictData[entity2]
+						: default(CurrentOverlayDistrict));
+					AreaUtils.ApplyModifier(ref bikeProbability, districtData, currentOverlayDistrict,
+						m_DistrictModifiers, DistrictModifierType.BikeProbability);
 				}
 				bool flag = random.NextFloat(100f) < bikeProbability;
 				BicycleOwner component2;
@@ -3278,6 +3480,7 @@ namespace MapExtPDX.EcoShared
 							ref m_PrefabObjectGeometryData);
 						parameters.m_Methods |= VehicleUtils.GetPathMethods(carData) | PathMethod.Parking;
 						parameters.m_IgnoredRules = VehicleUtils.GetIgnoredPathfindRules(carData);
+						parameters.m_VehicleTypes = CarTypes.PersonalCar;
 						if (m_PersonalCarData.TryGetComponent(component.m_Car, out var componentData5) &&
 						    (componentData5.m_State & PersonalCarFlags.HomeTarget) == 0)
 						{
@@ -3328,6 +3531,14 @@ namespace MapExtPDX.EcoShared
 				{
 					switch (componentData12.m_Purpose)
 					{
+						case Purpose.Leisure:
+							if (m_AmusementRideBuildingData.HasComponent(entity3))
+							{
+								destination.m_ActivityMask.m_Mask |= new ActivityMask(ActivityType.WaitingAccess).m_Mask;
+								destination.m_ActivityMask.m_Mask &= ~new ActivityMask(ActivityType.JoyRideSitting).m_Mask;
+							}
+
+							break;
 						case Purpose.EmergencyShelter:
 							parameters.m_Weights = new PathfindWeights(1f, 0.2f, 0f, 0.1f);
 							break;
@@ -3339,11 +3550,16 @@ namespace MapExtPDX.EcoShared
 							break;
 						}
 						// [MOD] 刚需出行：回家/上班/上学/搬离（MovingAway）需全图可达，与 TripNeededSystem 分支 A 对齐
+						// [1.7.0f] 寄信分流（SendMail）与沿途休闲活动分流（Leisure）寻路目标为附近邮筒/活动点，不覆写上方分流成本上限
 						case Purpose.GoingHome:
 						case Purpose.GoingToWork:
 						case Purpose.GoingToSchool:
 						case Purpose.MovingAway:
-							parameters.m_MaxCost = m_FindHomeMaxCost;
+							if (divert.m_Purpose != Purpose.SendMail && divert.m_Purpose != Purpose.Leisure)
+							{
+								parameters.m_MaxCost = m_FindHomeMaxCost;
+							}
+
 							break;
 					}
 				}
@@ -3379,6 +3595,13 @@ namespace MapExtPDX.EcoShared
 				}
 				else if (CreatureUtils.DivertDestination(ref destination, ref pathOwner, divert))
 				{
+					if (divert.m_Purpose == Purpose.Leisure)
+					{
+						currentLane.m_CurvePosition.y = currentLane.m_CurvePosition.x;
+						pathOwner.m_ElementIndex = 0;
+						m_PathElements[entity].Clear();
+					}
+
 					CreatureUtils.SetupPathfind(item: new SetupQueueItem(entity, parameters, origin, destination),
 						currentLane: ref currentLane, pathOwner: ref pathOwner, queue: m_PathfindQueue);
 				}

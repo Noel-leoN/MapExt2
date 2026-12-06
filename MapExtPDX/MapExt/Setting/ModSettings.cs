@@ -512,8 +512,9 @@ namespace MapExtPDX
 
         /// <summary>
         /// 购物概率人口压制系数。值越大，人口越多时购物概率衰减越快。
-        /// 原版硬编码 0.0004f。
+        /// 原版硬编码 0.0004f；CS2 1.7.0f 暂未生效，隐藏游戏内滑块并保留键以兼容既有 .coc。
         /// </summary>
+        [SettingsUIHidden]
         [SettingsUISection(kMiscTab, kEcoBehaviorGroup)]
         [SettingsUISlider(min = 1, max = 20, step = 1, scalarMultiplier = 10000, unit = Game.UI.Unit.kInteger)]
         public float ShoppingTrafficReduction { get; set; } = 0.0004f;
@@ -558,7 +559,9 @@ namespace MapExtPDX
         /// 每个 chunk 凑满即跳出该 chunk 的实体遍历（Early Exit），减少单 chunk 内后续评估；所有 chunk 仍会遍历。
         /// 多数候选 cost=0，A* 端以实际路径距离排序，提前退出几乎无质量损失；
         /// 稀缺设施自带保护：合格候选稀少时不会触发提前跳出，自然遍历完全部实体。默认 6。
+        /// CS2 1.7.0f 休闲暂退原版引擎，隐藏游戏内滑块并保留键以兼容既有 .coc。
         /// </summary>
+        [SettingsUIHidden]
         [SettingsUISection(kMiscTab, kEcoBehaviorGroup)]
         [SettingsUISlider(min = 3, max = 15, step = 1, scalarMultiplier = 1, unit = Game.UI.Unit.kInteger)]
         public int LeisureCandidateCap { get; set; } = 6;
@@ -1185,11 +1188,13 @@ namespace MapExtPDX
         [SettingsUISection(kDebugTab, kDebugGroup)]
         public bool DisableLoadGameValidation { get; set; } = false;
 
-        // 购车救援系统主开关（默认关闭，保险起见）
+        // 购车救援系统主开关（默认关闭；CS2 1.7.0f 临时停用并隐藏，保留键以兼容既有 .coc，待 master 修复后恢复）
+        [SettingsUIHidden]
         [SettingsUISection(kDebugTab, kDebugGroup)]
         public bool EnableVehicleRescue { get; set; } = false;
 
-        // 购车救援调试日志开关
+        // 购车救援调试日志开关（随购车救援一并临时隐藏，保留键以兼容既有 .coc）
+        [SettingsUIHidden]
         [SettingsUISection(kDebugTab, kDebugGroup)]
         [SettingsUIDisableByCondition(typeof(ModSettings), nameof(IsVehicleRescueDisabled))]
         public bool EnableRescueDebugLog { get; set; } = false;

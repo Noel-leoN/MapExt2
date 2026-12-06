@@ -184,14 +184,14 @@ namespace MapExtPDX.MapExt.Core
                     .At(load).WithActions<EcoShared.PersonalCarAISystemMod.ActionsMod>(load);
                 // F3: 出租车AI
                 r.Replace<EcoShared.TaxiAISystemMod>(downstream, typeof(Game.Simulation.TaxiAISystem)).At(sim);
-                // F5: 休闲系统
-                r.Replace<EcoShared.LeisureSystemMod>(downstream, typeof(Game.Simulation.LeisureSystem)).At(sim);
+                // F5: 休闲系统 — 1.7.0f 休闲与公园叠加区重构后暂退原版引擎，待后续评估是否重写
+                // r.Replace<EcoShared.LeisureSystemMod>(downstream, typeof(Game.Simulation.LeisureSystem)).At(sim);
                 // F6: 找学校系统
                 r.Replace<EcoShared.FindSchoolSystemMod>(downstream, typeof(Game.Simulation.FindSchoolSystem)).At(sim);
 
                 // === Leisure 寻路 Early Exit ===
-                // 掛在 dispatcher 上，只接管 SetupTargetType.Leisure。
-                r.FindTargetsHandler(downstream, Game.Pathfind.SetupTargetType.Leisure, new EcoShared.LeisureHandler());
+                // 1.7.0f 休闲与公园叠加区重构后暂退原版引擎，待后续评估是否重写
+                // r.FindTargetsHandler(downstream, Game.Pathfind.SetupTargetType.Leisure, new EcoShared.LeisureHandler());
             }
         }
 

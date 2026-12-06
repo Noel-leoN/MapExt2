@@ -60,6 +60,14 @@ namespace MapExtPDX.EcoShared
         private const string Tag = nameof(P3_VehiclePurchaseRescueSystem);
 
         /// <summary>
+        /// 1.7.0f 热修临时停用标志（使用 static readonly 避免 TreatWarningsAsErrors 报 CS0162）。
+        /// 原版 FixParkingLocationSystem 在 Modification5 排在 ReferencesSystem 之后且未排除 Deleted，
+        /// 本系统高频下发 FixParkingLocation + Updated 会与同帧 Deleted 竞态导致 LaneObject 残留死实体并引发
+        /// ObjectCollisionSystem+FindCollisionsJob 闪退。留待 master 补齐 Deleted 守卫与上游防御后再恢复。
+        /// </summary>
+        private static readonly bool s_TemporarilyDisabledIn170f = true;
+
+        /// <summary>
         /// 低频更新间隔：每 64 模拟帧执行一次。
         /// 买车是低频事件，无需每帧扫描。
         /// </summary>
@@ -184,7 +192,7 @@ namespace MapExtPDX.EcoShared
             m_TransformLookup = GetComponentLookup<Game.Objects.Transform>(true);
             m_FixParkingLookup = GetComponentLookup<FixParkingLocation>(true);
 
-            ModLog.Info(Tag, "购车救援系统已创建");
+            ModLog.Info(Tag, "购车救援系统已创建（CS2 1.7.0f 临时停用）");
         }
 
         protected override void OnDestroy()
@@ -215,6 +223,10 @@ namespace MapExtPDX.EcoShared
 
         protected override void OnUpdate()
         {
+            // 1.7.0f 临时停用：即便旧 .coc 中 EnableVehicleRescue 为 true 也不运行
+            if (s_TemporarilyDisabledIn170f)
+                return;
+
             // 主开关检查：未启用时不执行任何逻辑
             if (Mod.Instance?.Settings?.EnableVehicleRescue != true)
                 return;

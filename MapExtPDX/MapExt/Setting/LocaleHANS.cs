@@ -230,7 +230,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)),
-                    "替换私家车AI、出租车AI、休闲系统和找学校系统为可配置版本，按出行目的分级设置寻路成本上限。防止车辆在大地图中因寻路成本超过原版硬编码上限而在途中消失。\n\n⚠️ 与修改相同载具AI系统的 Mod 不兼容！\n⚠️ 修改后需重启游戏生效。\n\n⚠️ 默认关闭 (Beta)。"
+                    "替换私家车AI、出租车AI和找学校系统为可配置版本，按出行目的分级设置寻路成本上限（CS2 1.7.0f 起休闲系统暂退回原版引擎）。防止车辆在大地图中因寻路成本超过原版硬编码上限而在途中消失。\n\n⚠️ 与修改相同载具AI系统的 Mod 不兼容！\n⚠️ 修改后需重启游戏生效。\n\n⚠️ 默认关闭 (Beta)。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ResetEcoSystemToggles)), "重置" },
                 {
@@ -287,7 +287,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.LeisureMaxCost)), "休闲观光最高寻路成本" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LeisureMaxCost)),
-                    "控制市民为了游览公园、地标或观光愿意承受的最大出行成本。数值越低，全图无目的闲逛引发的寻路计算越少。\n" +
+                    "控制市民前往已选休闲目的地（公园、地标、观光）时的出行段最高寻路成本（仅作用于出行生成与私家车 AI）。自 CS2 1.7.0f 起，休闲目的地选择已退回原版系统并按出行优先级动态限定（默认约 4250～12750），本项只限制前往目的地的出行段。\n" +
                     "★ 建议值：\n" +
                     " - 14km / 28km： 8000 ~ 12000\n" +
                     " - 57km / 114km：12000 ~ 20000"
@@ -380,6 +380,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.ShoppingTrafficReduction)),
+                    "[CS2 1.7.0f 暂未生效且已隐藏 — 家庭购物频率已对齐官方 1.7.0f；保留键以兼容旧配置，留待后续评估]\n\n" +
                     "控制城市人口对家庭购物概率的衰减影响。公式：shopChance = 200 / sqrt(系数 × 人口)。" +
                     "数值越大，高人口时购物概率越低，商业区交易量越少。\n\n" +
                     "★ 不同人口规模的效果对照：（以默认值 0.0004 为例）\n" +
@@ -460,6 +461,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LeisureCandidateCap)),
+                    "[CS2 1.7.0f 暂未生效且已隐藏 — 休闲寻路已暂退回原版引擎；保留键以兼容旧配置，留待后续评估]\n\n" +
                     "休闲寻路（Leisure）在每个实体区块（chunk）中最多收集的合格候选休闲设施数量。" +
                     "凑满即提前退出该区块的扫描（Early Exit），不再为区块内每处设施打分。\n" +
                     "由于扫描按区块并行，最终交给 A* 引擎的候选总数约为“本上限 × 区块数”。\n\n" +

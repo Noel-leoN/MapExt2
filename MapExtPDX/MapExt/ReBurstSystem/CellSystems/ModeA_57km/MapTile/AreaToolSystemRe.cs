@@ -39,10 +39,19 @@ namespace MapExtPDX.ModeA
         public State m_State;
 
         [ReadOnly]
+        public SurfaceLayer m_SurfaceLayer;
+
+        [ReadOnly]
         public Entity m_Prefab;
 
         [ReadOnly]
         public Entity m_Recreate;
+
+        [ReadOnly]
+        public Entity m_ReplaceTarget;
+
+        [ReadOnly]
+        public bool m_ReplaceSubArea;
 
         [NativeDisableContainerSafetyRestriction]
         [ReadOnly]
@@ -69,6 +78,9 @@ namespace MapExtPDX.ModeA
 
         [ReadOnly]
         public ComponentLookup<Area> m_AreaData;
+
+        [ReadOnly]
+        public ComponentLookup<SurfaceLayerData> m_SurfaceLayerData;
 
         [ReadOnly]
         public ComponentLookup<Game.Net.Node> m_NodeData;
@@ -146,6 +158,9 @@ namespace MapExtPDX.ModeA
                     case Mode.Generate:
                         Generate();
                         break;
+                    case Mode.Replace:
+                        Replace();
+                        break;
                 }
             }
         }
@@ -185,6 +200,37 @@ namespace MapExtPDX.ModeA
                 @int.y++;
             }
             m_Tooltip.value = Tooltip.GenerateAreas;
+        }
+
+        private void Replace()
+        {
+            m_Tooltip.value = Tooltip.None;
+            if (m_Nodes.TryGetBuffer(m_ReplaceTarget, out var bufferData))
+            {
+                Entity e = m_CommandBuffer.CreateEntity();
+                CreationDefinition component = new CreationDefinition
+                {
+                    m_Prefab = m_Prefab,
+                    m_Original = m_ReplaceTarget
+                };
+                component.m_Flags |= CreationFlags.Replace;
+                if (m_OwnerData.TryGetComponent(m_ReplaceTarget, out var componentData))
+                {
+                    component.m_Owner = componentData.m_Owner;
+                }
+                m_CommandBuffer.AddComponent(e, component);
+                m_CommandBuffer.AddComponent(e, default(Updated));
+                if (!m_ReplaceSubArea || !m_SurfaceLayerData.TryGetComponent(m_ReplaceTarget, out var componentData2))
+                {
+                    componentData2 = new SurfaceLayerData(m_SurfaceLayer);
+                }
+                m_CommandBuffer.AddComponent(e, componentData2);
+                m_CommandBuffer.AddBuffer<Game.Areas.Node>(e).CopyFrom(bufferData.AsNativeArray());
+                if (m_CachedNodes.TryGetBuffer(m_ReplaceTarget, out var bufferData2))
+                {
+                    m_CommandBuffer.AddBuffer<LocalNodeCache>(e).CopyFrom(bufferData2.AsNativeArray());
+                }
+            }
         }
 
         private void GetControlPoints(int index, out ControlPoint firstPoint, out ControlPoint lastPoint)
@@ -645,6 +691,14 @@ namespace MapExtPDX.ModeA
                 }
                 m_CommandBuffer.AddComponent(e, component);
                 m_CommandBuffer.AddComponent(e, default(Updated));
+                if (areaData.m_Type == Game.Areas.AreaType.Surface)
+                {
+                    if (!m_SurfaceLayerData.TryGetComponent(component.m_Original, out var surfaceLayerData))
+                    {
+                        surfaceLayerData = new SurfaceLayerData(m_SurfaceLayer);
+                    }
+                    m_CommandBuffer.AddComponent(e, surfaceLayerData);
+                }
                 if (m_AreaData.TryGetComponent(component.m_Original, out var componentData4) && m_SubObjects.TryGetBuffer(component.m_Original, out var bufferData) && (componentData4.m_Flags & AreaFlags.Complete) != 0)
                 {
                     CheckSubObjects(bufferData, nodes, createdEntities, minNodeDistance, (componentData4.m_Flags & AreaFlags.CounterClockwise) != 0);

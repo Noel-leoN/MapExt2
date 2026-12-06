@@ -758,20 +758,27 @@ public sealed class ModAssemblyInspectorTests
             Assert.Equal(ConflictScope.ExpandedMapModes, modeAFindTargets.Scope);
             Assert.Null(modeAFindTargets.MitigatingToggleKeys);
 
-            // 2. 原版尺寸模式（开启找房组与下游 AI 组，关闭消费采购组）：FindTargets 只列出当前生效的两个分组键，整卡支持一键关闭
-            var vanillaOpen = new ConflictEvalSettings("None", true, true, true, householdProperty: true, resourceBuyer: false, residentAI: false, downstreamAI: true);
+            // 2. 原版尺寸模式（同时开启找房组、消费采购组与下游 AI 组）：
+            //    1.7.0f 摘除 LeisureHandler 后下游 AI 组不再挂 FindTargets，只列出当前生效的找房组与消费采购组，整卡支持一键关闭
+            var vanillaOpen = new ConflictEvalSettings("None", true, true, true, householdProperty: true, resourceBuyer: true, residentAI: false, downstreamAI: true);
             ModConflictItem vanillaItem = Assert.Single(ConflictAnalyzer.Evaluate(workspace, vanillaOpen).Items);
             Assert.Equal(ConflictSeverity.Warning, vanillaItem.Severity);
             Assert.True(vanillaItem.CanOneClickMitigate);
-            Assert.Equal([ConflictTargets.KeyHouseholdProperty, ConflictTargets.KeyDownstreamAI], vanillaItem.OneClickDisableKeys);
+            Assert.Equal([ConflictTargets.KeyHouseholdProperty, ConflictTargets.KeyResourceBuyer], vanillaItem.OneClickDisableKeys);
 
             ConflictFinding vanillaFindTargets = Assert.Single(vanillaItem.Findings, f => f.Kind == ConflictFindingKind.HarmonyPatchOverlap);
             Assert.Equal(ConflictScope.EconomyGroups, vanillaFindTargets.Scope);
-            Assert.Equal([ConflictTargets.KeyHouseholdProperty, ConflictTargets.KeyDownstreamAI], vanillaFindTargets.MitigatingToggleKeys);
+            Assert.Equal([ConflictTargets.KeyHouseholdProperty, ConflictTargets.KeyResourceBuyer], vanillaFindTargets.MitigatingToggleKeys);
             string desc = ConflictText.DescribeFinding(vanillaFindTargets, vanillaOpen, UiLanguage.SimplifiedChinese);
             Assert.Contains("可通过关闭", desc, StringComparison.Ordinal);
 
-            // 3. 原版尺寸模式关闭相关分组或关闭经济总开关后：两条均变为已规避
+            // 3. 原版尺寸模式仅开启下游 AI 组（找房组与消费采购组关闭）：FindTargets 不挂载，两条均变为已规避
+            var vanillaDownstreamOnly = new ConflictEvalSettings("None", economyFix: true, true, true, householdProperty: false, resourceBuyer: false, residentAI: false, downstreamAI: true);
+            ModConflictItem downstreamOnlyItem = Assert.Single(ConflictAnalyzer.Evaluate(workspace, vanillaDownstreamOnly).Items);
+            Assert.Equal(ConflictSeverity.Mitigated, downstreamOnlyItem.Severity);
+            Assert.False(downstreamOnlyItem.CanOneClickMitigate);
+
+            // 4. 原版尺寸模式关闭经济总开关后：两条均变为已规避
             var masterOff = new ConflictEvalSettings("None", economyFix: false, true, true, householdProperty: true, true, true, downstreamAI: true);
             ModConflictItem mitigatedItem = Assert.Single(ConflictAnalyzer.Evaluate(workspace, masterOff).Items);
             Assert.Equal(ConflictSeverity.Mitigated, mitigatedItem.Severity);

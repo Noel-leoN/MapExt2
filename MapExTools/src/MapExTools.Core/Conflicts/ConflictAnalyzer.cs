@@ -15,7 +15,6 @@ public static class ConflictAnalyzer
     [
         ConflictTargets.KeyHouseholdProperty,
         ConflictTargets.KeyResourceBuyer,
-        ConflictTargets.KeyDownstreamAI,
     ];
 
     /// <summary>只读扫描指定或激活 Playset 与本地 <c>Mods/</c> 并完成胜出程序集的字节码特征提取。</summary>
@@ -565,7 +564,7 @@ public static class ConflictAnalyzer
 
     /// <summary>
     /// 补丁重叠发现的可一键关闭分组键：<c>EvaluatePatchOverlap</c> 的返回结构只含单键，
-    /// 原版尺寸模式下的 <c>PathfindSetupSystem.FindTargets</c> 由三个经济分组以或关系控制挂载，
+    /// 原版尺寸模式下的 <c>PathfindSetupSystem.FindTargets</c> 由两个经济分组以或关系控制挂载，
     /// 此处补齐当前实际生效的分组键，使单条说明与整卡一键关闭按钮保持完整。
     /// </summary>
     private static IReadOnlyList<string>? MitigatingKeysOf(

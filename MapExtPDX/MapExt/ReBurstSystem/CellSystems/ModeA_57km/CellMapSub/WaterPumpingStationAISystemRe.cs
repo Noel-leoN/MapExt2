@@ -81,7 +81,7 @@ namespace MapExtPDX.ModeA
             NativeArray<Game.Buildings.WaterPumpingStation> nativeArray5 = chunk.GetNativeArray(ref this.m_WaterPumpingStationType);
             NativeArray<Game.Buildings.SewageOutlet> nativeArray6 = chunk.GetNativeArray(ref this.m_SewageOutletType);
             BufferAccessor<Efficiency> bufferAccessor4 = chunk.GetBufferAccessor(ref this.m_EfficiencyType);
-            Span<float> factors = stackalloc float[32];
+            Span<float> factors = stackalloc float[(int)EfficiencyFactor.Count];
             for (int i = 0; i < chunk.Count; i++)
             {
                 Entity entity = nativeArray[i];

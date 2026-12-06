@@ -47,14 +47,7 @@ namespace MapExtPDX.EcoShared
 
 			}
 
-		public struct MoneyTransfer
-		{
-			public Entity m_Payer;
-
-			public Entity m_Recipient;
-
-			public int m_Amount;
-		}
+		// [1.7.0f] 复用 Game.Economy.MoneyTransfer（移除原自建嵌套结构体）
 
 		[BurstCompile]
 		private struct PersonalCarTickJob : IJobChunk
@@ -636,7 +629,8 @@ namespace MapExtPDX.EcoShared
 						m_ParkingTarget = VehicleUtils.GetParkingSource(entity, currentLane, ref m_ParkingLaneData, ref m_ConnectionLaneData),
 						m_ParkingDelta = currentLane.m_CurvePosition.z,
 						m_ParkingSize = VehicleUtils.GetParkingSize(entity, ref m_PrefabRefData, ref m_PrefabObjectGeometryData),
-						m_TaxiIgnoredRules = VehicleUtils.GetIgnoredPathfindRulesTaxiDefaults()
+						m_TaxiIgnoredRules = VehicleUtils.GetIgnoredPathfindRulesTaxiDefaults(),
+						m_VehicleTypes = CarTypes.PersonalCar
 					};
 					origin = new SetupQueueTarget
 					{
@@ -742,7 +736,8 @@ namespace MapExtPDX.EcoShared
 						m_Methods = VehicleUtils.GetPathMethods(carData),
 						m_ParkingTarget = VehicleUtils.GetParkingSource(entity, currentLane, ref m_ParkingLaneData, ref m_ConnectionLaneData),
 						m_ParkingDelta = currentLane.m_CurvePosition.z,
-						m_IgnoredRules = VehicleUtils.GetIgnoredPathfindRules(carData)
+						m_IgnoredRules = VehicleUtils.GetIgnoredPathfindRules(carData),
+						m_VehicleTypes = CarTypes.PersonalCar
 					};
 					origin = new SetupQueueTarget
 					{
