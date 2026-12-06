@@ -211,4 +211,62 @@ public class CommandLineParserTests
         Assert.Equal(("zh-HANS", null), CommandLineParser.PeekOptions(["--user-data", "--lang", "zh"]));
         Assert.Equal(((string?)null, (string?)null), CommandLineParser.PeekOptions([]));
     }
+
+    [Fact]
+    public void PackageOperations_ParseValidOptions_IncludingEmptyAndLeadingDashValues()
+    {
+        CommandLineOptions rename = CommandLineParser.Parse(["--rename-save", "Saves/a.cok", "--new-name=--foo", "--lang", "zh", "--user-data", @"D:\UD", "--game-process", "NoGame"]);
+        Assert.True(rename.IsCommandMode);
+        Assert.True(rename.HasPackageOperation);
+        Assert.Equal("Saves/a.cok", rename.RenameSave);
+        Assert.Equal("--foo", rename.NewName);
+
+        CommandLineOptions prefix = CommandLineParser.Parse(["--prefix-save-mode", "Saves/a.cok"]);
+        Assert.True(prefix.IsCommandMode);
+        Assert.Equal("Saves/a.cok", prefix.PrefixSaveMode);
+
+        // 区分未传（null）与显式空串（""）
+        CommandLineOptions editClear = CommandLineParser.Parse(["--edit-map", "Maps/m.cok", "--map-title="]);
+        Assert.True(editClear.IsCommandMode);
+        Assert.Equal("Maps/m.cok", editClear.EditMap);
+        Assert.Null(editClear.MapLocale);
+        Assert.Equal(string.Empty, editClear.MapTitle);
+        Assert.Null(editClear.MapDesc);
+
+        CommandLineOptions editEmptyArg = CommandLineParser.Parse(["--edit-map", "Maps/m.cok", "--map-locale", "en-US", "--map-desc", ""]);
+        Assert.Equal("en-US", editEmptyArg.MapLocale);
+        Assert.Null(editEmptyArg.MapTitle);
+        Assert.Equal(string.Empty, editEmptyArg.MapDesc);
+
+        // --help 优先不报依赖或互斥错误
+        Assert.True(CommandLineParser.Parse(["--help", "--rename-save", "a.cok", "--show"]).Help);
+    }
+
+    [Theory]
+    [InlineData(CommandLineErrorKind.RequiresOption, "--rename-save", "Saves/a.cok")]
+    [InlineData(CommandLineErrorKind.RequiresOption, "--new-name", "Foo")]
+    [InlineData(CommandLineErrorKind.RequiresOption, "--edit-map", "Maps/m.cok")]
+    [InlineData(CommandLineErrorKind.RequiresOption, "--edit-map", "Maps/m.cok", "--map-locale", "en-US")]
+    [InlineData(CommandLineErrorKind.RequiresOption, "--map-locale", "en-US")]
+    [InlineData(CommandLineErrorKind.RequiresOption, "--map-title", "T")]
+    [InlineData(CommandLineErrorKind.RequiresOption, "--map-desc", "D")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--rename-save", "a.cok", "--new-name", "b", "--prefix-save-mode", "a.cok")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--rename-save", "a.cok", "--new-name", "b", "--edit-map", "m.cok", "--map-title", "T")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--prefix-save-mode", "a.cok", "--edit-map", "m.cok", "--map-title", "T")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--rename-save", "a.cok", "--new-name", "b", "--show")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--rename-save", "a.cok", "--new-name", "b", "--reset")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--rename-save", "a.cok", "--new-name", "b", "--mode", "ModeA")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--prefix-save-mode", "a.cok", "--launch")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--prefix-save-mode", "a.cok", "--activate-playset", "Default")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--edit-map", "m.cok", "--map-title", "T", "--check-conflicts")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--edit-map", "m.cok", "--map-title", "T", "--check-integrity")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--edit-map", "m.cok", "--map-title", "T", "--list-playsets")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--edit-map", "m.cok", "--map-title", "T", "--list-mods")]
+    [InlineData(CommandLineErrorKind.MissingValue, "--rename-save", "a.cok", "--new-name", "--foo")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--rename-save", "   ", "--new-name", "b")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--map-locale", " ", "--edit-map", "m.cok", "--map-title", "T")]
+    public void PackageOperations_Errors(CommandLineErrorKind kind, params string[] args)
+    {
+        Assert.Equal(kind, Fails(args).Kind);
+    }
 }

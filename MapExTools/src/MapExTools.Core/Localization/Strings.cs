@@ -617,6 +617,11 @@ public static class Strings
             "选项 {0} 必须配合 {1} 一起使用。",
             "選項 {0} 必須搭配 {1} 一起使用。",
         ],
+        ["Cli.Err.MutuallyExclusive"] = [
+            "Option {0} cannot be used together with {1}.",
+            "选项 {0} 不能与 {1} 同时使用。",
+            "選項 {0} 不能與 {1} 同時使用。",
+        ],
         ["Cli.HelpHint"] = [
             "Run MapExTools.exe --help to see the options.",
             "运行 MapExTools.exe --help 查看可用选项。",
@@ -705,10 +710,53 @@ public static class Strings
             "检测游戏是否运行所用的进程名（默认 Cities2）",
             "偵測遊戲是否執行所用的行程名稱（預設 Cities2）",
         ],
+        ["Cli.Usage.Packages"] = [
+            "Save & map files (standalone; cannot combine with other actions; a relative <file> path starts from the user data folder):",
+            "存档与地图文件（单独使用，不能与其他操作同用；<文件> 写相对路径时从用户数据目录算起）：",
+            "存檔與地圖檔案（單獨使用，不能與其他操作同用；<檔案> 寫相對路徑時從使用者資料目錄算起）：",
+        ],
+        ["Cli.Usage.FileArg"] = ["<file>", "<文件>", "<檔案>"],
+        ["Cli.Usage.TextArg"] = ["<text>", "<文本>", "<文字>"],
+        ["Cli.Usage.LocaleArg"] = ["<locale>", "<语言代码>", "<語言代號>"],
+        ["Cli.Usage.RenameSave"] = [
+            "Rename a local save file (requires --new-name; game must be closed)",
+            "重命名本地存档文件（需配 --new-name；需先退出游戏）",
+            "重新命名本機存檔檔案（需配 --new-name；需先結束遊戲）",
+        ],
+        ["Cli.Usage.NewName"] = [
+            "New display name for --rename-save (auto-escapes reserved chars)",
+            "配合 --rename-save 指定新显示名（自动转义保留字符）",
+            "搭配 --rename-save 指定新顯示名稱（自動轉義保留字元）",
+        ],
+        ["Cli.Usage.PrefixSaveMode"] = [
+            "Add or update the [XXkm] mode tag on a local save (game must be closed)",
+            "为本地存档添加或更新 [XXkm] 模式前缀（需先退出游戏）",
+            "為本機存檔新增或更新 [XXkm] 模式前綴（需先結束遊戲）",
+        ],
+        ["Cli.Usage.EditMap"] = [
+            "Edit title or description in a local map file (keeps .bak backup; game must be closed)",
+            "修改本地地图的标题或描述（自动保留 .bak 备份；需先退出游戏）",
+            "修改本機地圖的標題或描述（自動保留 .bak 備份；需先結束遊戲）",
+        ],
+        ["Cli.Usage.MapLocale"] = [
+            "Locale ID for --edit-map (default: current CLI language; 12 official IDs for new)",
+            "配合 --edit-map 指定语言代码（默认当前语言；新建限 12 种官方语言）",
+            "搭配 --edit-map 指定語言代號（預設目前語言；新建限 12 種官方語言）",
+        ],
+        ["Cli.Usage.MapTitle"] = [
+            "Map title for --edit-map (pass empty string to remove key)",
+            "配合 --edit-map 设置地图标题（传空字符串则删除该键）",
+            "搭配 --edit-map 設定地圖標題（傳空字串則刪除該鍵）",
+        ],
+        ["Cli.Usage.MapDesc"] = [
+            "Map description for --edit-map (pass empty string to remove key)",
+            "配合 --edit-map 设置地图描述（传空字符串则删除该键）",
+            "搭配 --edit-map 設定地圖描述（傳空字串則刪除該鍵）",
+        ],
         ["Cli.Usage.Footer"] = [
-            "Options can also be written as --mode=ModeB. Exit codes: 0 success; 1 error; 2 the game is running and nothing was changed.\nPowerShell and cmd do not wait for a windowed program to exit. To get the exit code, use start /wait in cmd; in PowerShell, use $p = Start-Process MapExTools.exe -ArgumentList '--launch' -PassThru; $p.WaitForExit(); $p.ExitCode\nWith --launch, do not use Start-Process -Wait or a pipe: both keep waiting until the game exits.",
-            "选项也可写成 --mode=ModeB。退出码：0 成功；1 出错；2 游戏正在运行，未做任何改动。\nPowerShell 和 cmd 不等窗口程序退出。要拿到退出码：cmd 用 start /wait；PowerShell 用 $p = Start-Process MapExTools.exe -ArgumentList '--launch' -PassThru; $p.WaitForExit(); $p.ExitCode\n带 --launch 时不要用 Start-Process -Wait 或管道：它们会一直等到游戏退出。",
-            "選項也可寫成 --mode=ModeB。結束碼：0 成功；1 出錯；2 遊戲正在執行，未做任何變更。\nPowerShell 和 cmd 不等視窗程式結束。要取得結束碼：cmd 用 start /wait；PowerShell 用 $p = Start-Process MapExTools.exe -ArgumentList '--launch' -PassThru; $p.WaitForExit(); $p.ExitCode\n帶 --launch 時不要用 Start-Process -Wait 或管線：它們會一直等到遊戲結束。",
+            "Options can also be written as --mode=ModeB. Values starting with -- must use =, e.g. --new-name=--foo. Exit codes: 0 success; 1 error; 2 the game is running and nothing was changed.\nPowerShell and cmd do not wait for a windowed program to exit. To get the exit code, use start /wait in cmd; in PowerShell, use $p = Start-Process MapExTools.exe -ArgumentList '--launch' -PassThru; $p.WaitForExit(); $p.ExitCode\nWith --launch, do not use Start-Process -Wait or a pipe: both keep waiting until the game exits.",
+            "选项也可写成 --mode=ModeB；以 -- 开头的取值须用等号连接，例如 --new-name=--foo。退出码：0 成功；1 出错；2 游戏正在运行，未做任何改动。\nPowerShell 和 cmd 不等窗口程序退出。要拿到退出码：cmd 用 start /wait；PowerShell 用 $p = Start-Process MapExTools.exe -ArgumentList '--launch' -PassThru; $p.WaitForExit(); $p.ExitCode\n带 --launch 时不要用 Start-Process -Wait 或管道：它们会一直等到游戏退出。",
+            "選項也可寫成 --mode=ModeB；以 -- 開頭的值須用等號連接，例如 --new-name=--foo。結束碼：0 成功；1 出錯；2 遊戲正在執行，未做任何變更。\nPowerShell 和 cmd 不等視窗程式結束。要取得結束碼：cmd 用 start /wait；PowerShell 用 $p = Start-Process MapExTools.exe -ArgumentList '--launch' -PassThru; $p.WaitForExit(); $p.ExitCode\n帶 --launch 時不要用 Start-Process -Wait 或管線：它們會一直等到遊戲結束。",
         ],
 
         // === 日志诊断：会话摘要 ===
@@ -917,6 +965,222 @@ public static class Strings
             "遊戲正在執行。請先結束遊戲：遊戲結束時會寫回設定，覆蓋這次的修改。",
         ],
         ["Saves.SwitchFailed"] = ["Could not change the mode: {0}", "无法切换模式：{0}", "無法切換模式：{0}"],
+
+        // === 存档与地图：改名、模式前缀与地图文案编辑 ===
+        ["Saves.Rename"] = ["Rename…", "重命名…", "重新命名…"],
+        ["Saves.PrefixMode"] = ["Add mode tag", "标记模式前缀", "標記模式前綴"],
+        ["Saves.EditMap"] = ["Edit text…", "编辑文案…", "編輯文案…"],
+        ["Saves.Edit.Disabled.GameRunning"] = [
+            "Editing is disabled while the game is running. Quit the game first.",
+            "游戏正在运行，已禁用编辑。请先退出游戏。",
+            "遊戲正在執行，已停用編輯。請先結束遊戲。",
+        ],
+        ["Saves.Edit.Disabled.Problem"] = [
+            "This file could not be read cleanly, so it cannot be edited.",
+            "该文件读取异常，无法编辑。",
+            "該檔案讀取異常，無法編輯。",
+        ],
+        ["Saves.Edit.Disabled.WrongFolder"] = [
+            "Only saves under Saves/ and maps under Maps/ can be edited.",
+            "只能编辑 Saves/ 目录下的存档与 Maps/ 目录下的地图。",
+            "只能編輯 Saves/ 目錄下的存檔與 Maps/ 目錄下的地圖。",
+        ],
+        ["Saves.Edit.Disabled.ReadOnly"] = [
+            "This file (or its .cid file) is read-only. Clear the read-only attribute first.",
+            "该文件（或其 .cid 文件）为只读，请先取消只读属性。",
+            "該檔案（或其 .cid 檔案）為唯讀，請先取消唯讀屬性。",
+        ],
+        ["Saves.Edit.Disabled.EmptyDisplayName"] = [
+            "This map has no internal name (displayName), so its text cannot be edited.",
+            "该地图缺少内部名称（displayName），无法编辑文案。",
+            "該地圖缺少內部名稱（displayName），無法編輯文案。",
+        ],
+        ["Saves.Edit.Disabled.NoTargetMode"] = [
+            "Mode tag unavailable: this save has no matching current map size mode.",
+            "无法标记模式前缀：该存档没有对应的现行地图尺寸模式。",
+            "無法標記模式前綴：該存檔沒有對應的現行地圖尺寸模式。",
+        ],
+        ["Saves.Edit.SaveBtn"] = ["Save", "保存", "儲存"],
+        ["Saves.Edit.CancelBtn"] = ["Cancel", "取消", "取消"],
+        ["Saves.Edit.Busy"] = [
+            "Writing file and checking integrity…",
+            "正在写入文件并检查完整性…",
+            "正在寫入檔案並檢查完整性…",
+        ],
+        ["Saves.Edit.NoChanges"] = [
+            "No changes were needed; the file was left untouched.",
+            "内容没有变化，未修改文件。",
+            "內容沒有變更，未修改檔案。",
+        ],
+        ["Saves.Edit.AutoSaveWarning"] = [
+            "Warning: this is an autosave. Even after renaming, the game still treats it as an autosave, may delete it during autosave rotation, and F5 quick save will not overwrite it. Save it as a manual save in-game if you want to keep it.",
+            "注意：这是自动存档。改名后游戏仍会将其视为自动存档，仍可能在自动保存轮转时删除它，且 F5 快存不会覆盖它。如需长期保留，建议在游戏内另存为手动存档。",
+            "注意：這是自動存檔。改名後遊戲仍會將其視為自動存檔，仍可能在自動儲存輪替時刪除它，且 F5 快存不會覆蓋它。如需長期保留，建議在遊戲內另存為手動存檔。",
+        ],
+        ["Saves.Edit.SameMapNameWarning"] = [
+            "Note (local maps only): {0} other local map file(s) share the same internal name. The game indexes map titles and descriptions globally by internal name, so copies with the same name show the same text in-game.",
+            "提示（只检查本地地图）：还有 {0} 个本地地图文件使用相同的内部名称。游戏按地图内部名称全局索引标题与描述，同名副本在游戏里会显示相同的文本。",
+            "提示（只檢查本機地圖）：還有 {0} 個本機地圖檔案使用相同的內部名稱。遊戲依地圖內部名稱全域索引標題與描述，同名副本在遊戲裡會顯示相同的文字。",
+        ],
+        ["Saves.Edit.EnTitleClearedWarning"] = [
+            "Clearing the en-US title removes its key and may disable the Save button in the Map Editor.",
+            "清空 en-US 标题会删除该键，可能导致游戏内地图编辑器的保存按钮不可用。",
+            "清空 en-US 標題會刪除該鍵，可能導致遊戲內地圖編輯器的儲存按鈕無法使用。",
+        ],
+        ["Saves.Edit.RenameTitle"] = ["Rename save", "重命名存档", "重新命名存檔"],
+        ["Saves.Edit.RenamePrompt"] = ["Display name (shown in the game menu):", "显示名称（游戏菜单中看到的名称）：", "顯示名稱（遊戲選單中看到的名稱）："],
+        ["Saves.Edit.CharCount"] = ["{0} / {1} characters", "{0} / {1} 个字符", "{0} / {1} 個字元"],
+        ["Saves.Edit.FilePreview"] = ["File name on disk: {0}", "磁盘文件名：{0}", "磁碟檔名：{0}"],
+        ["Saves.Edit.CidPresent"] = [
+            "Companion .cok.cid found: will be renamed together to preserve the internal ID.",
+            "已检测到伴随的 .cok.cid：将同步改名以保持内部 ID 不变。",
+            "已偵測到伴隨的 .cok.cid：將同步改名以保持內部 ID 不變。",
+        ],
+        ["Saves.Edit.CidMissing"] = [
+            "No companion .cok.cid file found; only the .cok file will be renamed.",
+            "未检测到伴随的 .cok.cid 文件，将只重命名 .cok 文件。",
+            "未偵測到伴隨的 .cok.cid 檔案，將只重新命名 .cok 檔案。",
+        ],
+        ["Saves.Edit.PrefixConfirm"] = [
+            "Rename this save to add or update its mode tag?\n{0} → {1}",
+            "将此存档重命名以添加或更新模式前缀？\n{0} → {1}",
+            "將此存檔重新命名以新增或更新模式前綴？\n{0} → {1}",
+        ],
+        ["Saves.Edit.PrefixAlready"] = [
+            "This save already has the matching mode tag: {0}",
+            "该存档已带有对应的模式前缀：{0}",
+            "該存檔已帶有對應的模式前綴：{0}",
+        ],
+        ["Saves.Edit.RenameDone"] = [
+            "Renamed save: {0} → {1} ({2})",
+            "已重命名存档：{0} → {1}（{2}）",
+            "已重新命名存檔：{0} → {1}（{2}）",
+        ],
+        ["Saves.Edit.MapTitle"] = ["Edit map text", "编辑地图文案", "編輯地圖文案"],
+        ["Saves.Edit.MapInternalName"] = ["Internal name (displayName): {0}", "内部名称（displayName）：{0}", "內部名稱（displayName）：{0}"],
+        ["Saves.Edit.LocaleLabel"] = ["Language:", "语言：", "語言："],
+        ["Saves.Edit.TitleLabel"] = ["Title (leave blank to delete key and fall back):", "标题（留空将删除该键并回退）：", "標題（留空將刪除該鍵並回退）："],
+        ["Saves.Edit.DescLabel"] = ["Description (leave blank to delete key; supports multiple lines):", "描述（留空将删除该键，支持多行）：", "描述（留空將刪除該鍵，支援多行）："],
+        ["Saves.Edit.LocaleTag.Existing"] = ["existing", "已有", "已有"],
+        ["Saves.Edit.LocaleTag.Orphan"] = ["unregistered; will register on save", "未登记，保存时补登", "未登記，儲存時補登"],
+        ["Saves.Edit.LocaleTag.ReadOnly"] = ["read-only", "只读", "唯讀"],
+        ["Saves.Edit.LocaleTag.Modified"] = ["edited", "已改", "已改"],
+        ["Saves.Edit.LocaleTag.New"] = ["new", "新建", "新建"],
+        ["Saves.Edit.LocaleReadOnlyNote"] = [
+            "This language file has format anomalies and is shown read-only ({0}). Other languages can still be edited.",
+            "该语言文件存在格式异常，仅支持只读查看（{0}）。仍可切换编辑其他语言。",
+            "該語言檔案存在格式異常，僅支援唯讀檢視（{0}）。仍可切換編輯其他語言。",
+        ],
+        ["Saves.Edit.LocaleDupNote"] = [
+            "Multiple .loc entries share this language ID in the file, so it is locked read-only to avoid overwriting the wrong one.",
+            "文件内有多个 .loc 条目使用同一语言代码，已锁定只读以避免误覆盖。",
+            "檔案內有多個 .loc 項目使用同一語言代號，已鎖定唯讀以避免誤覆蓋。",
+        ],
+        ["Saves.Edit.MapHintMultiLocale"] = [
+            "You can switch languages and edit several at once; clicking Save rewrites the map file once and keeps one backup (.mapextools.bak).",
+            "可切换多种语言一起编辑；点“保存”时一次性重写地图文件，并保留最近一份备份（.mapextools.bak）。",
+            "可切換多種語言一起編輯；點「儲存」時一次性重寫地圖檔案，並保留最近一份備份（.mapextools.bak）。",
+        ],
+        ["Saves.Edit.MapReadFailed"] = [
+            "Could not read map localization entries: {0}",
+            "无法读取地图语言条目：{0}",
+            "無法讀取地圖語言項目：{0}",
+        ],
+        ["Saves.Edit.MapDone"] = [
+            "Saved map text ({0}).\nBackup kept at: {1}",
+            "已保存地图文案（{0}）。\n原文件已备份至：{1}",
+            "已儲存地圖文案（{0}）。\n原檔案已備份至：{1}",
+        ],
+        ["Saves.Edit.NameErr.Empty"] = [
+            "Enter a non-empty name.",
+            "名称不能为空。",
+            "名稱不能為空。",
+        ],
+        ["Saves.Edit.NameErr.TooLong"] = [
+            "Name cannot exceed {0} characters (matching the game's input box).",
+            "名称不能超过 {0} 个字符（与游戏输入框上限一致）。",
+            "名稱不能超過 {0} 個字元（與遊戲輸入框上限一致）。",
+        ],
+        ["Saves.Edit.NameErr.LeadingTilde"] = [
+            "Name cannot start with '~': the game ignores files starting with '~'.",
+            "名称不能以“~”开头：游戏会跳过以“~”开头的文件。",
+            "名稱不能以「~」開頭：遊戲會略過以「~」開頭的檔案。",
+        ],
+        ["Saves.Edit.NameErr.ControlCharacter"] = [
+            "Name cannot contain control characters (tabs, line breaks, etc.).",
+            "名称不能包含控制字符（制表符、换行符等）。",
+            "名稱不能包含控制字元（定位字元、換行符號等）。",
+        ],
+        ["Saves.Edit.NameErr.ReservedDeviceName"] = [
+            "Name cannot be a Windows reserved device name (CON, PRN, AUX, NUL, COM0–COM9, LPT0–LPT9, COM¹–COM³, LPT¹–LPT³).",
+            "名称不能使用 Windows 保留设备名（CON、PRN、AUX、NUL、COM0–COM9、LPT0–LPT9、COM¹–COM³、LPT¹–LPT³）。",
+            "名稱不能使用 Windows 保留裝置名稱（CON、PRN、AUX、NUL、COM0–COM9、LPT0–LPT9、COM¹–COM³、LPT¹–LPT³）。",
+        ],
+        ["Saves.Edit.NameErr.EscapedFileNameTooLong"] = [
+            "The escaped file name plus .cok.cid exceeds {0} characters (reserved characters expand to %XX).",
+            "转义后的文件名加上 .cok.cid 超过 {0} 个字符（保留字符会展开为 %XX）。",
+            "轉義後的檔名加上 .cok.cid 超過 {0} 個字元（保留字元會展開為 %XX）。",
+        ],
+        ["Saves.Edit.Err.TargetExists"] = [
+            "A file (or .cok.cid) with that name already exists in the same folder: {0}",
+            "同目录已存在同名文件（或其 .cok.cid）：{0}",
+            "同目錄已存在同名檔案（或其 .cok.cid）：{0}",
+        ],
+        ["Saves.Edit.Err.NotInScan"] = [
+            "File was not found in the local Saves/ or Maps/ scan (subscribed files under .cache/Mods and hidden files cannot be edited): {0}",
+            "未在本地 Saves/ 或 Maps/ 扫描结果中找到该文件（.cache/Mods 下的订阅文件及隐藏文件不可编辑）：{0}",
+            "未在本機 Saves/ 或 Maps/ 掃描結果中找到該檔案（.cache/Mods 下的訂閱檔案及隱藏檔案不可編輯）：{0}",
+        ],
+        ["Saves.Edit.Err.WrongKind"] = [
+            "The file type does not match this operation.",
+            "文件类型与当前操作不匹配。",
+            "檔案類型與目前操作不相符。",
+        ],
+        ["Saves.Edit.Err.MissingFile"] = [
+            "The file no longer exists on disk.",
+            "磁盘上已找不到该文件。",
+            "磁碟上已找不到該檔案。",
+        ],
+        ["Saves.Edit.Err.BackupReadOnly"] = [
+            "The existing backup file is read-only, so replacement was refused: {0}",
+            "已有备份文件为只读，已拒绝覆盖：{0}",
+            "已有備份檔案為唯讀，已拒絕覆蓋：{0}",
+        ],
+        ["Saves.Edit.Err.UnsupportedLocale"] = [
+            "Unsupported language ID '{0}'. New .loc entries only allow the 12 official game locales.",
+            "不支持的语言代码“{0}”。新建 .loc 仅允许 12 种官方游戏语言。",
+            "不支援的語言代號「{0}」。新建 .loc 僅允許 12 種官方遊戲語言。",
+        ],
+        ["Saves.Edit.Err.UneditableLocale"] = [
+            "Cannot edit language '{0}': its .loc file has problems, so it is locked read-only ({1}).",
+            "无法编辑语言“{0}”，其 .loc 文件存在异常已锁定只读（{1}）。",
+            "無法編輯語言「{0}」，其 .loc 檔案存在異常已鎖定唯讀（{1}）。",
+        ],
+        ["Saves.Edit.Err.VerifyFailed"] = [
+            "The rewritten file failed verification, so the original map was not replaced ({0}).",
+            "改写后的文件未通过完整性检查，未替换原地图（{0}）。",
+            "改寫後的檔案未通過完整性檢查，未取代原地圖（{0}）。",
+        ],
+        ["Saves.Edit.Err.Io"] = [
+            "File operation failed: {0}",
+            "文件操作失败：{0}",
+            "檔案操作失敗：{0}",
+        ],
+        ["Saves.Edit.Err.RollbackFailed"] = [
+            "Renaming .cok.cid failed and rolling back .cok also failed ({0}). Check the folder manually: {1}",
+            "重命名 .cok.cid 失败，且自动回滚 .cok 也失败（{0}）。请手动检查目录：{1}",
+            "重新命名 .cok.cid 失敗，且自動回滾 .cok 也失敗（{0}）。請手動檢查目錄：{1}",
+        ],
+        ["Saves.Edit.Err.ReplaceRestored"] = [
+            "Replacing the map file failed ({0}). The backup was restored to the original path automatically.\nOriginal: {1}\nBackup: {2}",
+            "替换地图文件失败（{0}），已自动将备份还原回原路径。\n原路径：{1}\n备份：{2}",
+            "取代地圖檔案失敗（{0}），已自動將備份還原回原路徑。\n原路徑：{1}\n備份：{2}",
+        ],
+        ["Saves.Edit.Err.ReplaceCritical"] = [
+            "Replacing the map file failed ({0}), and automatic restore did not complete. Temporary files were kept for recovery:\nOriginal: {1}\nBackup: {2}\nTemp: {3}",
+            "替换地图文件失败（{0}），且未能自动还原。已保留相关文件供手动恢复：\n原路径：{1}\n备份：{2}\n临时文件：{3}",
+            "取代地圖檔案失敗（{0}），且未能自動還原。已保留相關檔案供手動復原：\n原路徑：{1}\n備份：{2}\n暫存檔案：{3}",
+        ],
 
         // === 存档与地图：模式与关系 ===
         ["Saves.ModeVanilla"] = ["{0} (vanilla)", "{0}（原版）", "{0}（原版）"],

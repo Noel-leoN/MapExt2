@@ -7,6 +7,7 @@ using MapExTools.Core.Diagnostics;
 using MapExTools.Core.Integrity;
 using MapExTools.Core.Launch;
 using MapExTools.Core.Localization;
+using MapExTools.Core.Packages;
 using MapExTools.Core.Paths;
 using MapExtPDX.MapExt.Core;
 
@@ -74,6 +75,10 @@ public sealed class CommandLineRunner
             _output.WriteLine(CommandLineText.Usage(_language));
             return ExitCodes.Success;
         }
+
+        // W11：独立的存档／地图文件操作，不读写 MapExtPDX.coc
+        if (options.HasPackageOperation)
+            return RunPackageOperation(options);
 
         // 目标值：--reset 先铺默认值，单项选项覆盖其上
         var target = new Dictionary<string, object>(StringComparer.Ordinal);
@@ -290,6 +295,104 @@ public sealed class CommandLineRunner
         // 6. 执行启动（D16：诊断失败时仍启动，但 Launch 返回 GameRunning(2) 时以 2 为准不被 1 覆盖）
         int code = options.Launch ? Launch() : ExitCodes.Success;
         return code == ExitCodes.GameRunning ? code : diagnosticsFailed ? ExitCodes.Error : code;
+    }
+
+    private int RunPackageOperation(CommandLineOptions options)
+    {
+        if (options.RenameSave != null)
+        {
+            if (!TryResolvePackagePath(options.RenameSave, out string fullPath))
+                return ExitCodes.Error;
+
+            PackageRenameResult res = PackageRenamer.RenameSave(_context.Paths, fullPath, options.NewName ?? string.Empty, _context.IsGameRunning);
+            return EmitRenameResult(res);
+        }
+
+        if (options.PrefixSaveMode != null)
+        {
+            if (!TryResolvePackagePath(options.PrefixSaveMode, out string fullPath))
+                return ExitCodes.Error;
+
+            PackageRenameResult res = PackageRenamer.PrefixSaveMode(_context.Paths, fullPath, _context.IsGameRunning);
+            return EmitRenameResult(res);
+        }
+
+        if (options.EditMap != null)
+        {
+            if (!TryResolvePackagePath(options.EditMap, out string fullPath))
+                return ExitCodes.Error;
+
+            string localeId = options.MapLocale ?? _language;
+            var edits = new Dictionary<string, MapLocaleEdit>(StringComparer.OrdinalIgnoreCase)
+            {
+                [localeId] = MapLocaleEdit.FromNullable(options.MapTitle, options.MapDesc),
+            };
+            MapLocaleSaveResult res = MapLocaleEditor.SaveMapLocales(_context.Paths, fullPath, edits, _context.IsGameRunning);
+            string message = PackageEditText.FormatMapSaveResult(res, _context.Paths.Root, _language);
+            if (res.Status == MapLocaleSaveStatus.GameRunning)
+            {
+                _error.WriteLine(message);
+                return ExitCodes.GameRunning;
+            }
+
+            if (!res.IsSuccess)
+            {
+                _error.WriteLine(message);
+                return ExitCodes.Error;
+            }
+
+            _output.WriteLine(message);
+            if (res.Status == MapLocaleSaveStatus.Succeeded)
+            {
+                if (res.ClearedEnglishTitle)
+                    ErrorLine("Saves.Edit.EnTitleClearedWarning");
+                if (res.SameDisplayNamePaths is { Count: > 0 } same)
+                    ErrorLine("Saves.Edit.SameMapNameWarning", same.Count);
+            }
+
+            return ExitCodes.Success;
+        }
+
+        return ExitCodes.Error;
+    }
+
+    private int EmitRenameResult(PackageRenameResult res)
+    {
+        string message = PackageEditText.FormatRenameResult(res, _context.Paths.Root, _language);
+        if (res.Status == PackageRenameStatus.GameRunning)
+        {
+            _error.WriteLine(message);
+            return ExitCodes.GameRunning;
+        }
+
+        if (!res.IsSuccess)
+        {
+            _error.WriteLine(message);
+            return ExitCodes.Error;
+        }
+
+        _output.WriteLine(message);
+        if (res.Status == PackageRenameStatus.Succeeded && res.IsAutoSave)
+            ErrorLine("Saves.Edit.AutoSaveWarning");
+        return ExitCodes.Success;
+    }
+
+    private bool TryResolvePackagePath(string rawPath, out string fullPath)
+    {
+        try
+        {
+            string trimmed = rawPath.Trim();
+            fullPath = Path.IsPathRooted(trimmed)
+                ? Path.GetFullPath(trimmed)
+                : Path.GetFullPath(Path.Combine(_context.Paths.Root, trimmed));
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            ErrorLine("Cli.Error", ex.Message);
+            fullPath = string.Empty;
+            return false;
+        }
     }
 
     private bool _activationOutcomePrinted;

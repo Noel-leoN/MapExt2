@@ -8,8 +8,10 @@ using MapExTools.Core.Config;
 using MapExTools.Core.Integrity;
 using MapExTools.Core.Launch;
 using MapExTools.Core.Localization;
+using MapExTools.Core.Packages;
 using MapExTools.Core.Paths;
 using MapExTools.Tests.Conflicts;
+using MapExTools.Tests.Packages;
 
 namespace MapExTools.Tests.CommandLine;
 
@@ -744,6 +746,92 @@ public sealed class CommandLineRunnerTests : IDisposable
         (int brokenCode, _, string brokenErr) = RunSplit("--check-integrity");
         Assert.Equal(ExitCodes.Error, brokenCode);
         Assert.False(string.IsNullOrWhiteSpace(brokenErr));
+    }
+
+    [Fact]
+    public void PackageRenameAndPrefix_WorkWithRelativePath_EmitAutoSaveWarning_AndRespectGameRunning()
+    {
+        string savePath = Path.Combine(Paths.SavesDir, "Slot", "AutoCity.cok");
+        string json = CokTestData.SaveJson(["MapExt2", "MapEXT_CoreValue=4"]).Replace("\"autoSave\":false", "\"autoSave\":true");
+        new CokBuilder()
+            .Asset("City.SaveGameMetadata", CokTestData.Utf8WithBom(json), CokTestData.SaveGuid)
+            .Asset("City.SaveGameData", [1, 2, 3], CokTestData.DataGuid)
+            .Save(savePath);
+        File.WriteAllText(savePath + ".cid", CokTestData.SaveGuid);
+
+        // 游戏运行中返回 2 且不改动文件
+        _gameRunning = true;
+        (int runCode, _, string runErr) = RunSplit("--rename-save", "Saves/Slot/AutoCity.cok", "--new-name", "Renamed");
+        Assert.Equal(ExitCodes.GameRunning, runCode);
+        Assert.False(string.IsNullOrWhiteSpace(runErr));
+        Assert.True(File.Exists(savePath));
+
+        // 正常改名（不依赖 .coc 是否存在），自动存档在 stderr 输出警示
+        _gameRunning = false;
+        (int okCode, string okOut, string okErr) = RunSplit("--rename-save", "Saves/Slot/AutoCity.cok", "--new-name", "Renamed #1");
+        Assert.Equal(ExitCodes.Success, okCode);
+        Assert.Contains("Renamed #1", okOut);
+        Assert.Contains(Text("Saves.Edit.AutoSaveWarning"), okErr);
+        string renamedPath = Path.Combine(Paths.SavesDir, "Slot", "Renamed %231.cok");
+        Assert.True(File.Exists(renamedPath));
+        Assert.True(File.Exists(renamedPath + ".cid"));
+
+        // 一键模式前缀（支持绝对路径）
+        (int preCode, string preOut, string preErr) = RunSplit("--prefix-save-mode", renamedPath);
+        Assert.Equal(ExitCodes.Success, preCode);
+        Assert.Contains("[57km] Renamed #1", preOut);
+        Assert.Contains(Text("Saves.Edit.AutoSaveWarning"), preErr);
+        string prefixedPath = Path.Combine(Paths.SavesDir, "Slot", "%5B57km%5D Renamed %231.cok");
+        Assert.True(File.Exists(prefixedPath));
+
+        // 再次加前缀返回 NoChanges (0) 且不报错
+        (int idemCode, string idemOut, string idemErr) = RunSplit("--prefix-save-mode", prefixedPath);
+        Assert.Equal(ExitCodes.Success, idemCode);
+        Assert.Contains(Text("Saves.Edit.NoChanges"), idemOut);
+        Assert.Equal(string.Empty, idemErr);
+
+        // 非法名称返回 Error (1)
+        (int badCode, _, string badErr) = RunSplit("--rename-save", prefixedPath, "--new-name", "~bad");
+        Assert.Equal(ExitCodes.Error, badCode);
+        Assert.False(string.IsNullOrWhiteSpace(badErr));
+    }
+
+    [Fact]
+    public void EditMap_DefaultsToCliLocale_PrintsBackupPath_AndWarnsOnClearedEnTitleAndSameName()
+    {
+        const string metaGuid = "10000000000000000000000000000001";
+        const string dataGuid = "10000000000000000000000000000002";
+        const string enGuid = "20000000000000000000000000000001";
+        Assert.True(LocaleAssetReader.TryCreateOfficialDocument("en-US", out LocaleAssetDocument? enDoc));
+        enDoc = LocaleAssetReader.WithKeyUpdated(enDoc!, "Maps.MAP_TITLE[River]", "River EN");
+
+        string map1 = Path.Combine(Paths.MapsDir, "River1.cok");
+        string map2 = Path.Combine(Paths.MapsDir, "River2.cok");
+        new CokBuilder()
+            .Asset("River.MapMetadata", CokTestData.Utf8WithBom(CokTestData.MapJson("River", "3288334336", [enGuid])), metaGuid)
+            .Asset("River.MapData", [1, 2, 3, 4], dataGuid)
+            .Asset("River_en-US.loc", LocaleAssetReader.Write(enDoc), enGuid)
+            .Save(map1);
+        File.Copy(map1, map2);
+
+        // 省略 --map-locale 时默认取当前 CLI 语言（zh-HANS）
+        (int code1, string out1, string err1) = RunSplit("--edit-map", "Maps/River1.cok", "--map-title", "江城", "--map-desc", "多行说明");
+        Assert.Equal(ExitCodes.Success, code1);
+        Assert.Contains("zh-HANS", out1);
+        Assert.Contains(".River1.cok.mapextools.bak", out1);
+        Assert.Contains("1", err1); // 同名地图警告
+        Assert.Equal("江城", CokPackageReader.Read(map1, PackageFolder.Maps).Map!.Titles["zh-HANS"]);
+
+        // 显式清空 en-US 标题：删键并输出英文标题清空警告
+        (int code2, _, string err2) = RunSplit("--edit-map", "Maps/River1.cok", "--map-locale", "en-US", "--map-title=");
+        Assert.Equal(ExitCodes.Success, code2);
+        Assert.Contains(Text("Saves.Edit.EnTitleClearedWarning"), err2);
+        Assert.False(CokPackageReader.Read(map1, PackageFolder.Maps).Map!.Titles.ContainsKey("en-US"));
+
+        // 游戏运行中返回 2
+        _gameRunning = true;
+        (int code3, _, _) = RunSplit("--edit-map", "Maps/River1.cok", "--map-title", "Blocked");
+        Assert.Equal(ExitCodes.GameRunning, code3);
     }
 
     private static byte[] BuildMinimalPlainLib(string asmName) =>
