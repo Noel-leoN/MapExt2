@@ -44,9 +44,10 @@ public partial class CommandLineTextTests
             columns.Add(CommandLineText.DisplayWidth(line[..match.Groups["text"].Index]));
         }
 
-        // 9 个设定、--reset、--launch、--show、--check-conflicts、--check-integrity、--list-playsets、--list-mods、--playset、--activate-playset、--lang、--help、
+        // 9 个设定、--reset、--launch、--show、--check-conflicts、--check-integrity、--list-playsets、--list-mods、
+        // --playset、--activate-playset、--enable-mod、--disable-mod、--lang、--help、
         // 7 个存档／地图文件选项、--user-data、--game-process
-        Assert.Equal(CommandLineParser.SettingOptions.Count + 20, rows);
+        Assert.Equal(CommandLineParser.SettingOptions.Count + 22, rows);
         Assert.Single(columns);
     }
 }

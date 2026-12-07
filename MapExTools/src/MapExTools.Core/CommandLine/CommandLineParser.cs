@@ -32,12 +32,15 @@ public enum CommandLineErrorKind
 /// <summary>命令行参数有误。界面与命令行用 <see cref="GetMessage"/> 取当前语言的文字。</summary>
 public sealed class CommandLineException : Exception
 {
-    public CommandLineException(CommandLineErrorKind kind, string option, string? value = null)
-        : base(BuildMessage(UiLanguage.English, kind, option, value))
+    private readonly string? _messageKey;
+
+    public CommandLineException(CommandLineErrorKind kind, string option, string? value = null, string? messageKey = null)
+        : base(BuildMessage(UiLanguage.English, kind, option, value, messageKey))
     {
         Kind = kind;
         Option = option;
         Value = value;
+        _messageKey = messageKey;
     }
 
     public CommandLineErrorKind Kind { get; }
@@ -46,10 +49,10 @@ public sealed class CommandLineException : Exception
 
     public string? Value { get; }
 
-    public string GetMessage(string language) => BuildMessage(language, Kind, Option, Value);
+    public string GetMessage(string language) => BuildMessage(language, Kind, Option, Value, _messageKey);
 
-    private static string BuildMessage(string language, CommandLineErrorKind kind, string option, string? value) =>
-        string.Format(CultureInfo.InvariantCulture, Strings.Get(language, "Cli.Err." + kind), option, value ?? string.Empty);
+    private static string BuildMessage(string language, CommandLineErrorKind kind, string option, string? value, string? messageKey) =>
+        string.Format(CultureInfo.InvariantCulture, Strings.Get(language, messageKey ?? ("Cli.Err." + kind)), option, value ?? string.Empty);
 }
 
 /// <summary>一个 MapExt 启动设定对应的命令行选项，如 <c>--demand</c> 对应 <c>EnableDemandEcoSystem</c>。</summary>
@@ -74,11 +77,20 @@ public sealed class CommandLineOptions
 
     public bool ListMods { get; init; }
 
-    /// <summary><c>--playset</c>：只读检查目标播放集的 ID 或名称（仅配合 <c>--check-conflicts</c>、<c>--check-integrity</c> 或 <c>--list-mods</c> 使用）。</summary>
+    /// <summary><c>--playset</c>：指定要读取或修改启用状态的本地播放集 ID 或名称（不切换当前播放集）。</summary>
     public string? Playset { get; init; }
 
     /// <summary><c>--activate-playset</c>：切换游戏当前激活的本地播放集 ID 或名称（游戏运行时拒绝）。</summary>
     public string? ActivatePlayset { get; init; }
+
+    /// <summary><c>--enable-mod</c>：要在目标或当前播放集中启用的 PDX 模组正整数编号（去重保序）。</summary>
+    public IReadOnlyList<string> EnableMods { get; init; } = [];
+
+    /// <summary><c>--disable-mod</c>：要在目标或当前播放集中禁用的 PDX 模组正整数编号（去重保序）。</summary>
+    public IReadOnlyList<string> DisableMods { get; init; } = [];
+
+    /// <summary>是否包含播放集模组启用/禁用操作（D9）。</summary>
+    public bool HasModToggle => EnableMods.Count > 0 || DisableMods.Count > 0;
 
     /// <summary><c>--lang</c>，已换成规范的语言代码。</summary>
     public string? Language { get; init; }
@@ -121,7 +133,7 @@ public sealed class CommandLineOptions
     /// </summary>
     public bool IsCommandMode =>
         Help || Show || Reset || Launch || CheckConflicts || CheckIntegrity || ListPlaysets || ListMods
-        || Playset != null || ActivatePlayset != null || Settings.Count > 0
+        || Playset != null || ActivatePlayset != null || HasModToggle || Settings.Count > 0
         || HasPackageOperation || NewName != null || MapLocale != null || MapTitle != null || MapDesc != null;
 }
 
@@ -160,7 +172,12 @@ public static class CommandLineParser
 
         bool help = false, show = false, reset = false, launch = false, checkConflicts = false, checkIntegrity = false;
         bool listPlaysets = false, listMods = false;
-        string? language = null, userData = null, gameProcess = null, playset = null, playsetWritten = null, activatePlayset = null;
+        string? language = null, userData = null, gameProcess = null, playset = null, playsetWritten = null;
+        string? activatePlayset = null, activatePlaysetWritten = null, firstToggleWritten = null;
+        var enableMods = new List<string>();
+        var enableSet = new HashSet<string>(StringComparer.Ordinal);
+        var disableMods = new List<string>();
+        var disableSet = new HashSet<string>(StringComparer.Ordinal);
         string? renameSave = null, renameSaveWritten = null, newName = null, newNameWritten = null;
         string? prefixSaveMode = null, prefixSaveWritten = null;
         string? editMap = null, editMapWritten = null, mapLocale = null, mapLocaleWritten = null;
@@ -191,10 +208,12 @@ public static class CommandLineParser
                           or "--check-conflicts" or "--check-integrity" or "--list-playsets" or "--list-mods";
             if (setting == null && !isFlag && name is not (
                     "--lang" or "--user-data" or "--game-process" or "--playset" or "--activate-playset"
+                    or "--enable-mod" or "--disable-mod"
                     or "--rename-save" or "--new-name" or "--prefix-save-mode"
                     or "--edit-map" or "--map-locale" or "--map-title" or "--map-desc"))
                 throw new CommandLineException(CommandLineErrorKind.Unknown, written);
-            if (!seen.Add(name))
+            bool repeatable = name is "--enable-mod" or "--disable-mod";
+            if (!repeatable && !seen.Add(name))
                 throw new CommandLineException(CommandLineErrorKind.Duplicate, written);
 
             if (isFlag)
@@ -258,6 +277,17 @@ public static class CommandLineParser
                     break;
                 case "--activate-playset":
                     activatePlayset = string.IsNullOrWhiteSpace(value) ? throw Invalid(written, value) : value.Trim();
+                    activatePlaysetWritten = written;
+                    firstOtherOpWritten ??= written;
+                    break;
+                case "--enable-mod":
+                    ParseModIds(written, value, enableMods, enableSet);
+                    firstToggleWritten ??= written;
+                    firstOtherOpWritten ??= written;
+                    break;
+                case "--disable-mod":
+                    ParseModIds(written, value, disableMods, disableSet);
+                    firstToggleWritten ??= written;
                     firstOtherOpWritten ??= written;
                     break;
                 case "--rename-save":
@@ -322,12 +352,31 @@ public static class CommandLineParser
             if (editMap != null && mapTitle == null && mapDesc == null)
                 throw new CommandLineException(CommandLineErrorKind.RequiresOption, editMapWritten ?? "--edit-map", "--map-title / --map-desc");
 
-            if (playset != null && !checkConflicts && !checkIntegrity && !listMods)
+            bool hasModToggle = enableMods.Count > 0 || disableMods.Count > 0;
+            if (hasModToggle)
+            {
+                foreach (string id in enableMods)
+                {
+                    if (disableSet.Contains(id))
+                        throw new CommandLineException(CommandLineErrorKind.InvalidValue, id, messageKey: "Cli.Toggle.ConflictingModId");
+                }
+
+                if (activatePlayset != null)
+                {
+                    throw new CommandLineException(
+                        CommandLineErrorKind.MutuallyExclusive,
+                        firstToggleWritten ?? "--enable-mod",
+                        activatePlaysetWritten ?? "--activate-playset",
+                        messageKey: "Cli.Toggle.ConflictWithActivate");
+                }
+            }
+
+            if (playset != null && !checkConflicts && !checkIntegrity && !listMods && !hasModToggle)
             {
                 throw new CommandLineException(
                     CommandLineErrorKind.RequiresOption,
                     playsetWritten ?? "--playset",
-                    "--check-conflicts / --check-integrity / --list-mods");
+                    "--check-conflicts / --check-integrity / --list-mods / --enable-mod / --disable-mod");
             }
         }
 
@@ -343,6 +392,8 @@ public static class CommandLineParser
             ListMods = listMods,
             Playset = playset,
             ActivatePlayset = activatePlayset,
+            EnableMods = enableMods,
+            DisableMods = disableMods,
             RenameSave = renameSave,
             NewName = newName,
             PrefixSaveMode = prefixSaveMode,
@@ -448,6 +499,34 @@ public static class CommandLineParser
         if (i + 1 >= args.Count || args[i + 1].StartsWith("--", StringComparison.Ordinal))
             throw new CommandLineException(CommandLineErrorKind.MissingValue, option);
         return args[++i];
+    }
+
+    private static void ParseModIds(string written, string rawValue, List<string> ordered, HashSet<string> seen)
+    {
+        if (string.IsNullOrWhiteSpace(rawValue))
+            throw new CommandLineException(CommandLineErrorKind.InvalidValue, written, rawValue, messageKey: "Cli.Toggle.InvalidModId");
+
+        string[] parts = rawValue.Split(',');
+        foreach (string part in parts)
+        {
+            string trimmed = part.Trim();
+            if (trimmed.Length == 0 || trimmed[0] == '0' || !IsAllAsciiDigits(trimmed))
+                throw new CommandLineException(CommandLineErrorKind.InvalidValue, written, part, messageKey: "Cli.Toggle.InvalidModId");
+
+            if (seen.Add(trimmed))
+                ordered.Add(trimmed);
+        }
+    }
+
+    private static bool IsAllAsciiDigits(string text)
+    {
+        foreach (char c in text)
+        {
+            if (!char.IsAsciiDigit(c))
+                return false;
+        }
+
+        return true;
     }
 
     private static CommandLineException Invalid(string option, string value) =>

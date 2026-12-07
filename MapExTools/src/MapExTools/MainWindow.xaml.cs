@@ -85,6 +85,8 @@ public partial class MainWindow : Window
     {
         OptionsPage.CommitPendingNumberBoxes();
         Keyboard.ClearFocus();
+        if (!ConflictsPage.ConfirmDiscardPendingToggles())
+            return;
         if (!InstallLocationService.PinAndStart(this, confirm: true, App.Services.Coc.HasUnsavedChanges))
             return;
 
@@ -100,11 +102,15 @@ public partial class MainWindow : Window
         // 关窗前先让聚焦的数字框失焦并提交待定文本，避免未按回车的输入被静默丢弃
         OptionsPage.CommitPendingNumberBoxes();
         Keyboard.ClearFocus();
-        if (!App.Services.Coc.HasUnsavedChanges)
-            return;
-
-        if (MessageBox.Show(this, Loc.Instance["Startup.ConfirmClose"], Loc.Instance["App.Title"],
+        if (App.Services.Coc.HasUnsavedChanges &&
+            MessageBox.Show(this, Loc.Instance["Startup.ConfirmClose"], Loc.Instance["App.Title"],
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        if (!ConflictsPage.ConfirmDiscardPendingToggles())
         {
             e.Cancel = true;
         }

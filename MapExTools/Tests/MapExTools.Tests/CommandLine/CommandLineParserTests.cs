@@ -269,4 +269,49 @@ public class CommandLineParserTests
     {
         Assert.Equal(kind, Fails(args).Kind);
     }
+
+    [Fact]
+    public void ModToggle_RepeatableCommaSeparated_DedupesAndCombinesWithPlaysetAndSettings()
+    {
+        CommandLineOptions opts = CommandLineParser.Parse(
+        [
+            "--playset", "Main",
+            "--enable-mod", "100, 200",
+            "--enable-mod=200,300",
+            "--disable-mod", "400",
+            "--disable-mod", "500,400",
+            "--mode", "ModeA",
+            "--launch",
+        ]);
+
+        Assert.True(opts.IsCommandMode);
+        Assert.True(opts.HasModToggle);
+        Assert.Equal("Main", opts.Playset);
+        Assert.Equal(["100", "200", "300"], opts.EnableMods);
+        Assert.Equal(["400", "500"], opts.DisableMods);
+        Assert.True(opts.Launch);
+        Assert.Equal("ModeA", opts.Settings["PatchModeChoice"]);
+    }
+
+    [Theory]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--enable-mod", "0")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--enable-mod", "01")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--enable-mod", "-5")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--enable-mod", "abc")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--enable-mod", "100,")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--disable-mod", ",100")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--disable-mod", "   ")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--enable-mod", "100", "--disable-mod", "100")]
+    [InlineData(CommandLineErrorKind.InvalidValue, "--enable-mod", "10,20", "--disable-mod", "30,20")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--enable-mod", "100", "--activate-playset", "Main")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--disable-mod", "100", "--activate-playset", "Main")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--enable-mod", "100", "--rename-save", "Saves/a.cok", "--new-name", "b")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--disable-mod", "100", "--prefix-save-mode", "Saves/a.cok")]
+    [InlineData(CommandLineErrorKind.MutuallyExclusive, "--enable-mod", "100", "--edit-map", "Maps/m.cok", "--map-title", "T")]
+    public void ModToggle_Errors(CommandLineErrorKind kind, params string[] args)
+    {
+        CommandLineException ex = Fails(args);
+        Assert.Equal(kind, ex.Kind);
+        Assert.False(string.IsNullOrWhiteSpace(ex.GetMessage(UiLanguage.SimplifiedChinese)));
+    }
 }

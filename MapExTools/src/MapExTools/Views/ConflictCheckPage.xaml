@@ -182,9 +182,37 @@
 
             <!-- 子视图 2：播放集与本地模组完整虚拟化列表 -->
             <Grid x:Name="ModListContentHost" Visibility="Collapsed">
-                <TextBlock x:Name="ModListEmptyText" Visibility="Collapsed" Margin="14,18,14,0" FontSize="13"
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- 待应用改动栏（D4：先勾选后一次应用，按 SyncKind 显示云同步说明） -->
+                <Border x:Name="PendingToggleBar" Grid.Row="0" Visibility="Collapsed"
+                        Margin="0,0,0,6" Padding="12,8" CornerRadius="6" BorderThickness="1"
+                        Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                    <StackPanel>
+                        <DockPanel LastChildFill="True">
+                            <Button x:Name="DiscardTogglesButton" DockPanel.Dock="Right" Padding="10,4" Margin="8,0,0,0"
+                                    VerticalAlignment="Center" Click="OnDiscardTogglesClick"
+                                    Content="{Binding [Conflicts.Toggle.DiscardBtn], Source={x:Static svc:Loc.Instance}}" />
+                            <Button x:Name="ApplyTogglesButton" DockPanel.Dock="Right" Padding="12,4" Margin="12,0,0,0"
+                                    VerticalAlignment="Center" Click="OnApplyTogglesClick"
+                                    Style="{DynamicResource AccentButtonStyle}"
+                                    Content="{Binding [Conflicts.Toggle.ApplyBtn], Source={x:Static svc:Loc.Instance}}" />
+                            <TextBlock x:Name="PendingToggleCountText" FontSize="12.5" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <TextBlock x:Name="PendingToggleSyncText" FontSize="11.5" Margin="0,3,0,0"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="ModListEmptyText" Grid.Row="1" Visibility="Collapsed" Margin="14,18,14,0" FontSize="13"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                <ListBox x:Name="ModListBox" SelectionMode="Single"
+                <ListBox x:Name="ModListBox" Grid.Row="1" SelectionMode="Single"
                          VirtualizingPanel.IsVirtualizing="True"
                          VirtualizingPanel.VirtualizationMode="Recycling"
                          ScrollViewer.CanContentScroll="True"
@@ -199,26 +227,43 @@
                         <DataTemplate DataType="{x:Type views:ModListRowViewModel}">
                             <Grid Opacity="{Binding RowOpacity}" ToolTip="{Binding ToolTipText}">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="52" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
+                                <!-- 启用/禁用勾选框（通过 TwoWay setter 通知，兼容鼠标、键盘、屏幕阅读器/UIA TogglePattern 与 Recycling 回收） -->
+                                <CheckBox Grid.Column="0" MinWidth="0" Margin="0,0,8,0" VerticalAlignment="Center"
+                                          IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          IsEnabled="{Binding CanToggle}"
+                                          ToolTip="{Binding CheckBoxToolTip}"
+                                          ToolTipService.ShowOnDisabled="True"
+                                          AutomationProperties.Name="{Binding Title}" />
+
                                 <!-- 加载序号或 Mods\ 标记 -->
-                                <TextBlock Grid.Column="0" Text="{Binding OrderText}" FontSize="12"
+                                <TextBlock Grid.Column="1" Text="{Binding OrderText}" FontSize="12"
                                            VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
                                 <!-- 状态圆点 -->
-                                <Ellipse Grid.Column="1" Width="8" Height="8" Margin="0,0,10,0"
+                                <Ellipse Grid.Column="2" Width="8" Height="8" Margin="0,0,10,0"
                                          VerticalAlignment="Center" Fill="{Binding DotBrush}" />
 
-                                <!-- 标题、版本与次要元数据行 -->
-                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <!-- 标题、待应用标记、版本与次要元数据行 -->
+                                <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,12,0">
                                     <WrapPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold"
                                                    Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <Border CornerRadius="4" Padding="5,0.5" Margin="0,0,6,0" BorderThickness="1"
+                                                VerticalAlignment="Center"
+                                                Visibility="{Binding PendingVisibility}"
+                                                Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                                                BorderBrush="{DynamicResource SystemFillColorCautionBrush}">
+                                            <TextBlock Text="{Binding PendingTagText}" FontSize="10.5" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                                        </Border>
                                         <TextBlock Text="{Binding VersionText}" FontSize="12"
                                                    Visibility="{Binding VersionVisibility}"
                                                    VerticalAlignment="Center"
@@ -231,7 +276,7 @@
                                 </StackPanel>
 
                                 <!-- 右侧冲突等级徽标、加载状态与物理来源 -->
-                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Background="{Binding ConflictBadgeBrush}" CornerRadius="4" Padding="6,1.5"
                                             Margin="0,0,8,0" VerticalAlignment="Center"
                                             Visibility="{Binding ConflictBadgeVisibility}">

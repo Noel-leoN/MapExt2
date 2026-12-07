@@ -618,6 +618,92 @@ public sealed class PlaysetModScannerTests : IDisposable
             tb.CreateType();
         });
 
+    [Fact]
+    public void Scan_ResolvesSyncKindAndDeclaredModDependencies()
+    {
+        Directory.CreateDirectory(_paths.ModsCacheDir);
+        File.WriteAllText(_paths.PdxModsCacheFile, """
+            {
+              "items": [
+                {
+                  "source": "pdx_mods",
+                  "id": "86944",
+                  "version": "10",
+                  "displayName": "ModWithDeps",
+                  "dependencies": [
+                    { "id": "111", "type": "MOD", "displayName": "LibA" },
+                    { "id": "999", "type": "DLC", "displayName": "SomeDLC" },
+                    { "id": "111", "type": "mod", "displayName": "LibA dup" },
+                    { "id": "222", "type": "MOD", "displayName": "LibB" }
+                  ]
+                }
+              ]
+            }
+            """);
+
+        File.WriteAllText(_paths.PlaysetSyncFile, """
+            {
+              "playsets": [
+                { "id": "ps-insync", "backends": [{ "id": "pdx_mods", "playsetId": "10", "lastSyncedAt": "2026-12-07T12:00:00.000Z" }] },
+                { "id": "ps-insync", "backends": [{ "id": "pdx_mods", "playsetId": "999", "lastSyncedAt": null }] },
+                { "id": "ps-out", "backends": [{ "id": "pdx_mods", "playsetId": "11", "lastSyncedAt": "2026-12-07T11:59:54.000Z" }] },
+                { "id": "ps-follow", "backends": [{ "id": "pdx_mods", "playsetId": "12", "lastSyncedAt": null, "follow": { "version": "3" } }] }
+              ]
+            }
+            """);
+
+        File.WriteAllText(_paths.PlaysetConfigFile, """
+            {
+              "configVersion": 1,
+              "activePlaysetId": "ps-insync",
+              "playsets": [
+                {
+                  "id": "ps-insync",
+                  "modifiedAt": "2026-12-07T12:00:05.000Z",
+                  "presentation": { "name": "InSyncBoundary" },
+                  "mods": [{ "source": "pdx_mods", "sourceId": "86944", "isEnabled": false }]
+                },
+                {
+                  "id": "ps-out",
+                  "modifiedAt": "2026-12-07T12:00:00.000Z",
+                  "presentation": { "name": "OutOfSync" },
+                  "mods": []
+                },
+                {
+                  "id": "ps-follow",
+                  "modifiedAt": "2026-12-07T12:00:00.000Z",
+                  "presentation": { "name": "Followed" },
+                  "mods": []
+                },
+                {
+                  "id": "ps-immut",
+                  "isImmutable": true,
+                  "presentation": { "name": "Immutable" },
+                  "mods": []
+                },
+                {
+                  "id": "ps-local",
+                  "presentation": { "name": "LocalOnly" },
+                  "mods": []
+                }
+              ]
+            }
+            """);
+
+        PlaysetScanResult scan = PlaysetModScanner.Scan(_paths, gameDir: null);
+        Dictionary<string, PlaysetSummary> byId = scan.EffectiveAvailablePlaysets.ToDictionary(p => p.Id, StringComparer.Ordinal);
+
+        Assert.Equal(PlaysetSyncKind.InSync, byId["ps-insync"].SyncKind);
+        Assert.Equal("10", byId["ps-insync"].BackendPlaysetId);
+        Assert.Equal(PlaysetSyncKind.OutOfSync, byId["ps-out"].SyncKind);
+        Assert.Equal(PlaysetSyncKind.Subscribed, byId["ps-follow"].SyncKind);
+        Assert.Equal(PlaysetSyncKind.Subscribed, byId["ps-immut"].SyncKind);
+        Assert.Equal(PlaysetSyncKind.LocalOnly, byId["ps-local"].SyncKind);
+
+        PlaysetModListItem modItem = Assert.Single(scan.EffectiveAllModItems, m => m.PdxModId == "86944");
+        Assert.Equal(["111", "222"], modItem.EffectiveDeclaredModDependencies);
+    }
+
     private static void DefineIModMethods(TypeBuilder tb, SyntheticModBuilder.StubEnvironment env)
     {
         Type updateSysType = env.GameAsm.GetType("Game.UpdateSystem")!;

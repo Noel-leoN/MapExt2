@@ -6,7 +6,7 @@
 
 1. **Launch & setup:** Switch MapExt's map size mode (`57km` / `43km` / `28km` / `114km` / vanilla `14km`), toggle the 10 quick switches (economy master switch, 6 economy system groups, and 3 save conversion / load check / world backdrop options), and launch `Cities2.exe` straight to the Main Menu while skipping the Paradox Launcher — no Steam `%command%` setup required.
 2. **MapEx settings:** Edit all 65 persistent MapExt OptionUI settings offline before starting the game (Core & conversion, Performance & tools, Pathfinding limits, Economy behavior, Land value & rent, UI & developer), with search by label or key, per-item/per-group/full reset, and safe atomic writes to `MapExtPDX.coc` (saved changes apply the next time the game starts).
-3. **Mod Manager (conflict check, mod list, and mod anomaly check):** Preview any local playset (active or inactive) together with the local `Mods\` folder, switch the game's active playset locally while the game is closed (with `.bak` backup, SDK lock/version checks, and a direct link to Paradox Mods on the web), browse a full virtualized mod list (with status/source filtering and one-click Markdown export), and run static conflict checks against MapExt's replaced systems, patch targets, and lifecycle rules (dynamically re-evaluated for the selected map mode and economy toggles, with one-click toggles for avoidable economy groups and pre-launch hard-conflict confirmation). Also includes a separate, manual-only **Mod anomaly check (experimental)** sub-view (zero startup or routine conflict-check overhead) that inspects enabled mod DLLs in the selected playset and local `Mods\` folder (read-only, within the user data folder) for obfuscation or packing, damaged structure, misused game or Harmony file names, unofficial `0Harmony 2.2.2`, low-level native memory APIs, or runtime code loading, and exports a Markdown report. *Experimental: results are based on static traits and may include false positives or misses. For reference only.*
+3. **Mod Manager (conflict check, mod list, and mod anomaly check):** Preview any local playset (active or inactive) together with the local `Mods\` folder, switch the game's active playset or enable/disable mods inside any local playset while the game is closed (batch check-and-apply in Mod list plus one-click disable on conflict cards, with `.bak` backup, SDK lock/version checks, and high-risk dependency/MapExt confirmations; edits to your own playsets advance `modifiedAt` so the game syncs them to your Paradox account on the next online launch, while subscribed playsets and `local`-source entries stay local only; local `Mods\` folders are excluded), browse a full virtualized mod list (with status/source filtering and one-click Markdown export), and run static conflict checks against MapExt's replaced systems, patch targets, and lifecycle rules (dynamically re-evaluated for the selected map mode and economy toggles, with one-click toggles for avoidable economy groups and pre-launch hard-conflict confirmation). Also includes a separate, manual-only **Mod anomaly check (experimental)** sub-view (zero startup or routine conflict-check overhead) that inspects enabled mod DLLs in the selected playset and local `Mods\` folder (read-only, within the user data folder) for obfuscation or packing, damaged structure, misused game or Harmony file names, unofficial `0Harmony 2.2.2`, low-level native memory APIs, or runtime code loading, and exports a Markdown report. *Experimental: results are based on static traits and may include false positives or misses. For reference only.*
 4. **Log diagnostics:** One-screen run summary (`MapExtPDX.log` settings in effect / CoreValue, Burst compiler state, runtime conflicts and diagnostics, auto-disabled groups, last load check results, `SceneFlow.log` command line, and `Player.log` errors/exit state), auto-scroll viewer, and one-click Markdown diagnostic report copy.
 5. **Saves & maps (`.cok`):** Scan local `.cok` saves and maps with ZSTD preview rendering, unescaped save names, localized map titles and description summaries, mode compatibility status (`Match` / `Convertible` / `Stretched` / `Mismatch`), and one-click mode switching before starting the game. While the game is closed, also supports safe local save renaming (outer `.cok` and paired `.cok.cid`, automatic `%XX` escaping, one-click `[XXkm]` mode tag) and offline local map `.loc` title/description editing with a single automatic `.bak` backup.
 6. **Heightmaps:** Inspect 16-bit unsigned grayscale/RGBA `.png` and `.tif`/`.tiff` heightmaps before importing into the Map Editor — validating native `4096x4096` files as well as non-`4096` sizes up to `8192x8192` that MapExt automatically bilinearly resamples (noting possible detail softening) — with raw grayscale, 0.5%–99.5% auto-stretched contrast, sea-level layered hypsometric tinting, zoom/pan, and per-pixel elevation readout.
@@ -56,7 +56,7 @@ If you double-click `MapExTools.exe` directly inside a `.zip` viewer (`%TEMP%`) 
 
 ### Updating and Uninstalling
 
-* **Updating:** Tool preferences (language, theme, font, game path, launch flags) are stored separately at `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json`. Every edit to `MapExtPDX.coc` writes a `MapExtPDX.coc.bak` backup first, and switching the active playset writes a `playset_config.json.bak` backup under `.cache\Mods\` first (close the game and other mod management tools before switching playsets). Overwriting `MapExTools.exe` (or clicking **Pin locally and create a desktop shortcut** from a newer download) preserves all settings.
+* **Updating:** Tool preferences (language, theme, font, game path, launch flags) are stored separately at `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json`. Every edit to `MapExtPDX.coc` writes a `MapExtPDX.coc.bak` backup first, and switching the active playset or enabling/disabling playset mods writes a `playset_config.json.bak` backup under `.cache\Mods\` first (close the game and other mod management tools before editing playsets; enabling/disabling `pdx_mods` entries in your own playsets also updates `modifiedAt` so Paradox Mods syncs the change to your account on the next online launch — if the cloud copy also changed, or after back-to-back offline edits without an unmodified online launch in between due to PDX SDK timestamp lag, the game shows a sync conflict prompt; choose to keep local to upload safely). Overwriting `MapExTools.exe` (or clicking **Pin locally and create a desktop shortcut** from a newer download) preserves all settings.
 * **Uninstalling:** Delete the folder containing `MapExTools.exe` (e.g., `%LOCALAPPDATA%\Programs\MapExTools\`), delete `MapExTools.lnk` on your Desktop, and optionally delete `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json`. If you used the portable package, also delete `%TEMP%\.net\MapExTools\` (the unpacked runtime, one subfolder of about 120 MB per version).
 
 ---
@@ -71,7 +71,7 @@ On the **Saves & maps** page, MapExTools can edit **local** `.cok` files under `
   * **Add mode tag** prepends or replaces the `[14km]` / `[28km]` / `[43km]` / `[57km]` / `[114km]` prefix based on the save's detected MapExt mode.
   * **Autosave boundary:** Renaming an autosave does **not** clear its internal `autoSave` flag. The game still rotates and may overwrite it during subsequent autosaves across cities (a warning is shown before applying).
 * **Local map title & description editing (`Edit text…`):**
-  * Updates `Maps.MAP_NAME[<displayName>]` and `Maps.MAP_DESCRIPTION[<displayName>]` in embedded `.loc` assets (staging multi-locale edits in memory and writing once on save). Supports editing existing locales and creating any of the 12 official game locales; line breaks are normalized to LF; clearing a field removes its key so the game falls back to `en-US` or the internal `displayName` (*note: clearing the `en-US` title may disable the Save button in the Map Editor*).
+  * Updates `Maps.MAP_TITLE[<displayName>]` and `Maps.MAP_DESCRIPTION[<displayName>]` in embedded `.loc` assets (staging multi-locale edits in memory and writing once on save). Supports editing existing locales and creating any of the 12 official game locales; line breaks are normalized to LF; clearing a field removes its key so the game falls back to `en-US` or the internal `displayName` (*note: clearing the `en-US` title may disable the Save button in the Map Editor*).
   * Repacks entries uncompressed (`Stored`), verifies CRC32 and readability, replaces atomically via `File.Replace`, and preserves the file's `LastWriteTime`. Malformed or duplicate `.loc` entries are locked read-only.
   * **Duplicate map names:** The game indexes map titles and descriptions globally by internal `displayName`. Two maps with the same `displayName` share the same in-game text keys; MapExTools checks duplicates among **local `Maps\` files only** and shows a notice (subscribed maps are not checked).
 * **Backup location & how to restore:**
@@ -82,7 +82,7 @@ On the **Saves & maps** page, MapExTools can edit **local** `.cok` files under `
 
 ## ⌨️ Command-Line Usage and Exit Codes
 
-`MapExTools.exe` can be driven from scripts or custom shortcuts without opening the GUI whenever a setting, `--launch`, `--show`, `--check-conflicts`, `--check-integrity`, `--list-playsets`, `--list-mods`, `--playset`, `--activate-playset`, `--rename-save`, `--prefix-save-mode`, `--edit-map`, or `--help` flag is passed. The options below are the output of `MapExTools.exe --help --lang en-US` (test-only options omitted):
+`MapExTools.exe` can be driven from scripts or custom shortcuts without opening the GUI whenever a setting, `--launch`, `--show`, `--check-conflicts`, `--check-integrity`, `--list-playsets`, `--list-mods`, `--playset`, `--activate-playset`, `--enable-mod`, `--disable-mod`, `--rename-save`, `--prefix-save-mode`, `--edit-map`, or `--help` flag is passed. The options below are the output of `MapExTools.exe --help --lang en-US` (test-only options omitted):
 
 ```text
 MapExt startup settings (written to MapExtPDX.coc; refused while the game is running):
@@ -104,8 +104,10 @@ Other:
   --check-integrity                        Read-only check of enabled mod DLLs for anomalies (experimental, for reference only)
   --list-playsets                          List all local playsets found in playset_config.json (read-only)
   --list-mods                              List all mods in the target or active playset and local Mods folder
-  --playset <id|name>                      Target local playset for --check-conflicts, --check-integrity, or --list-mods (read-only; does not change the active playset)
+  --playset <id|name>                      Target local playset for inspection or --enable-mod/--disable-mod (does not change the active playset)
   --activate-playset <id|name>             Set the game's active local playset (refused while the game is running)
+  --enable-mod <id>[,<id>…]                Enable PDX mod(s) in the target or active playset (game must be closed)
+  --disable-mod <id>[,<id>…]               Disable PDX mod(s) in the target or active playset (game must be closed)
   --lang <en-US|zh-HANS|zh-HANT>           Language for this run (not saved)
   --help                                   Show this help
 
@@ -121,9 +123,11 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 `--launch` uses the launch method and options last set in the window, which are saved in `MapExTools.json`. When `--show`, `--check-conflicts`, `--check-integrity`, `--list-playsets`, or `--list-mods` is combined with `--launch`, the diagnostics are printed before launching (if diagnostics fail, the game still launches and the exit code is `1`, unless the game is already running in which case it exits `2` without launching).
 
+`--enable-mod` and `--disable-mod` accept positive integer PDX mod IDs (repeatable and comma-separated; `local`-source mods can be toggled in the GUI). Use `--playset` to target an inactive playset (omitting it targets the active playset). They cannot be combined with `--activate-playset` or with save/map file options, but can be combined with startup settings, diagnostics, and `--launch` (all prechecks run before any file is written; dependency and MapExt warnings are written to `stderr`).
+
 `--rename-save`, `--prefix-save-mode`, and `--edit-map` run standalone (mutually exclusive with each other and with all settings, diagnostic, playset, and `--launch` flags; they do not read or write `MapExtPDX.coc`). A relative `<file>` path resolves from the game's user data folder (or the folder specified by `--user-data`), e.g. `Saves\MyCity.cok`. Values starting with `--` must use `=`, e.g. `--new-name=--foo`. For `--edit-map`, omitting `--map-locale` defaults to the active CLI language (printed to stdout), warnings are written to stderr, and the created `.bak` path is printed to stdout.
 
-**Exit codes:** `0` = success · `1` = invalid arguments, malformed `.coc`, diagnostic failure, playset activation failure, save/map edit failure, or launch failure · `2` = game is currently running (no changes made).
+**Exit codes:** `0` = success · `1` = invalid arguments, malformed `.coc`, diagnostic failure, playset activation or mod toggle failure, save/map edit failure, or launch failure · `2` = game is currently running (no changes made).
 
 > **Important for PowerShell and `cmd`:** Because `MapExTools.exe` is a Windows GUI executable (`WinExe`), an interactive shell returns immediately without waiting for it to finish, so `$LASTEXITCODE` / `%ERRORLEVEL%` will not reflect its exit code unless you wait explicitly:
 >
@@ -173,7 +177,7 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 1. **启动与设置**：在游戏关闭时修改 `MapExtPDX.coc` 的常用设置（5 个地图尺寸模式选项 + 10 个快捷开关：经济总开关、6 个经济子系统分组，以及地图扩展转换、禁用背景世界地图与读档检查开关），并可**跳过 Paradox 启动器直接启动 `Cities2.exe` 进入游戏主菜单**（无需在 Steam 中配置 `%command%`）。
 2. **MapEx 设置中心**：游戏外一站式编辑 MapExt 全部 65 项持久化 OptionUI 设置（核心模式与转换、性能、画面与工具、寻路成本上限、经济行为、地价与租金管控、面板外观与开发），支持按名称或键名实时搜索、单项/分组/全量重置，以及带备份的安全原子写入；保存后下次启动游戏生效。
-3. **模组管理（冲突预检、模组列表与异常模组检查）**：支持在本地只读预览任意非当前播放集或当前播放集与本地 `Mods\` 目录，并可在游戏关闭时安全切换当前播放集（含 SDK 锁/版本校验、`.bak` 备份与 Paradox Mods 官方网页入口）；提供完整虚拟化模组列表（支持按启用/来源筛选与一键导出 Markdown 列表）及代码模组静态冲突预检（随所选地图模式与经济分组开关动态重算，对可规避的经济分组提供一键关闭入口，并在当前播放集检测到硬冲突时于启动前提示确认）；另内置完全独立的按需**“异常模组检查（实验性）”**子视图（手动触发，不影响游戏启动和冲突预检），只读检查用户数据目录中所选播放集已启用模组与本地 `Mods\` 目录的 DLL，列出混淆或加壳、结构损坏、冒用游戏或 Harmony 文件名、非官方 `0Harmony 2.2.2`、底层原生内存接口与运行时加载代码等特征，并支持一键复制 Markdown 报告。*实验性功能：结果基于静态特征，可能误报或漏报，仅供参考。*
+3. **模组管理（冲突预检、模组列表与异常模组检查）**：支持在本地只读预览任意非当前播放集或当前播放集与本地 `Mods\` 目录，并可在游戏关闭时安全切换当前播放集，或在任意本地播放集中启用/禁用模组（在“模组列表”中批量勾选后一次应用，亦可在冲突卡片快捷禁用；写前生成 `.bak` 备份、执行 SDK 锁/版本校验与高风险依赖/MapExt 确认；自有播放集改动会推后 `modifiedAt`，下次联网启动游戏时由游戏自动同步到 Paradox 账号，订阅播放集与 `local` 来源条目仅保存在本机；本地 `Mods\` 目录不纳入启停）；提供完整虚拟化模组列表（支持按启用/来源筛选与一键导出 Markdown 列表）及代码模组静态冲突预检（随所选地图模式与经济分组开关动态重算，对可规避的经济分组提供一键关闭入口，并在当前播放集检测到硬冲突时于启动前提示确认）；另内置完全独立的按需**“异常模组检查（实验性）”**子视图（手动触发，不影响游戏启动和冲突预检），只读检查用户数据目录中所选播放集已启用模组与本地 `Mods\` 目录的 DLL，列出混淆或加壳、结构损坏、冒用游戏或 Harmony 文件名、非官方 `0Harmony 2.2.2`、底层原生内存接口与运行时加载代码等特征，并支持一键复制 Markdown 报告。*实验性功能：结果基于静态特征，可能误报或漏报，仅供参考。*
 4. **日志诊断**：单屏汇总上次运行摘要（`MapExtPDX.log` 生效设置与 CoreValue、本次运行 Burst 编译状态、运行期冲突与诊断、自动停用分组、最近一次读档检查，`SceneFlow.log` 启动参数，`Player.log` 异常与退出状态），支持自动滚到最新、按级别/关键词过滤及一键复制脱敏 Markdown 诊断摘要。
 5. **存档与地图（`.cok`）**：扫描本地存档与地图文件，解码 ZSTD 预览图、反转义存档显示名与多语言 `.loc` 地图标题及描述摘要，显示与当前设置模式的关系（`匹配` / `可转换` / `开启转换后可转换` / `会拉伸` / `不符`），支持一键将设置切到对应模式后再进游戏主菜单载入；在游戏关闭时，还支持本地存档安全改名（外层 `.cok` 与伴随 `.cok.cid`、自动 `%XX` 转义、一键 `[XXkm]` 模式前缀）与本地地图 `.loc` 标题/描述离线编辑（自动保留单份 `.bak` 备份）。
 6. **高度图**：在导入地图编辑器前检视 16 位无符号灰度 / RGBA `.png`、`.tif`/`.tiff` 高度图，按三档规则校验导入条件（原生 `4096x4096` 直接可导入、`1..8192` 非 `4096` 尺寸由 MapExt 自动双线性重采样并提示可能损失细节、超过 `8192x8192` 不可导入），提供原始灰度、0.5%–99.5% 分位自动拉伸对比度、按海平面分层着色（含海岸线描边与图例）三种视图，支持缩放平移与悬停坐标/海拔读数。
@@ -223,7 +227,7 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 ### 覆盖升级与卸载
 
-* **覆盖升级不丢配置**：工具配置文件保存在 `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json`（与 `exe` 位置无关）。每次修改 `MapExtPDX.coc` 前都会自动备份 `MapExtPDX.coc.bak`，切换当前播放集前也会自动备份 `.cache\Mods\playset_config.json.bak`（切换播放集前请先关闭游戏和其他模组管理工具）。升级时直接用新版 `MapExTools.exe` 覆盖旧文件（或在新包里再次点“固定到本地”）不会丢失已有设置与配置。
+* **覆盖升级不丢配置**：工具配置文件保存在 `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json`（与 `exe` 位置无关）。每次修改 `MapExtPDX.coc` 前都会自动备份 `MapExtPDX.coc.bak`，切换当前播放集或启用/禁用播放集内模组前也会自动备份 `.cache\Mods\playset_config.json.bak`（修改播放集前请先关闭游戏和其他模组管理工具；修改自有播放集的 `pdx_mods` 启用状态会同步更新 `modifiedAt`，下次联网启动游戏时将同步至 Paradox 账号；若云端也有改动，或因 PDX SDK 时间戳滞后而在连续两轮启动之间反复离线修改、中间未经一次未修改的联网启动，游戏会弹出同步冲突提示，选择保留本地文件即可安全上传）。升级时直接用新版 `MapExTools.exe` 覆盖旧文件（或在新包里再次点“固定到本地”）不会丢失已有设置与配置。
 * **干净卸载**：删除存放 `MapExTools.exe` 的目录（如 `%LOCALAPPDATA%\Programs\MapExTools\`）、桌面快捷方式 `MapExTools.lnk`，以及工具配置文件 `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json` 即可。用过 portable 包的话，再删除 `%TEMP%\.net\MapExTools\`（解压出来的运行时，每个版本一个子目录，约 120 MB）。
 
 ---
@@ -238,7 +242,7 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
   * **标记模式前缀**会根据存档识别到的 MapExt 模式，在显示名前添加或原地替换 `[14km]` / `[28km]` / `[43km]` / `[57km]` / `[114km]` 前缀。
   * **自动存档边界**：给自动存档改名**不会**清除其内部的 `autoSave` 标记，游戏仍会按该标记进行跨城市自动存档轮转，后续自动保存时可能覆盖该文件（操作前会弹出警示）。
 * **本地地图标题与描述编辑（`编辑文案…`）：**
-  * 修改 `.cok` 内嵌 `.loc` 中的 `Maps.MAP_NAME[<displayName>]` 与 `Maps.MAP_DESCRIPTION[<displayName>]`（弹窗内可切换多语言暂存草稿，点保存一次性重写）。支持编辑包内已有语言或新建 12 种官方游戏语言；换行符自动统一为 LF；清空字段会删除对应键，让游戏回退到 `en-US` 或内部 `displayName`（*注意：清空 `en-US` 标题可能导致游戏内地图编辑器的保存按钮不可用*）。
+  * 修改 `.cok` 内嵌 `.loc` 中的 `Maps.MAP_TITLE[<displayName>]` 与 `Maps.MAP_DESCRIPTION[<displayName>]`（弹窗内可切换多语言暂存草稿，点保存一次性重写）。支持编辑包内已有语言或新建 12 种官方游戏语言；换行符自动统一为 LF；清空字段会删除对应键，让游戏回退到 `en-US` 或内部 `displayName`（*注意：清空 `en-US` 标题可能导致游戏内地图编辑器的保存按钮不可用*）。
   * 写出时全部条目保持无压缩（`Stored`），完成 CRC32 与可读性校验后通过 `File.Replace` 替换，并保留原文件修改时间；损坏或重复语言代码的 `.loc` 会锁定为只读。
   * **同名地图共享文案键**：游戏按地图内部名称（`displayName`）全局索引标题与描述。两张内部名称相同的地图在游戏里会共享同一套文本；工具**仅检查本地 `Maps\` 目录**中的同名副本并提示（不检查订阅地图）。
 * **备份位置与还原方法：**
@@ -249,7 +253,7 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 ## ⌨️ 命令行用法与退出码
 
-传入任意设置项、`--launch`、`--show`、`--check-conflicts`、`--check-integrity`、`--list-playsets`、`--list-mods`、`--playset`、`--activate-playset`、`--rename-save`、`--prefix-save-mode`、`--edit-map` 或 `--help` 时，工具会在命令行中执行完毕并退出，不打开图形窗口。以下选项取自 `MapExTools.exe --help --lang zh-HANS` 的输出（略去测试用选项）：
+传入任意设置项、`--launch`、`--show`、`--check-conflicts`、`--check-integrity`、`--list-playsets`、`--list-mods`、`--playset`、`--activate-playset`、`--enable-mod`、`--disable-mod`、`--rename-save`、`--prefix-save-mode`、`--edit-map` 或 `--help` 时，工具会在命令行中执行完毕并退出，不打开图形窗口。以下选项取自 `MapExTools.exe --help --lang zh-HANS` 的输出（略去测试用选项）：
 
 ```text
 MapExt 启动设置（写入 MapExtPDX.coc；游戏运行时拒绝）：
@@ -271,8 +275,10 @@ MapExt 启动设置（写入 MapExtPDX.coc；游戏运行时拒绝）：
   --check-integrity                        只读检查已启用模组的 DLL 有无异常特征（实验性，仅供参考）
   --list-playsets                          列出本地 playset_config.json 中的全部播放集（只读）
   --list-mods                              列出指定或当前播放集与本地 Mods 目录的模组列表
-  --playset <编号|名称>                    指定 --check-conflicts、--check-integrity 或 --list-mods 要读取的本地播放集（只读，不切换当前播放集）
+  --playset <编号|名称>                    指定要读取或修改启用状态的本地播放集（不切换当前播放集）
   --activate-playset <编号|名称>           把指定的本地播放集设为游戏的当前播放集（游戏运行时拒绝）
+  --enable-mod <编号>[,<编号>…]            在指定或当前播放集中启用 PDX 模组（需先退出游戏）
+  --disable-mod <编号>[,<编号>…]           在指定或当前播放集中禁用 PDX 模组（需先退出游戏）
   --lang <en-US|zh-HANS|zh-HANT>           本次使用的语言（不保存）
   --help                                   显示本说明
 
@@ -288,9 +294,11 @@ MapExt 启动设置（写入 MapExtPDX.coc；游戏运行时拒绝）：
 
 `--launch` 用的是窗口里最近一次设置的启动方式与参数，保存在 `MapExTools.json` 里。同时传入 `--show`、`--check-conflicts`、`--check-integrity`、`--list-playsets` 或 `--list-mods` 与 `--launch` 时，会先输出诊断结果再启动游戏（诊断失败时仍会启动游戏并返回退出码 `1`；若游戏已在运行则不启动并返回 `2`）。
 
+`--enable-mod` 与 `--disable-mod` 只接受正整数 PDX 模组编号（可重复或用逗号分隔；`local` 来源模组请在界面中修改）。可用 `--playset` 指定非当前播放集（省略时修改当前播放集）。两者不能与 `--activate-playset` 或存档/地图文件操作同用，但可与启动设置、诊断及 `--launch` 组合（所有预检均在写入任何文件前完成；依赖与 MapExt 停用警示写入 `stderr`）。
+
 `--rename-save`、`--prefix-save-mode` 与 `--edit-map` 只能单独使用（彼此互斥，也不能与启动设置、诊断、播放集或 `--launch` 同用；不读写 `MapExtPDX.coc`）。`<文件>` 写相对路径时从游戏用户数据目录（或 `--user-data` 指定的目录）算起，例如 `Saves\MyCity.cok`。以 `--` 开头的取值须用等号连接，例如 `--new-name=--foo`。`--edit-map` 省略 `--map-locale` 时默认使用当前命令行语言（并在标准输出打印）；警示信息写入 `stderr`，生成的 `.bak` 备份路径写入 `stdout`。
 
-**退出码**：`0` = 成功 · `1` = 参数有误、`.coc` 格式错误、诊断失败、切换播放集失败、存档/地图编辑失败或启动失败 · `2` = 游戏正在运行（未做任何改动）。
+**退出码**：`0` = 成功 · `1` = 参数有误、`.coc` 格式错误、诊断失败、切换播放集或模组启停失败、存档/地图编辑失败或启动失败 · `2` = 游戏正在运行（未做任何改动）。
 
 > **获取退出码说明**：`MapExTools.exe` 是窗口程序（`WinExe`），在交互式 PowerShell 或 `cmd` 中直接输入命令时，外壳不会等待窗口程序结束，因此直接读 `$LASTEXITCODE` 或 `%ERRORLEVEL%` 拿不到退出码。脚本调用请照下面的写法等它结束：
 >

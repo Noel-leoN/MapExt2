@@ -834,6 +834,92 @@ public sealed class CommandLineRunnerTests : IDisposable
         Assert.Equal(ExitCodes.GameRunning, code3);
     }
 
+    [Fact]
+    public void ModToggle_PrechecksBeforeCocWrite_OutputsItemsAndSyncHint_AndWarnsOnStderr()
+    {
+        Directory.CreateDirectory(Paths.ModsCacheDir);
+        const string initialCoc = "MapExtPDX\r\n{\n    \"PatchModeChoice\": \"ModeA\"\n}\r\n";
+        WriteCoc(initialCoc);
+        File.WriteAllText(Paths.PdxModsCacheFile, """
+            {
+              "items": [
+                { "source": "pdx_mods", "id": "107939", "version": "1", "displayName": "MapExt" },
+                { "source": "pdx_mods", "id": "200", "version": "1", "displayName": "HelperMod", "dependencies": [{ "id": "999", "type": "MOD" }] },
+                { "source": "pdx_mods", "id": "300", "version": "1", "displayName": "AltMod" }
+              ]
+            }
+            """);
+        File.WriteAllText(Paths.PlaysetSyncFile, """
+            {
+              "playsets": [
+                { "id": "ps-active", "backends": [{ "id": "pdx_mods", "playsetId": "1", "lastSyncedAt": "2026-12-07T10:00:00.000Z" }] },
+                { "id": "ps-sub", "backends": [{ "id": "pdx_mods", "playsetId": "2", "follow": { "version": "1" } }] }
+              ]
+            }
+            """);
+        const string initialConfig =
+            "{\"configVersion\":1,\"activePlaysetId\":\"ps-active\",\"playsets\":[" +
+            "{\"id\":\"ps-active\",\"modifiedAt\":\"2026-12-07T10:00:00.000Z\",\"presentation\":{\"name\":\"Main\"}," +
+            "\"mods\":[{\"source\":\"pdx_mods\",\"sourceId\":\"107939\",\"isEnabled\":true},{\"source\":\"pdx_mods\",\"sourceId\":\"200\",\"isEnabled\":false}]}," +
+            "{\"id\":\"ps-sub\",\"modifiedAt\":\"2026-12-01T00:00:00.000Z\",\"presentation\":{\"name\":\"Followed\"}," +
+            "\"mods\":[{\"source\":\"pdx_mods\",\"sourceId\":\"300\",\"isEnabled\":true}]}" +
+            "]}";
+        File.WriteAllText(Paths.PlaysetConfigFile, initialConfig);
+
+        // 1. 游戏运行中返回 2，.coc 与 playset_config.json 均不变
+        _gameRunning = true;
+        (int runCode, _, _) = RunSplit("--mode", "ModeB", "--disable-mod", "107939");
+        Assert.Equal(ExitCodes.GameRunning, runCode);
+        Assert.Equal(initialCoc, File.ReadAllText(Paths.CocFile));
+        Assert.Equal(initialConfig, File.ReadAllText(Paths.PlaysetConfigFile));
+        _gameRunning = false;
+
+        // 2. 预检失败（缺失模组 404）时，.coc 也不写入
+        (int missCode, _, string missErr) = RunSplit("--mode", "ModeB", "--disable-mod", "404");
+        Assert.Equal(ExitCodes.Error, missCode);
+        Assert.Contains("404", missErr, StringComparison.Ordinal);
+        Assert.Equal(initialCoc, File.ReadAllText(Paths.CocFile));
+        Assert.Equal(initialConfig, File.ReadAllText(Paths.PlaysetConfigFile));
+
+        // 3. 正常修改当前播放集：stdout 输出摘要、逐项与同步提示；stderr 输出停用 MapEx 与缺失依赖警告，退出码仍为 0
+        (int okCode, string okOut, string okErr) = RunSplit("--disable-mod", "107939", "--enable-mod", "200");
+        Assert.Equal(ExitCodes.Success, okCode);
+        int idxSummary = okOut.IndexOf("Main", StringComparison.Ordinal);
+        int idxItem1 = okOut.IndexOf("HelperMod", StringComparison.Ordinal);
+        int idxItem2 = okOut.IndexOf("MapExt", StringComparison.Ordinal);
+        int idxSync = okOut.IndexOf(Text("Conflicts.Toggle.Sync.InSync"), StringComparison.Ordinal);
+        Assert.True(idxSummary >= 0 && idxItem1 > idxSummary && idxItem2 > idxItem1 && idxSync > idxItem2);
+        Assert.Contains(Text("Conflicts.Toggle.Impact.DisableMapExt"), okErr, StringComparison.Ordinal);
+        Assert.Contains("#999", okErr, StringComparison.Ordinal);
+
+        // 4. 重复执行返回 NoChange (0)
+        File.Delete(Paths.PlaysetConfigFile + ".bak");
+        (int noCode, string noOut, string noErr) = RunSplit("--disable-mod", "107939");
+        Assert.Equal(ExitCodes.Success, noCode);
+        Assert.Contains("Main", noOut, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, noErr);
+        Assert.False(File.Exists(Paths.PlaysetConfigFile + ".bak"));
+
+        // 5. 修改非当前订阅播放集 + --launch：输出非当前提示，且不改动其 modifiedAt
+        (int subCode, string subOut, string subErr) = RunSplit("--playset", "ps-sub", "--disable-mod", "300", "--launch");
+        Assert.Contains(Text("Conflicts.Toggle.Sync.Subscribed"), subOut, StringComparison.Ordinal);
+        Assert.Contains("ps-sub", subErr, StringComparison.Ordinal);
+        Assert.Contains("2026-12-01T00:00:00.000Z", File.ReadAllText(Paths.PlaysetConfigFile), StringComparison.Ordinal);
+        // 测试环境未配置游戏路径时 --launch 返回 Error(1)，此处仅验证写入与非当前提示已生效
+        Assert.True(subCode is ExitCodes.Success or ExitCodes.Error);
+    }
+
+    [Fact]
+    public void ModToggle_WithoutActivePlayset_ReturnsError()
+    {
+        Directory.CreateDirectory(Paths.ModsCacheDir);
+        File.WriteAllText(Paths.PlaysetConfigFile, "{\"configVersion\":1,\"playsets\":[{\"id\":\"ps-1\",\"mods\":[{\"source\":\"pdx_mods\",\"sourceId\":\"100\",\"isEnabled\":true}]}]}");
+
+        (int code, _, string err) = RunSplit("--disable-mod", "100");
+        Assert.Equal(ExitCodes.Error, code);
+        Assert.Contains(Text("Cli.Toggle.NoActivePlayset"), err, StringComparison.Ordinal);
+    }
+
     private static byte[] BuildMinimalPlainLib(string asmName) =>
         SyntheticModBuilder.BuildModAssembly(asmName, new Version(1, 0, 0), (mod, _) =>
         {

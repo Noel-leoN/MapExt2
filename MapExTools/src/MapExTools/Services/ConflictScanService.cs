@@ -33,6 +33,8 @@ public sealed class ConflictScanService
     private bool _isScanning;
     private bool _isPreviewScanning;
     private bool _isActivating;
+    private bool _isToggling;
+    private bool _isWritingPlayset;
     private bool _isActiveStale;
     private bool _rescanQueued;
     private bool _hasAttemptedOnce;
@@ -68,6 +70,18 @@ public sealed class ConflictScanService
     public bool IsActivating
     {
         get { lock (_gate) return _isActivating; }
+    }
+
+    /// <summary>是否正在执行播放集模组启用/禁用的落盘操作。</summary>
+    public bool IsToggling
+    {
+        get { lock (_gate) return _isToggling; }
+    }
+
+    /// <summary>是否正在写入 <c>playset_config.json</c>（激活切换或模组启停共用互斥标志）。</summary>
+    public bool IsWritingPlayset
+    {
+        get { lock (_gate) return _isWritingPlayset; }
     }
 
     /// <summary>激活播放集成功后，在对应的新一轮激活扫描结束前为 <c>true</c>（此时启动页禁用启动按钮）。</summary>
@@ -137,14 +151,15 @@ public sealed class ConflictScanService
     {
         lock (_gate)
         {
-            if (_isActivating)
+            if (_isWritingPlayset)
             {
                 return new PlaysetActivationResult(
                     PlaysetActivationStatus.WriteFailed,
                     playsetId,
-                    ErrorMessage: "Playset activation is already in progress.");
+                    ErrorMessage: "Playset configuration write is already in progress.");
             }
 
+            _isWritingPlayset = true;
             _isActivating = true;
         }
 
@@ -170,6 +185,7 @@ public sealed class ConflictScanService
         lock (_gate)
         {
             _isActivating = false;
+            _isWritingPlayset = false;
 
             bool diskMatchesMemory = result.Status == PlaysetActivationStatus.AlreadyActive &&
                                      _workspace?.Playset.ActivePlaysetId is { } memActive &&
@@ -231,6 +247,120 @@ public sealed class ConflictScanService
                 PreviewReport = Report;
                 Changed?.Invoke(this, EventArgs.Empty);
             });
+        }
+        else
+        {
+            NotifyChangedOnUiThread();
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// 在后台线程批量启用/禁用指定播放集内的模组（与 <see cref="ActivatePlaysetAsync"/> 共用写盘互斥标志，期间跳过 <see cref="Poll"/>）。
+    /// 目标为当前播放集时丢弃旧报告、置 <see cref="IsActiveStale"/> 并递增序号重扫；目标为预览中的非当前播放集时保留预览目标并触发不清字节码缓存的全量重扫。
+    /// </summary>
+    public async Task<ModToggleResult> ApplyModTogglesAsync(string playsetId, IReadOnlyList<ModToggleRequest> changes)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+
+        lock (_gate)
+        {
+            if (_isWritingPlayset)
+            {
+                return new ModToggleResult(
+                    ModToggleStatus.WriteFailed,
+                    playsetId,
+                    ErrorMessage: "Playset configuration write is already in progress.");
+            }
+
+            _isWritingPlayset = true;
+            _isToggling = true;
+        }
+
+        NotifyChangedOnUiThread();
+
+        ModToggleResult result;
+        try
+        {
+            result = await Task.Run(() => PlaysetModToggler.Apply(_paths, playsetId, changes));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            result = new ModToggleResult(
+                ModToggleStatus.WriteFailed,
+                playsetId,
+                ErrorMessage: ex.Message);
+        }
+
+        bool needRescan = false;
+        bool startLoop = false;
+        bool clearActiveReport = false;
+        bool clearPreviewReport = false;
+
+        lock (_gate)
+        {
+            _isToggling = false;
+            _isWritingPlayset = false;
+
+            if (result.Status == ModToggleStatus.Applied)
+            {
+                string effectiveId = result.TargetPlaysetId ?? playsetId;
+                bool isActiveTarget = _workspace?.Playset.ActivePlaysetId is { } memActive
+                    ? string.Equals(memActive, effectiveId, StringComparison.Ordinal)
+                    : _selectedPlaysetId == null;
+
+                if (isActiveTarget)
+                {
+                    _workspace = null;
+                    _isActiveStale = true;
+                    ++_activationSeq;
+                    clearActiveReport = true;
+                    if (_selectedPlaysetId == null)
+                    {
+                        _previewWorkspace = null;
+                        clearPreviewReport = true;
+                    }
+                }
+
+                needRescan = true;
+                if (_isScanning)
+                {
+                    _rescanQueued = true;
+                    startLoop = false;
+                }
+                else
+                {
+                    _isScanning = true;
+                    _rescanQueued = false;
+                    startLoop = true;
+                }
+            }
+        }
+
+        if (needRescan && clearActiveReport)
+        {
+            DispatchToUi(() =>
+            {
+                Report = null;
+                LastScanError = null;
+                if (clearPreviewReport)
+                {
+                    PreviewReport = null;
+                    LastPreviewError = null;
+                }
+
+                Changed?.Invoke(this, EventArgs.Empty);
+            });
+
+            if (startLoop)
+                _ = RunScanLoopAsync();
+        }
+        else if (needRescan)
+        {
+            NotifyChangedOnUiThread();
+            if (startLoop)
+                _ = RunScanLoopAsync();
         }
         else
         {
@@ -304,7 +434,7 @@ public sealed class ConflictScanService
         bool hasAttempted;
         lock (_gate)
         {
-            if (_isScanning || _stampChecking || _isActivating)
+            if (_isScanning || _stampChecking || _isWritingPlayset)
                 return;
 
             hasAttempted = _workspace != null || _hasAttemptedOnce;
@@ -332,7 +462,7 @@ public sealed class ConflictScanService
             lock (_gate)
             {
                 _stampChecking = false;
-                changed = !_isScanning && !_isActivating && current != _lastStamp;
+                changed = !_isScanning && !_isWritingPlayset && current != _lastStamp;
             }
 
             if (changed)
