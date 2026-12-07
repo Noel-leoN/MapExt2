@@ -27,6 +27,9 @@ public static class CommandLineText
         rows.Add(("--list-mods", Get(language, "Cli.Usage.ListMods")));
         rows.Add(("--playset " + Get(language, "Cli.Usage.PlaysetArg"), Get(language, "Cli.Usage.Playset")));
         rows.Add(("--activate-playset " + Get(language, "Cli.Usage.PlaysetArg"), Get(language, "Cli.Usage.ActivatePlayset")));
+        string modIdsArg = Get(language, "Cli.Usage.ModIdsArg");
+        rows.Add(("--enable-mod " + modIdsArg, Get(language, "Cli.Usage.EnableMod")));
+        rows.Add(("--disable-mod " + modIdsArg, Get(language, "Cli.Usage.DisableMod")));
         rows.Add(("--lang <" + string.Join('|', UiLanguage.All) + ">", Get(language, "Cli.Usage.Lang")));
         rows.Add(("--help", Get(language, "Cli.Usage.Help")));
         rows.Add(null);

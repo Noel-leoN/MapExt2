@@ -485,6 +485,14 @@ public static class PlaysetModScanner
         IReadOnlyList<PlaysetSummary> Playsets,
         IReadOnlyList<RawModSpec> TargetMods);
 
+    internal sealed record PlaysetSyncInfo(
+        string? BackendPlaysetId,
+        DateTimeOffset? LastSyncedAtUtc,
+        bool HasFollow);
+
+    /// <summary>PDX SDK <c>SyncTimestamps.Tolerance</c>（5 秒同步容差）。</summary>
+    internal static readonly TimeSpan SyncTolerance = TimeSpan.FromSeconds(5);
+
     private sealed record CacheModMeta(
         string Id,
         int PlatformVersion,
@@ -493,7 +501,8 @@ public static class PlaysetModScanner
         string? Author,
         string? RequiredGameVersion,
         ulong? SizeBytes,
-        IReadOnlyList<string> Tags);
+        IReadOnlyList<string> Tags,
+        IReadOnlyList<string> DeclaredModDependencies);
 
     private sealed record ResolvedMetadata(
         string? DisplayName,
@@ -501,7 +510,8 @@ public static class PlaysetModScanner
         string? Author,
         string? RequiredGameVersion,
         ulong? SizeBytes,
-        IReadOnlyList<string> Tags);
+        IReadOnlyList<string> Tags,
+        IReadOnlyList<string> DeclaredModDependencies);
 
     private sealed record ManagedHeader(
         string AssemblyName,
@@ -547,7 +557,7 @@ public static class PlaysetModScanner
                 TargetMods: []);
         }
 
-        Dictionary<string, string> backendIds = ReadPlaysetSyncBackendIds(paths.PlaysetSyncFile);
+        Dictionary<string, PlaysetSyncInfo> syncInfos = ReadPlaysetSyncInfo(paths.PlaysetSyncFile);
         string? configError = null;
         string? activeId = null;
         string? activeName = null;
@@ -592,7 +602,10 @@ public static class PlaysetModScanner
                         // 对齐 PDX SDK ModsLocalConfigurationService：激活播放集强制视为在磁盘保留模组（isOffdisk = false）
                         bool isOffdisk = !isActive && GetOptionalBool(playset, "isOffdisk");
                         bool isImmutable = GetOptionalBool(playset, "isImmutable");
-                        backendIds.TryGetValue(id, out string? backendId);
+                        DateTimeOffset? modifiedAtUtc = TryParseSdkTimestampUtc(GetOptionalString(playset, "modifiedAt"));
+                        syncInfos.TryGetValue(id, out PlaysetSyncInfo? syncInfo);
+                        string? backendId = syncInfo?.BackendPlaysetId;
+                        PlaysetSyncKind syncKind = ComputeSyncKind(isImmutable, syncInfo, modifiedAtUtc);
 
                         var modSpecs = new List<RawModSpec>();
                         int enabledCount = 0;
@@ -637,7 +650,8 @@ public static class PlaysetModScanner
                             isOffdisk,
                             isImmutable,
                             enabledCount,
-                            modSpecs.Count));
+                            modSpecs.Count,
+                            syncKind));
                         modsByPlaysetId[id] = modSpecs;
                     }
                 }
@@ -725,9 +739,13 @@ public static class PlaysetModScanner
             TargetMods: targetMods);
     }
 
-    private static Dictionary<string, string> ReadPlaysetSyncBackendIds(string syncFile)
+    /// <summary>
+    /// 读取 <c>playset_sync.json</c> 中每个本地播放集的 <c>pdx_mods</c> 后端同步元数据。
+    /// 与 PDX SDK <c>ModConfigurationMapper.ParsePlaysetConfigAndSync</c> 一致：取第一个 <c>id</c> 相同的项，以及其中第一个 <c>pdx_mods</c> 后端。
+    /// </summary>
+    internal static Dictionary<string, PlaysetSyncInfo> ReadPlaysetSyncInfo(string syncFile)
     {
-        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        var result = new Dictionary<string, PlaysetSyncInfo>(StringComparer.Ordinal);
         if (!File.Exists(syncFile))
             return result;
 
@@ -742,14 +760,17 @@ public static class PlaysetModScanner
                 return result;
             }
 
+            var seenPlaysets = new HashSet<string>(StringComparer.Ordinal);
             foreach (JsonElement item in playsetsEl.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object)
                     continue;
 
                 string? localId = TrimOrNull(GetOptionalString(item, "id"));
-                if (localId == null ||
-                    !item.TryGetProperty("backends", out JsonElement backendsEl) ||
+                if (localId == null || !seenPlaysets.Add(localId))
+                    continue;
+
+                if (!item.TryGetProperty("backends", out JsonElement backendsEl) ||
                     backendsEl.ValueKind != JsonValueKind.Array)
                 {
                     continue;
@@ -765,11 +786,12 @@ public static class PlaysetModScanner
                         continue;
 
                     string? playsetId = TrimOrNull(GetOptionalString(backend, "playsetId"));
-                    if (playsetId != null)
-                    {
-                        result[localId] = playsetId;
-                        break;
-                    }
+                    DateTimeOffset? lastSyncedAtUtc = TryParseSdkTimestampUtc(GetOptionalString(backend, "lastSyncedAt"));
+                    bool hasFollow = backend.TryGetProperty("follow", out JsonElement followEl) &&
+                                     followEl.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined);
+
+                    result[localId] = new PlaysetSyncInfo(playsetId, lastSyncedAtUtc, hasFollow);
+                    break;
                 }
             }
         }
@@ -779,6 +801,39 @@ public static class PlaysetModScanner
         }
 
         return result;
+    }
+
+    /// <summary>按 PDX SDK <c>ModConfigurationMapper</c>（5 秒容差）判定播放集云同步状态。</summary>
+    internal static PlaysetSyncKind ComputeSyncKind(
+        bool isImmutable,
+        PlaysetSyncInfo? syncInfo,
+        DateTimeOffset? modifiedAtUtc)
+    {
+        if (isImmutable || syncInfo?.HasFollow == true)
+            return PlaysetSyncKind.Subscribed;
+
+        if (syncInfo == null)
+            return PlaysetSyncKind.LocalOnly;
+
+        if (syncInfo.LastSyncedAtUtc is { } lastSynced &&
+            modifiedAtUtc is { } modified &&
+            lastSynced >= modified - SyncTolerance)
+        {
+            return PlaysetSyncKind.InSync;
+        }
+
+        return PlaysetSyncKind.OutOfSync;
+    }
+
+    /// <summary>对齐 PDX SDK <c>HelperExtensionMethods.ParseDateTime</c>，转为 UTC 供跨时区比较。</summary>
+    internal static DateTimeOffset? TryParseSdkTimestampUtc(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+
+        return DateTimeOffset.TryParse(raw.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTimeOffset dto)
+            ? dto.ToUniversalTime()
+            : null;
     }
 
     private static PlaysetModListItem BuildListItemFromEnabledPackage(
@@ -825,7 +880,8 @@ public static class PlaysetModScanner
             winningNames,
             missingDeps,
             state,
-            pkg.DirectoryPath);
+            pkg.DirectoryPath,
+            pkg.DeclaredModDependencies);
     }
 
     private static PlaysetModListItem ResolveLightweightModItem(
@@ -873,7 +929,8 @@ public static class PlaysetModScanner
             [],
             [],
             state,
-            folder);
+            folder,
+            meta.DeclaredModDependencies);
     }
 
     private static (string[] PdxRoots, string[] LocalRoots) ResolveStorageRoots(UserDataPaths paths)
@@ -953,6 +1010,7 @@ public static class PlaysetModScanner
             RequiredGameVersion = meta.RequiredGameVersion,
             SizeBytes = meta.SizeBytes,
             Tags = meta.Tags,
+            DeclaredModDependencies = meta.DeclaredModDependencies,
         };
     }
 
@@ -990,6 +1048,7 @@ public static class PlaysetModScanner
             RequiredGameVersion = meta.RequiredGameVersion,
             SizeBytes = meta.SizeBytes,
             Tags = meta.Tags,
+            DeclaredModDependencies = meta.DeclaredModDependencies,
         };
     }
 
@@ -1151,6 +1210,7 @@ public static class PlaysetModScanner
         string? requiredGameVersion = null;
         ulong? sizeBytes = null;
         IReadOnlyList<string> tags = [];
+        IReadOnlyList<string> declaredDeps = [];
 
         if (cacheMap.TryGetValue((source.ToLowerInvariant(), id), out List<CacheModMeta>? entries) && entries.Count > 0)
         {
@@ -1163,6 +1223,7 @@ public static class PlaysetModScanner
             requiredGameVersion = chosen.RequiredGameVersion;
             sizeBytes = chosen.SizeBytes;
             tags = chosen.Tags;
+            declaredDeps = chosen.DeclaredModDependencies;
         }
 
         // 兼容包内 .metadata/metadata.json（如 SDK local 包或离线测试夹具）
@@ -1176,14 +1237,14 @@ public static class PlaysetModScanner
             requiredGameVersion ??= inline.RequiredGameVersion;
         }
 
-        return new ResolvedMetadata(displayName, userVersion, author, requiredGameVersion, sizeBytes, tags);
+        return new ResolvedMetadata(displayName, userVersion, author, requiredGameVersion, sizeBytes, tags, declaredDeps);
     }
 
     private static ResolvedMetadata LookupInlineMetadataOnly(string folderPath)
     {
         string inlineMeta = Path.Combine(folderPath, ".metadata", "metadata.json");
         if (!File.Exists(inlineMeta))
-            return new ResolvedMetadata(null, null, null, null, null, []);
+            return new ResolvedMetadata(null, null, null, null, null, [], []);
 
         try
         {
@@ -1197,11 +1258,11 @@ public static class PlaysetModScanner
                 ?? GetOptionalString(root, "version"));
             string? author = TrimOrNull(GetOptionalString(root, "author") ?? GetOptionalString(root, "Author"));
             string? reqGame = TrimOrNull(GetOptionalString(root, "requiredGameVersion") ?? GetOptionalString(root, "RequiredGameVersion"));
-            return new ResolvedMetadata(displayName, userVersion, author, reqGame, null, []);
+            return new ResolvedMetadata(displayName, userVersion, author, reqGame, null, [], []);
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            return new ResolvedMetadata(null, null, null, null, null, []);
+            return new ResolvedMetadata(null, null, null, null, null, [], []);
         }
     }
 
@@ -1237,6 +1298,7 @@ public static class PlaysetModScanner
                 string? reqGameVer = TrimOrNull(GetOptionalString(item, "requiredGameVersion"));
                 ulong? sizeBytes = GetOptionalPositiveUInt64(item, "size");
                 IReadOnlyList<string> tags = ReadModTagNames(item);
+                IReadOnlyList<string> declaredDeps = ReadDeclaredModDependencies(item);
 
                 var key = (source.ToLowerInvariant(), id);
                 if (!map.TryGetValue(key, out List<CacheModMeta>? list))
@@ -1245,7 +1307,7 @@ public static class PlaysetModScanner
                     map[key] = list;
                 }
 
-                list.Add(new CacheModMeta(id, platformVer, displayName, userModVer, author, reqGameVer, sizeBytes, tags));
+                list.Add(new CacheModMeta(id, platformVer, displayName, userModVer, author, reqGameVer, sizeBytes, tags, declaredDeps));
             }
 
             foreach (List<CacheModMeta> list in map.Values)
@@ -1259,6 +1321,38 @@ public static class PlaysetModScanner
         }
 
         return map;
+    }
+
+    /// <summary>解析 <c>pdx_mods_cache.json</c> 条目的 <c>dependencies[]</c>，只取 <c>type == "MOD"</c> 的编号（去重保序）。</summary>
+    private static IReadOnlyList<string> ReadDeclaredModDependencies(JsonElement item)
+    {
+        if (!item.TryGetProperty("dependencies", out JsonElement depsEl) || depsEl.ValueKind != JsonValueKind.Array)
+            return [];
+
+        HashSet<string>? seen = null;
+        List<string>? list = null;
+        foreach (JsonElement dep in depsEl.EnumerateArray())
+        {
+            if (dep.ValueKind != JsonValueKind.Object)
+                continue;
+
+            string? type = TrimOrNull(GetOptionalString(dep, "type"));
+            if (!string.Equals(type, "MOD", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            string? depId = TrimOrNull(GetOptionalString(dep, "id"));
+            if (depId == null)
+                continue;
+
+            seen ??= new HashSet<string>(StringComparer.Ordinal);
+            if (seen.Add(depId))
+            {
+                list ??= [];
+                list.Add(depId);
+            }
+        }
+
+        return list is { Count: > 0 } ? list : [];
     }
 
     private static IReadOnlyList<string> ReadModTagNames(JsonElement item)

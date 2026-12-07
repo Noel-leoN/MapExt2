@@ -14,14 +14,88 @@ using MapExtPDX.MapExt.Core;
 
 namespace MapExTools.Views;
 
-/// <summary>模组列表单行绑定视图模型（供虚拟化 <see cref="ListBox"/> 零开销回收复用）。</summary>
-public sealed class ModListRowViewModel
+/// <summary>模组列表单行绑定视图模型（支持原地属性通知，供虚拟化 <see cref="ListBox"/> 零开销回收复用且不跳动滚动条）。</summary>
+public sealed class ModListRowViewModel : INotifyPropertyChanged
 {
+    private bool _isChecked;
+    private bool _isPending;
+    private bool _canToggle;
+    private string? _checkBoxToolTip;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public required string PackageKey { get; init; }
+
+    public PlaysetModRef? ToggleRef { get; init; }
+
+    /// <summary>磁盘上该模组的有效启用状态（重复条目按“任一条启用即视为启用”）。</summary>
+    public bool DiskIsEnabled { get; init; }
+
+    /// <summary>同一模组在播放集中存在既有启用又有禁用的混合重复条目。</summary>
+    public bool HasMixedDiskDuplicates { get; init; }
+
+    public Action<ModListRowViewModel, bool>? OnUserToggled { get; init; }
+
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (_isChecked == value)
+                return;
+            _isChecked = value;
+            OnPropertyChanged(nameof(IsChecked));
+            OnPropertyChanged(nameof(RowOpacity));
+            OnUserToggled?.Invoke(this, value);
+        }
+    }
+
+    public bool IsPending
+    {
+        get => _isPending;
+        set
+        {
+            if (_isPending == value)
+                return;
+            _isPending = value;
+            OnPropertyChanged(nameof(IsPending));
+            OnPropertyChanged(nameof(PendingVisibility));
+        }
+    }
+
+    public Visibility PendingVisibility => _isPending ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool CanToggle
+    {
+        get => _canToggle;
+        set
+        {
+            if (_canToggle == value)
+                return;
+            _canToggle = value;
+            OnPropertyChanged(nameof(CanToggle));
+        }
+    }
+
+    public string? CheckBoxToolTip
+    {
+        get => _checkBoxToolTip;
+        set
+        {
+            if (string.Equals(_checkBoxToolTip, value, StringComparison.Ordinal))
+                return;
+            _checkBoxToolTip = value;
+            OnPropertyChanged(nameof(CheckBoxToolTip));
+        }
+    }
+
+    public required string PendingTagText { get; init; }
+
     public required string OrderText { get; init; }
 
     public required Brush DotBrush { get; init; }
 
-    public required double RowOpacity { get; init; }
+    public double RowOpacity => _isChecked ? 1.0 : 0.65;
 
     public required string Title { get; init; }
 
@@ -47,6 +121,21 @@ public sealed class ModListRowViewModel
     public required string SourceText { get; init; }
 
     public string? ToolTipText { get; init; }
+
+    public void SetToggleState(bool isChecked, bool isPending)
+    {
+        if (_isChecked != isChecked)
+        {
+            _isChecked = isChecked;
+            OnPropertyChanged(nameof(IsChecked));
+            OnPropertyChanged(nameof(RowOpacity));
+        }
+
+        IsPending = isPending;
+    }
+
+    private void OnPropertyChanged(string propertyName) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
 
 /// <summary>
@@ -64,11 +153,14 @@ public partial class ConflictCheckPage : UserControl
 
     private bool _populatingPlaysetBox;
     private bool _populatingModFilterBox;
+    private bool _confirmingPlaysetDiscard;
     private ModListFilterKind _modFilter = ModListFilterKind.All;
     private Func<string, ToneLine>? _activationNotice;
     private string? _activatedPlaysetId;
     private string? _pendingRescanActiveId;
     private IReadOnlyList<PlaysetSummary>? _lastKnownPlaysets;
+    private readonly Dictionary<string, Dictionary<PlaysetModRef, bool>> _pendingByPlayset = new(StringComparer.Ordinal);
+    private List<ModListRowViewModel> _currentModRows = [];
 
     public ConflictCheckPage()
     {
@@ -155,8 +247,48 @@ public partial class ConflictCheckPage : UserControl
 
     private void OnPlaysetSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_populatingPlaysetBox || PlaysetBox.SelectedItem is not PlaysetChoice choice)
+        if (_populatingPlaysetBox || _confirmingPlaysetDiscard || PlaysetBox.SelectedItem is not PlaysetChoice choice)
             return;
+
+        PlaysetScanResult? currentPlayset = ScanService.PreviewReport?.Workspace.Playset;
+        string? currentId = currentPlayset?.EffectivePlaysetId;
+        bool isSameTarget = choice.PlaysetId == null
+            ? currentPlayset?.IsTargetActivePlayset == true
+            : string.Equals(choice.PlaysetId, currentId, StringComparison.Ordinal);
+        if (!isSameTarget && currentId != null && GetPendingCount(currentId) > 0)
+        {
+            // 延后到下拉弹层关闭后再弹模态确认框，避免弹层遮挡与 UIA SelectionItemPattern.Select() 同步阻塞
+            string pendingPlaysetId = currentId;
+            string pendingPlaysetName = currentPlayset?.EffectivePlaysetName ?? currentId;
+            string? nextChoiceId = choice.PlaysetId;
+            _confirmingPlaysetDiscard = true;
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                try
+                {
+                    if (!IsLoaded)
+                        return;
+
+                    if (!ConfirmDiscardPendingTogglesFor(pendingPlaysetId, pendingPlaysetName))
+                    {
+                        PopulatePlaysetBox(
+                            ScanService.PreviewReport?.Workspace.Playset,
+                            CurrentLanguage,
+                            enabled: !ScanService.IsScanning && !ScanService.IsWritingPlayset);
+                        return;
+                    }
+
+                    ClearCopyNote();
+                    ClearActivationNotice();
+                    ScanService.SelectPlayset(nextChoiceId);
+                }
+                finally
+                {
+                    _confirmingPlaysetDiscard = false;
+                }
+            });
+            return;
+        }
 
         ClearCopyNote();
         ClearActivationNotice();
@@ -166,7 +298,7 @@ public partial class ConflictCheckPage : UserControl
     private async void OnActivatePlaysetClick(object sender, RoutedEventArgs e)
     {
         ConflictReport? report = ScanService.PreviewReport;
-        if (report == null || ScanService.IsPreviewScanning || ScanService.IsActivating || Coc.GameRunning)
+        if (report == null || ScanService.IsPreviewScanning || ScanService.IsWritingPlayset || Coc.GameRunning)
             return;
 
         PlaysetScanResult playset = report.Workspace.Playset;
@@ -175,6 +307,9 @@ public partial class ConflictCheckPage : UserControl
             return;
 
         string targetName = playset.EffectivePlaysetName ?? targetId;
+        if (!ConfirmDiscardPendingTogglesFor(targetId, targetName))
+            return;
+
         bool hasPendingMods = playset.Packages.Any(p => p.IsPendingCloudDownload);
 
         // 决策 D5 / 护栏 ⑥：常规切换一键执行；仅目标未启用 MapEx 或 MapEx 待下载时弹二次确认框
@@ -396,6 +531,7 @@ public partial class ConflictCheckPage : UserControl
 
         bool scanning = ScanService.IsPreviewScanning;
         bool activating = ScanService.IsActivating;
+        bool writing = ScanService.IsWritingPlayset;
         ConflictReport? activeReport = ScanService.Report;
         ConflictReport? report = ScanService.PreviewReport;
         string? previewError = ScanService.LastPreviewError ?? (ScanService.SelectedPlaysetId == null ? ScanService.LastScanError : null);
@@ -410,8 +546,8 @@ public partial class ConflictCheckPage : UserControl
             ClearActivationNotice();
         }
 
-        RescanButton.IsEnabled = !ScanService.IsScanning && !scanning && !activating;
-        PopulatePlaysetBox(report?.Workspace.Playset ?? activeReport?.Workspace.Playset, lang, enabled: !ScanService.IsScanning && !activating);
+        RescanButton.IsEnabled = !ScanService.IsScanning && !scanning && !writing;
+        PopulatePlaysetBox(report?.Workspace.Playset ?? activeReport?.Workspace.Playset, lang, enabled: !ScanService.IsScanning && !writing);
         UpdateActivateButtonState(report, scanning);
         UpdateActivationNotice(lang);
 
@@ -423,8 +559,10 @@ public partial class ConflictCheckPage : UserControl
             RescanErrorText.Visibility = Visibility.Collapsed;
             CardsHost.Children.Clear();
             EmptyStateText.Visibility = Visibility.Collapsed;
+            _currentModRows = [];
             ModListBox.ItemsSource = null;
             ModListEmptyText.Visibility = Visibility.Collapsed;
+            PendingToggleBar.Visibility = Visibility.Collapsed;
             CopyModListButton.IsEnabled = false;
             UpdateSubViewHeaders(0, 0, lang);
             RefreshIntegrityView(lang);
@@ -447,6 +585,7 @@ public partial class ConflictCheckPage : UserControl
             ClearModeAndNoticeLines();
             HeaderMetaText.Text = string.Empty;
             RescanErrorText.Visibility = Visibility.Collapsed;
+            PendingToggleBar.Visibility = Visibility.Collapsed;
             CopyModListButton.IsEnabled = false;
             UpdateSubViewHeaders(0, 0, lang);
             RefreshIntegrityView(lang);
@@ -454,6 +593,7 @@ public partial class ConflictCheckPage : UserControl
         }
 
         PlaysetScanResult playset = report.Workspace.Playset;
+        ReconcilePendingToggles(playset);
         IReadOnlyList<PlaysetModListItem> allMods = playset.EffectiveAllModItems;
         CopyModListButton.IsEnabled = allMods.Count > 0;
 
@@ -528,6 +668,7 @@ public partial class ConflictCheckPage : UserControl
         PopulateConflictCards(report, visibleConflictItems, lang);
         PopulateModFilterBox(allMods, lang);
         PopulateModListRows(report, lang);
+        UpdatePendingToggleBar(playset, lang);
         RefreshIntegrityView(lang);
     }
 
@@ -582,7 +723,8 @@ public partial class ConflictCheckPage : UserControl
                            playset.TargetPlaysetFound &&
                            !Coc.GameRunning &&
                            !scanning &&
-                           !ScanService.IsScanning;
+                           !ScanService.IsScanning &&
+                           !ScanService.IsWritingPlayset;
 
         ActivatePlaysetButton.Content = Loc.Instance["Conflicts.Activate.Button"];
         ActivatePlaysetButton.IsEnabled = canActivate;
@@ -728,24 +870,50 @@ public partial class ConflictCheckPage : UserControl
         EmptyStateText.Visibility = Visibility.Collapsed;
         CardsScroll.Visibility = Visibility.Visible;
 
-        bool isActiveTarget = report.Workspace.Playset.IsTargetActivePlayset;
+        PlaysetScanResult playset = report.Workspace.Playset;
         foreach (ModConflictItem item in visibleItems)
         {
-            CardsHost.Children.Add(BuildConflictCard(item, report.Settings, isActiveTarget, lang));
+            CardsHost.Children.Add(BuildConflictCard(item, playset, report.Settings, lang));
         }
     }
 
     private void PopulateModListRows(ConflictReport report, string lang)
     {
-        IReadOnlyList<PlaysetModListItem> allMods = report.Workspace.Playset.EffectiveAllModItems;
+        PlaysetScanResult playset = report.Workspace.Playset;
+        IReadOnlyList<PlaysetModListItem> allMods = playset.EffectiveAllModItems;
         if (allMods.Count == 0)
         {
+            _currentModRows = [];
             ModListBox.ItemsSource = null;
             ModListBox.Visibility = Visibility.Collapsed;
             ModListEmptyText.Text = Loc.Instance["Conflicts.Mods.Empty"];
             ModListEmptyText.Visibility = Visibility.Visible;
             return;
         }
+
+        // 统计同一 PackageKey 在磁盘上的启用情况（处理重复条目共用勾选状态）
+        var diskFlags = new Dictionary<string, (bool HasTrue, bool HasFalse)>(StringComparer.Ordinal);
+        foreach (PlaysetModListItem item in allMods)
+        {
+            (bool ht, bool hf) = diskFlags.GetValueOrDefault(item.PackageKey);
+            diskFlags[item.PackageKey] = (ht || item.IsEnabled, hf || !item.IsEnabled);
+        }
+
+        string? playsetId = playset.EffectivePlaysetId;
+        Dictionary<PlaysetModRef, bool>? pending = playsetId != null && _pendingByPlayset.TryGetValue(playsetId, out Dictionary<PlaysetModRef, bool>? p)
+            ? p
+            : null;
+        bool busy = ScanService.IsScanning || ScanService.IsPreviewScanning || ScanService.IsWritingPlayset;
+        bool targetReady = playset.TargetPlaysetFound && !string.IsNullOrWhiteSpace(playsetId);
+        string? globalBlockTip = Coc.GameRunning
+            ? Loc.Instance["Conflicts.Toggle.DisabledTip.GameRunning"]
+            : busy
+                ? Loc.Instance["Conflicts.Toggle.DisabledTip.Busy"]
+                : !targetReady
+                    ? Loc.Instance["Conflicts.Toggle.DisabledTip.NotFound"]
+                    : null;
+        string userModsTip = Loc.Instance["Conflicts.Toggle.DisabledTip.UserMods"];
+        string pendingTagText = Loc.Instance["Conflicts.Toggle.PendingTag"];
 
         string keyword = ModKeywordBox.Text.Trim();
         var rows = new List<ModListRowViewModel>(allMods.Count);
@@ -775,13 +943,30 @@ public partial class ConflictCheckPage : UserControl
             string verText = ConflictText.ModItemVersionLabel(m, lang);
             string metaLine = ConflictText.ModItemMetadataLine(m, lang);
 
-            rows.Add(new ModListRowViewModel
+            PlaysetModRef modRef = default;
+            bool hasToggleRef = m.Source != ModInstallSource.UserMods &&
+                                PlaysetModRef.TryParsePackageKey(m.PackageKey, out modRef);
+            (bool hasTrue, bool hasFalse) = diskFlags.GetValueOrDefault(m.PackageKey);
+            bool diskEffective = hasTrue;
+            bool hasMixed = hasTrue && hasFalse;
+            bool desired = false;
+            bool isPending = hasToggleRef && pending != null && pending.TryGetValue(modRef, out desired);
+            bool isChecked = isPending ? desired : (hasToggleRef ? diskEffective : m.IsEnabled);
+            bool canToggle = hasToggleRef && globalBlockTip == null;
+            string? checkTip = !hasToggleRef ? userModsTip : globalBlockTip;
+
+            var rowVm = new ModListRowViewModel
             {
+                PackageKey = m.PackageKey,
+                ToggleRef = hasToggleRef ? modRef : null,
+                DiskIsEnabled = hasToggleRef ? diskEffective : m.IsEnabled,
+                HasMixedDiskDuplicates = hasToggleRef && hasMixed,
+                OnUserToggled = hasToggleRef ? HandleModRowToggled : null,
+                PendingTagText = pendingTagText,
                 OrderText = m.LoadOrder.HasValue
                     ? "#" + m.LoadOrder.Value.ToString(CultureInfo.InvariantCulture)
                     : localOrderLabel,
                 DotBrush = dotBrush,
-                RowOpacity = m.IsEnabled ? 1.0 : 0.65,
                 Title = m.DisplayName,
                 VersionText = verText,
                 VersionVisibility = string.IsNullOrEmpty(verText) ? Visibility.Collapsed : Visibility.Visible,
@@ -794,11 +979,16 @@ public partial class ConflictCheckPage : UserControl
                 Tone = ConflictText.LoadStateTone(m.LoadState),
                 SourceText = ConflictText.SourceLabel(m.Source, m.PdxModId, lang),
                 ToolTipText = m.DirectoryPath,
-            });
+            };
+            rowVm.SetToggleState(isChecked, isPending);
+            rowVm.CanToggle = canToggle;
+            rowVm.CheckBoxToolTip = checkTip;
+            rows.Add(rowVm);
         }
 
         if (rows.Count == 0)
         {
+            _currentModRows = [];
             ModListBox.ItemsSource = null;
             ModListBox.Visibility = Visibility.Collapsed;
             ModListEmptyText.Text = Loc.Instance["Conflicts.Mods.NoMatch"];
@@ -806,6 +996,7 @@ public partial class ConflictCheckPage : UserControl
             return;
         }
 
+        _currentModRows = rows;
         ModListEmptyText.Visibility = Visibility.Collapsed;
         ModListBox.Visibility = Visibility.Visible;
         ModListBox.ItemsSource = rows;
@@ -1108,8 +1299,16 @@ public partial class ConflictCheckPage : UserControl
         return card;
     }
 
-    private Border BuildConflictCard(ModConflictItem item, ConflictEvalSettings settings, bool isActiveTarget, string lang)
+    private Border BuildConflictCard(ModConflictItem item, PlaysetScanResult playset, ConflictEvalSettings settings, string lang)
     {
+        bool isActiveTarget = playset.IsTargetActivePlayset;
+        PlaysetModRef modRef = default;
+        bool canShowDisableBtn = item.Source != ModInstallSource.UserMods &&
+                                 PlaysetModRef.TryParsePackageKey(item.PackageKey, out modRef);
+        string? playsetId = playset.EffectivePlaysetId;
+        bool hasPendingForPlayset = playsetId != null && GetPendingCount(playsetId) > 0;
+        bool busy = ScanService.IsScanning || ScanService.IsPreviewScanning || ScanService.IsWritingPlayset;
+
         var card = new Border
         {
             Margin = new Thickness(0, 0, 0, 8),
@@ -1122,13 +1321,14 @@ public partial class ConflictCheckPage : UserControl
 
         var rootStack = new StackPanel();
 
-        // --- 顶部标题行：徽章 + 商店显示名 + 版本信息 + 右侧来源与一键关闭按钮 ---
+        // --- 顶部标题行：徽章 + 商店显示名 + 版本信息 + 右侧来源与操作按钮 ---
         var headerDock = new DockPanel { LastChildFill = true };
 
-        var rightPanel = new StackPanel
+        var rightPanel = new WrapPanel
         {
             Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(12, 0, 0, 0),
         };
 
@@ -1137,7 +1337,7 @@ public partial class ConflictCheckPage : UserControl
             Text = ConflictText.SourceLabel(item, lang),
             FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, item.CanOneClickMitigate ? 10 : 0, 0),
+            Margin = new Thickness(0, 2, (item.CanOneClickMitigate || canShowDisableBtn) ? 10 : 0, 2),
         };
         sourceTag.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
         rightPanel.Children.Add(sourceTag);
@@ -1148,6 +1348,7 @@ public partial class ConflictCheckPage : UserControl
             {
                 Content = ConflictText.OneClickButtonLabel(item.OneClickDisableKeys, lang),
                 Padding = new Thickness(10, 4, 10, 4),
+                Margin = new Thickness(0, 2, canShowDisableBtn ? 8 : 0, 2),
                 VerticalAlignment = VerticalAlignment.Center,
                 IsEnabled = Coc.IsUsable && !Coc.GameRunning,
                 Tag = item.OneClickDisableKeys,
@@ -1160,6 +1361,31 @@ public partial class ConflictCheckPage : UserControl
                 actionBtn.ToolTip = Loc.Instance["Conflicts.Action.DisableGroupsPreviewTip"];
             actionBtn.Click += OnOneClickDisableGroups;
             rightPanel.Children.Add(actionBtn);
+        }
+
+        if (canShowDisableBtn)
+        {
+            bool targetReady = playset.TargetPlaysetFound && !string.IsNullOrWhiteSpace(playsetId);
+            var disableBtn = new Button
+            {
+                Content = Loc.Instance["Conflicts.Toggle.CardDisableBtn"],
+                Padding = new Thickness(10, 4, 10, 4),
+                Margin = new Thickness(0, 2, 0, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+                IsEnabled = !Coc.GameRunning && !busy && targetReady && !hasPendingForPlayset,
+                Tag = new CardDisableTarget(modRef, item.DisplayName),
+            };
+            ToolTipService.SetShowOnDisabled(disableBtn, true);
+            if (Coc.GameRunning)
+                disableBtn.ToolTip = Loc.Instance["Conflicts.Toggle.DisabledTip.GameRunning"];
+            else if (hasPendingForPlayset)
+                disableBtn.ToolTip = Loc.Instance["Conflicts.Toggle.CardDisableTipPending"];
+            else if (busy)
+                disableBtn.ToolTip = Loc.Instance["Conflicts.Toggle.DisabledTip.Busy"];
+            else if (!targetReady)
+                disableBtn.ToolTip = Loc.Instance["Conflicts.Toggle.DisabledTip.NotFound"];
+            disableBtn.Click += OnCardDisableModClick;
+            rightPanel.Children.Add(disableBtn);
         }
 
         DockPanel.SetDock(rightPanel, Dock.Right);
@@ -1242,6 +1468,370 @@ public partial class ConflictCheckPage : UserControl
         }
 
         Coc.SaveSpecificKeys(updates, Window.GetWindow(this));
+    }
+
+    private sealed record CardDisableTarget(PlaysetModRef ModRef, string DisplayName);
+
+    /// <summary>供主窗口关窗／固定到本地重启前调用：有未应用的模组启停改动时询问是否放弃。</summary>
+    internal bool ConfirmDiscardPendingToggles()
+    {
+        KeyValuePair<string, Dictionary<PlaysetModRef, bool>> pendingEntry = default;
+        bool found = false;
+        foreach (KeyValuePair<string, Dictionary<PlaysetModRef, bool>> kv in _pendingByPlayset)
+        {
+            if (kv.Value.Count > 0)
+            {
+                pendingEntry = kv;
+                found = true;
+                break;
+            }
+        }
+
+        if (!found)
+            return true;
+
+        int totalCount = _pendingByPlayset.Values.Sum(d => d.Count);
+        string playsetName = ResolvePlaysetDisplayName(pendingEntry.Key);
+        MessageBoxResult answer = ShowOwnerMessage(
+            Loc.Instance.Format("Conflicts.Toggle.ConfirmDiscard", totalCount, playsetName),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes)
+            return false;
+
+        _pendingByPlayset.Clear();
+        ResetVisibleRowsToDiskState();
+        if (ScanService.PreviewReport is { } report)
+            UpdatePendingToggleBar(report.Workspace.Playset, CurrentLanguage);
+        else
+            PendingToggleBar.Visibility = Visibility.Collapsed;
+        return true;
+    }
+
+    private bool ConfirmDiscardPendingTogglesFor(string playsetId, string playsetName)
+    {
+        int count = GetPendingCount(playsetId);
+        if (count == 0)
+            return true;
+
+        MessageBoxResult answer = ShowOwnerMessage(
+            Loc.Instance.Format("Conflicts.Toggle.ConfirmDiscard", count, playsetName),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes)
+            return false;
+
+        _pendingByPlayset.Remove(playsetId);
+        ResetVisibleRowsToDiskState();
+        if (ScanService.PreviewReport is { } report)
+        {
+            UpdatePendingToggleBar(report.Workspace.Playset, CurrentLanguage);
+            RefreshConflictCardsOnly(report, CurrentLanguage);
+        }
+
+        return true;
+    }
+
+    private int GetPendingCount(string playsetId) =>
+        _pendingByPlayset.TryGetValue(playsetId, out Dictionary<PlaysetModRef, bool>? map) ? map.Count : 0;
+
+    private string ResolvePlaysetDisplayName(string playsetId)
+    {
+        PlaysetScanResult? ps = ScanService.PreviewReport?.Workspace.Playset;
+        if (ps != null && string.Equals(ps.EffectivePlaysetId, playsetId, StringComparison.Ordinal))
+            return ps.EffectivePlaysetName ?? playsetId;
+
+        PlaysetSummary? summary = _lastKnownPlaysets?.FirstOrDefault(p => string.Equals(p.Id, playsetId, StringComparison.Ordinal));
+        return summary?.Name ?? playsetId;
+    }
+
+    private static PlaysetSyncKind ResolveSyncKind(PlaysetScanResult playset)
+    {
+        string? id = playset.EffectivePlaysetId;
+        if (string.IsNullOrEmpty(id))
+            return PlaysetSyncKind.LocalOnly;
+
+        PlaysetSummary? summary = playset.EffectiveAvailablePlaysets
+            .FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.Ordinal));
+        return summary?.SyncKind ?? PlaysetSyncKind.LocalOnly;
+    }
+
+    private void ReconcilePendingToggles(PlaysetScanResult playset)
+    {
+        string? playsetId = playset.EffectivePlaysetId;
+        if (string.IsNullOrWhiteSpace(playsetId) ||
+            !_pendingByPlayset.TryGetValue(playsetId, out Dictionary<PlaysetModRef, bool>? pending) ||
+            pending.Count == 0)
+        {
+            return;
+        }
+
+        if (!playset.TargetPlaysetFound)
+        {
+            _pendingByPlayset.Remove(playsetId);
+            return;
+        }
+
+        var diskStates = new Dictionary<PlaysetModRef, (bool HasTrue, bool HasFalse)>();
+        foreach (PlaysetModListItem item in playset.EffectiveAllModItems)
+        {
+            if (item.Source == ModInstallSource.UserMods ||
+                !PlaysetModRef.TryParsePackageKey(item.PackageKey, out PlaysetModRef modRef))
+            {
+                continue;
+            }
+
+            (bool ht, bool hf) = diskStates.GetValueOrDefault(modRef);
+            diskStates[modRef] = (ht || item.IsEnabled, hf || !item.IsEnabled);
+        }
+
+        List<PlaysetModRef>? toRemove = null;
+        foreach ((PlaysetModRef modRef, bool desired) in pending)
+        {
+            if (!diskStates.TryGetValue(modRef, out (bool HasTrue, bool HasFalse) flags) ||
+                (desired && flags.HasTrue && !flags.HasFalse) ||
+                (!desired && !flags.HasTrue && flags.HasFalse))
+            {
+                toRemove ??= [];
+                toRemove.Add(modRef);
+            }
+        }
+
+        if (toRemove != null)
+        {
+            foreach (PlaysetModRef key in toRemove)
+                pending.Remove(key);
+            if (pending.Count == 0)
+                _pendingByPlayset.Remove(playsetId);
+        }
+    }
+
+    private void UpdatePendingToggleBar(PlaysetScanResult playset, string lang)
+    {
+        string? playsetId = playset.EffectivePlaysetId;
+        int count = playsetId != null ? GetPendingCount(playsetId) : 0;
+        if (count == 0)
+        {
+            PendingToggleBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        PendingToggleCountText.Text = Loc.Instance.Format("Conflicts.Toggle.PendingCount", count);
+        PendingToggleSyncText.Text = ConflictText.FormatSyncNotice(ResolveSyncKind(playset), lang);
+
+        bool busy = ScanService.IsScanning || ScanService.IsPreviewScanning || ScanService.IsWritingPlayset;
+        ApplyTogglesButton.IsEnabled = !Coc.GameRunning && !busy && playset.TargetPlaysetFound;
+        DiscardTogglesButton.IsEnabled = !ScanService.IsWritingPlayset;
+        ToolTipService.SetShowOnDisabled(ApplyTogglesButton, true);
+        ApplyTogglesButton.ToolTip = Coc.GameRunning
+            ? Loc.Instance["Conflicts.Toggle.DisabledTip.GameRunning"]
+            : busy
+                ? Loc.Instance["Conflicts.Toggle.DisabledTip.Busy"]
+                : null;
+        PendingToggleBar.Visibility = Visibility.Visible;
+    }
+
+    private void ResetVisibleRowsToDiskState()
+    {
+        foreach (ModListRowViewModel row in _currentModRows)
+        {
+            if (row.ToggleRef.HasValue)
+                row.SetToggleState(row.DiskIsEnabled, isPending: false);
+        }
+    }
+
+    private void RefreshConflictCardsOnly(ConflictReport report, string lang)
+    {
+        bool showNotes = ShowNotesCheckBox.IsChecked == true;
+        List<ModConflictItem> visible = report.Items
+            .Where(i => showNotes || i.Severity >= ConflictSeverity.Warning)
+            .ToList();
+        PopulateConflictCards(report, visible, lang);
+    }
+
+    private void HandleModRowToggled(ModListRowViewModel row, bool desired)
+    {
+        if (row.ToggleRef is not { } modRef)
+            return;
+
+        ConflictReport? report = ScanService.PreviewReport;
+        string? playsetId = report?.Workspace.Playset.EffectivePlaysetId;
+        if (report == null || string.IsNullOrWhiteSpace(playsetId))
+            return;
+
+        bool wasEmpty = GetPendingCount(playsetId) == 0;
+        bool matchesDisk = !row.HasMixedDiskDuplicates && desired == row.DiskIsEnabled;
+
+        if (matchesDisk)
+        {
+            if (_pendingByPlayset.TryGetValue(playsetId, out Dictionary<PlaysetModRef, bool>? map))
+            {
+                map.Remove(modRef);
+                if (map.Count == 0)
+                    _pendingByPlayset.Remove(playsetId);
+            }
+        }
+        else
+        {
+            if (!_pendingByPlayset.TryGetValue(playsetId, out Dictionary<PlaysetModRef, bool>? map))
+            {
+                map = new Dictionary<PlaysetModRef, bool>();
+                _pendingByPlayset[playsetId] = map;
+            }
+
+            map[modRef] = desired;
+        }
+
+        bool isPending = !matchesDisk;
+        foreach (ModListRowViewModel other in _currentModRows)
+        {
+            if (string.Equals(other.PackageKey, row.PackageKey, StringComparison.Ordinal))
+                other.SetToggleState(desired, isPending);
+        }
+
+        string lang = CurrentLanguage;
+        UpdatePendingToggleBar(report.Workspace.Playset, lang);
+
+        bool nowEmpty = GetPendingCount(playsetId) == 0;
+        if (wasEmpty != nowEmpty)
+            RefreshConflictCardsOnly(report, lang);
+    }
+
+    private void OnDiscardTogglesClick(object sender, RoutedEventArgs e)
+    {
+        ConflictReport? report = ScanService.PreviewReport;
+        string? playsetId = report?.Workspace.Playset.EffectivePlaysetId;
+        if (report == null || string.IsNullOrWhiteSpace(playsetId) || ScanService.IsWritingPlayset)
+            return;
+
+        _pendingByPlayset.Remove(playsetId);
+        ResetVisibleRowsToDiskState();
+        string lang = CurrentLanguage;
+        UpdatePendingToggleBar(report.Workspace.Playset, lang);
+        RefreshConflictCardsOnly(report, lang);
+    }
+
+    private async void OnApplyTogglesClick(object sender, RoutedEventArgs e)
+    {
+        ConflictReport? report = ScanService.PreviewReport;
+        if (report == null || ScanService.IsScanning || ScanService.IsPreviewScanning || ScanService.IsWritingPlayset || Coc.GameRunning)
+            return;
+
+        PlaysetScanResult playset = report.Workspace.Playset;
+        string? playsetId = playset.EffectivePlaysetId;
+        if (string.IsNullOrWhiteSpace(playsetId) ||
+            !_pendingByPlayset.TryGetValue(playsetId, out Dictionary<PlaysetModRef, bool>? pending) ||
+            pending.Count == 0)
+        {
+            return;
+        }
+
+        List<ModToggleRequest> requests = pending
+            .Select(kv => new ModToggleRequest(kv.Key.Source, kv.Key.SourceId, kv.Value))
+            .ToList();
+
+        string lang = CurrentLanguage;
+        // 决策 D5：只在三类高风险情况弹确认框（当前播放集禁用 MapEx、破坏仍启用模组依赖、启用项缺少声明依赖）
+        ModToggleImpactReport impact = ModToggleImpact.Analyze(playset, requests);
+        if (impact.HasAnyWarning)
+        {
+            IReadOnlyList<string> warnings = ConflictText.FormatImpactWarnings(impact, lang);
+            string playsetName = playset.EffectivePlaysetName ?? playsetId;
+            string body = Loc.Instance.Format("Conflicts.Toggle.ConfirmHeader", requests.Count, playsetName)
+                          + "\n\n"
+                          + string.Join("\n", warnings.Select(w => "• " + w));
+            if (ShowOwnerMessage(body, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+        }
+
+        await ApplyModTogglesAndNotifyAsync(playsetId, requests, clearPendingOnSuccess: true);
+    }
+
+    private async void OnCardDisableModClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: CardDisableTarget target })
+            return;
+
+        ConflictReport? report = ScanService.PreviewReport;
+        if (report == null || ScanService.IsScanning || ScanService.IsPreviewScanning || ScanService.IsWritingPlayset || Coc.GameRunning)
+            return;
+
+        PlaysetScanResult playset = report.Workspace.Playset;
+        string? playsetId = playset.EffectivePlaysetId;
+        if (string.IsNullOrWhiteSpace(playsetId) || !playset.TargetPlaysetFound || GetPendingCount(playsetId) > 0)
+            return;
+
+        string lang = CurrentLanguage;
+        string playsetName = playset.EffectivePlaysetName ?? playsetId;
+        string syncNotice = ConflictText.FormatSyncNotice(ResolveSyncKind(playset), lang);
+        ModToggleRequest[] requests = [new ModToggleRequest(target.ModRef.Source, target.ModRef.SourceId, Enable: false)];
+
+        string confirmText = Loc.Instance.Format("Conflicts.Toggle.CardDisableConfirm", target.DisplayName, playsetName, syncNotice);
+        ModToggleImpactReport impact = ModToggleImpact.Analyze(playset, requests);
+        if (impact.HasAnyWarning)
+        {
+            IReadOnlyList<string> warnings = ConflictText.FormatImpactWarnings(impact, lang);
+            confirmText += "\n\n" + string.Join("\n", warnings.Select(w => "• " + w));
+        }
+
+        if (ShowOwnerMessage(confirmText, MessageBoxButton.YesNo, impact.HasAnyWarning ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        await ApplyModTogglesAndNotifyAsync(playsetId, requests, clearPendingOnSuccess: false);
+    }
+
+    private async Task ApplyModTogglesAndNotifyAsync(
+        string playsetId,
+        IReadOnlyList<ModToggleRequest> requests,
+        bool clearPendingOnSuccess)
+    {
+        ClearCopyNote();
+        ClearActivationNotice();
+
+        ModToggleResult result = await ScanService.ApplyModTogglesAsync(playsetId, requests);
+        if (!IsLoaded)
+            return;
+
+        if (result.IsSuccess)
+        {
+            if (clearPendingOnSuccess)
+                _pendingByPlayset.Remove(playsetId);
+
+            if (result.Status == ModToggleStatus.Applied)
+                IntegrityService.MarkEnvironmentChanged();
+
+            string effectiveId = result.TargetPlaysetId ?? playsetId;
+            PackageTone tone = result.Status == ModToggleStatus.Applied &&
+                               result.WrittenModifiedAt != null &&
+                               result.SyncKind == PlaysetSyncKind.OutOfSync
+                ? PackageTone.Warning
+                : PackageTone.Good;
+            _activatedPlaysetId = effectiveId;
+            _activationNotice = lang =>
+            {
+                string summary = ConflictText.FormatToggleResult(result, lang);
+                if (result.Status == ModToggleStatus.Applied)
+                {
+                    string gap = lang is MapExTools.Core.Localization.UiLanguage.SimplifiedChinese
+                                      or MapExTools.Core.Localization.UiLanguage.TraditionalChinese
+                        ? string.Empty
+                        : " ";
+                    summary += gap + ConflictText.FormatSyncNoticeAfterWrite(result, lang);
+                }
+
+                return new ToneLine(summary, tone);
+            };
+            RefreshView();
+        }
+        else
+        {
+            // 失败时保留待应用改动，供用户排除锁或关闭游戏后重试
+            RefreshView();
+            ShowOwnerMessage(
+                ConflictText.FormatToggleResult(result, CurrentLanguage),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
     }
 
     private static SolidColorBrush BadgeBrushFor(ConflictSeverity severity) => severity switch

@@ -603,6 +603,143 @@ public static class ConflictText
         return rawTimestamp;
     }
 
+    /// <summary>格式化 <see cref="ModToggleResult"/> 的面向用户说明文案（GUI 与 CLI 共用）。</summary>
+    public static string FormatToggleResult(ModToggleResult result, string language)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        string displayName = !string.IsNullOrWhiteSpace(result.TargetPlaysetName)
+            ? result.TargetPlaysetName
+            : (result.TargetPlaysetId ?? "?");
+
+        return result.Status switch
+        {
+            ModToggleStatus.Applied => Format(
+                language,
+                "Conflicts.Toggle.Success",
+                displayName,
+                result.EffectiveAppliedChanges.Count),
+            ModToggleStatus.NoChange => Format(language, "Conflicts.Toggle.NoChange", displayName),
+            ModToggleStatus.GameRunning => Strings.Get(language, "Conflicts.Toggle.Err.GameRunning"),
+            ModToggleStatus.ConfigLocked when !string.IsNullOrWhiteSpace(result.LockUpdatedAt) => Format(
+                language,
+                "Conflicts.Activate.Err.Locked",
+                !string.IsNullOrWhiteSpace(result.LockHolder)
+                    ? result.LockHolder
+                    : Strings.Get(language, "Conflicts.Activate.UnknownLockHolder"),
+                FormatLockTimestampForDisplay(result.LockUpdatedAt)),
+            ModToggleStatus.ConfigLocked => Strings.Get(language, "Conflicts.Activate.Err.LockedFileInUse"),
+            ModToggleStatus.ConfigMissing => Strings.Get(language, "Conflicts.Activate.Err.ConfigMissing"),
+            ModToggleStatus.ConfigMalformed => Format(
+                language,
+                "Conflicts.Activate.Err.ConfigMalformed",
+                result.ErrorMessage ?? "?"),
+            ModToggleStatus.UnsupportedConfigVersion => Strings.Get(language, "Conflicts.Activate.Err.UnsupportedVersion"),
+            ModToggleStatus.PlaysetNotFound => Format(language, "Conflicts.Activate.Err.NotFound", displayName),
+            ModToggleStatus.InvalidPlaysetId => Format(language, "Conflicts.Activate.Err.InvalidId", result.TargetPlaysetId ?? string.Empty),
+            ModToggleStatus.ModNotInPlayset => Format(
+                language,
+                "Conflicts.Toggle.Err.ModNotInPlayset",
+                displayName,
+                string.Join(", ", result.EffectiveMissingMods.Select(m => m.Source == PlaysetModRef.PdxModsSource ? m.SourceId : m.PackageKey))),
+            _ => Format(language, "Conflicts.Activate.Err.WriteFailed", result.ErrorMessage ?? "?"),
+        };
+    }
+
+    /// <summary>按播放集同步状态生成常驻同步说明（待应用栏与快捷禁用确认框共用）。</summary>
+    public static string FormatSyncNotice(PlaysetSyncKind syncKind, string language) => syncKind switch
+    {
+        PlaysetSyncKind.InSync => Strings.Get(language, "Conflicts.Toggle.Sync.InSync"),
+        PlaysetSyncKind.OutOfSync => Strings.Get(language, "Conflicts.Toggle.Sync.OutOfSync"),
+        PlaysetSyncKind.Subscribed => Strings.Get(language, "Conflicts.Toggle.Sync.Subscribed"),
+        _ => Strings.Get(language, "Conflicts.Toggle.Sync.LocalOnly"),
+    };
+
+    /// <summary>按写入结果生成同步说明（纯 <c>local</c> 来源改动未推后 <c>modifiedAt</c> 时显式说明只存本机）。</summary>
+    public static string FormatSyncNoticeAfterWrite(ModToggleResult result, string language)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        if (result.SyncKind is PlaysetSyncKind.Subscribed or PlaysetSyncKind.LocalOnly)
+            return FormatSyncNotice(result.SyncKind, language);
+
+        if (result.WrittenModifiedAt == null)
+            return Strings.Get(language, "Conflicts.Toggle.Sync.LocalModsOnly");
+
+        return result.SyncKind == PlaysetSyncKind.OutOfSync
+            ? Strings.Get(language, "Conflicts.Toggle.Sync.OutOfSync")
+            : Strings.Get(language, "Conflicts.Toggle.Sync.InSync");
+    }
+
+    /// <summary>将 D5 影响分析转为逐条提示（GUI 高风险确认框与 CLI <c>stderr</c> 共用）。</summary>
+    public static IReadOnlyList<string> FormatImpactWarnings(ModToggleImpactReport impact, string language)
+    {
+        ArgumentNullException.ThrowIfNull(impact);
+        if (!impact.HasAnyWarning)
+            return [];
+
+        var lines = new List<string>(
+            (impact.DisablesMapExtInActivePlayset ? 1 : 0) +
+            impact.BrokenDependents.Count +
+            impact.MissingDependencies.Count);
+
+        if (impact.DisablesMapExtInActivePlayset)
+            lines.Add(Strings.Get(language, "Conflicts.Toggle.Impact.DisableMapExt"));
+
+        foreach (DependentModWarning dep in impact.BrokenDependents)
+        {
+            if (dep.ReferencedAssemblies.Count > 0 && dep.ViaDeclaredDependency)
+            {
+                lines.Add(Format(
+                    language,
+                    "Conflicts.Toggle.Impact.BrokenDepBoth",
+                    dep.DisabledDisplayName,
+                    dep.DependentDisplayName,
+                    string.Join(", ", dep.ReferencedAssemblies)));
+            }
+            else if (dep.ReferencedAssemblies.Count > 0)
+            {
+                lines.Add(Format(
+                    language,
+                    "Conflicts.Toggle.Impact.BrokenDepAsm",
+                    dep.DisabledDisplayName,
+                    dep.DependentDisplayName,
+                    string.Join(", ", dep.ReferencedAssemblies)));
+            }
+            else
+            {
+                lines.Add(Format(
+                    language,
+                    "Conflicts.Toggle.Impact.BrokenDepDeclared",
+                    dep.DisabledDisplayName,
+                    dep.DependentDisplayName));
+            }
+        }
+
+        foreach (MissingDependencyWarning miss in impact.MissingDependencies)
+        {
+            if (miss.Kind == MissingDependencyKind.DisabledInPlayset)
+            {
+                lines.Add(Format(
+                    language,
+                    "Conflicts.Toggle.Impact.MissingDepDisabled",
+                    miss.EnabledDisplayName,
+                    miss.DependencyDisplayName ?? miss.DependencyPdxModId,
+                    miss.DependencyPdxModId));
+            }
+            else
+            {
+                lines.Add(Format(
+                    language,
+                    "Conflicts.Toggle.Impact.MissingDepAbsent",
+                    miss.EnabledDisplayName,
+                    miss.DependencyPdxModId));
+            }
+        }
+
+        return lines;
+    }
+
     /// <summary>激活后重扫失败且没有可用报告时的启动页提示（告知本次启动前不会做冲突确认）。</summary>
     public static DetailLine BuildLaunchScanErrorHint(string scanError, string language) =>
         new(string.Empty, Format(language, "Conflicts.Launch.ScanError", scanError), PackageTone.Warning);

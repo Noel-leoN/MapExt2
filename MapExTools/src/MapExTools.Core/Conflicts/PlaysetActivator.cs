@@ -1,8 +1,4 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using MapExTools.Core.Game;
 using MapExTools.Core.Paths;
 
@@ -60,36 +56,21 @@ public sealed record PlaysetActivationResult(
 /// <list type="bullet">
 /// <item>仅在游戏未运行且 <c>playset_config_lock.json</c> 未被其他程序锁定时允许写入；</item>
 /// <item>仅改根级 <c>activePlaysetId</c>（写入目标项 <c>id</c> 原文）与目标项 <c>isOffdisk</c>（<c>true</c> 改 <c>false</c>），严禁改动 <c>modifiedAt</c>、<c>mods[]</c> 或 <c>playset_sync.json</c>；</item>
-/// <item>按原文件 BOM 状态与 PDX SDK 紧凑无转义格式输出，写前复制 <c>playset_config.json.bak</c>，写 <c>.tmp</c> 回读校验后再原子替换并二次回读核对。</item>
+/// <item>复用 <see cref="PlaysetConfigFile"/> 按原文件 BOM 状态与 PDX SDK 紧凑无转义格式输出，写前复制 <c>.bak</c>，写 <c>.tmp</c> 回读校验后再原子替换并二次回读核对。</item>
 /// </list>
 /// </summary>
 public static class PlaysetActivator
 {
-    public const int SupportedConfigVersion = 1;
+    public const int SupportedConfigVersion = PlaysetConfigFile.SupportedConfigVersion;
 
     /// <summary>游戏本体在 <c>PdxSdkPlatform.Initialize</c> 中注册的锁持有者名。</summary>
-    public const string GameLockHolderName = "Cities: Skylines II";
+    public const string GameLockHolderName = PlaysetConfigFile.GameLockHolderName;
 
     /// <summary>PDX SDK <c>ModsLocalConfigurationService.LockTimeout</c>（5 分钟）。</summary>
-    public static readonly TimeSpan LockTimeout = TimeSpan.FromMinutes(5);
-
-    private static readonly UTF8Encoding s_strictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
-    private static readonly JsonSerializerOptions s_compactJsonOptions = new()
-    {
-        WriteIndented = false,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
+    public static readonly TimeSpan LockTimeout = PlaysetConfigFile.LockTimeout;
 
     /// <summary>对齐 PDX SDK <c>PlaysetAndModExtensions.IsValidId</c>：非空白，且若可解析为整数则必须大于 0。</summary>
-    public static bool IsValidSdkId(string? id)
-    {
-        if (string.IsNullOrWhiteSpace(id))
-            return false;
-        if (int.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numeric))
-            return numeric > 0;
-        return true;
-    }
+    public static bool IsValidSdkId(string? id) => PlaysetConfigFile.IsValidSdkId(id);
 
     /// <summary>
     /// 只读预检（护栏 ①–③）：检查游戏进程、写锁、<c>configVersion</c> 与目标项有效性，不写盘。
@@ -123,334 +104,101 @@ public static class PlaysetActivator
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(isGameRunning);
 
-        ValidatedPlan validated = ValidateOnly(paths, targetPlaysetId, isGameRunning, nowUtc);
-        if (validated.Result.Status != PlaysetActivationStatus.Activated || validated.Root == null || validated.TargetNode == null || validated.ExactTargetId == null)
-            return validated.Result;
+        (PlaysetActivationResult preResult, LoadedPlaysetConfig? loaded) = ValidateOnly(paths, targetPlaysetId, isGameRunning, nowUtc);
+        if (preResult.Status != PlaysetActivationStatus.Activated || loaded == null)
+            return preResult;
 
-        string serialized;
         try
         {
             // 护栏 ④：最小写入——只改根级 activePlaysetId（目标项 id 原文）与目标项 isOffdisk（true -> false）
-            validated.Root["activePlaysetId"] = validated.ExactTargetId;
-            if (validated.TargetNode["isOffdisk"] is JsonValue offdiskVal &&
-                offdiskVal.TryGetValue(out bool isOffdisk) &&
-                isOffdisk)
+            loaded.Root["activePlaysetId"] = loaded.ExactTargetId;
+            if (PlaysetConfigFile.TryGetBoolProperty(loaded.TargetNode, "isOffdisk", out bool isOffdisk) && isOffdisk)
             {
-                validated.TargetNode["isOffdisk"] = false;
+                loaded.TargetNode["isOffdisk"] = false;
             }
-
-            serialized = validated.Root.ToJsonString(s_compactJsonOptions);
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException)
         {
             return new PlaysetActivationResult(
                 PlaysetActivationStatus.ConfigMalformed,
-                validated.ExactTargetId,
-                validated.TargetName,
+                loaded.ExactTargetId,
+                loaded.TargetName,
                 ErrorMessage: ex.Message);
         }
 
-        // 落盘前复查游戏进程，堵住读取与写盘之间的启动竞态
-        if (isGameRunning())
-            return new PlaysetActivationResult(PlaysetActivationStatus.GameRunning, validated.ExactTargetId, validated.TargetName);
+        PlaysetConfigCommitResult commit = PlaysetConfigFile.Commit(
+            loaded,
+            isGameRunning,
+            root => VerifyActivatedRoot(root, loaded.ExactTargetId, loaded.PlaysetCount),
+            replaceFile);
 
-        // 护栏 ⑤：先留 .bak，再写 .tmp 并读回校验，最后原子替换并从磁盘二次核对
-        string configPath = paths.PlaysetConfigFile;
-        string backupPath = configPath + ".bak";
-        string tempPath = configPath + ".tmp";
-        var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: validated.HasBom);
-
-        try
+        return commit.Failure switch
         {
-            File.Copy(configPath, backupPath, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return new PlaysetActivationResult(
-                PlaysetActivationStatus.WriteFailed,
-                validated.ExactTargetId,
-                validated.TargetName,
-                ErrorMessage: ex.Message);
-        }
-
-        try
-        {
-            File.WriteAllText(tempPath, serialized, encoding);
-            VerifyConfigFileOnDisk(tempPath, validated.ExactTargetId, validated.PlaysetCount);
-
-            if (replaceFile != null)
-                replaceFile(tempPath, configPath);
-            else
-                File.Move(tempPath, configPath, overwrite: true);
-
-            VerifyConfigFileOnDisk(configPath, validated.ExactTargetId, validated.PlaysetCount);
-            return new PlaysetActivationResult(
+            PlaysetConfigFailureKind.None => new PlaysetActivationResult(
                 PlaysetActivationStatus.Activated,
-                validated.ExactTargetId,
-                validated.TargetName,
-                BackupPath: backupPath);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
-        {
-            return new PlaysetActivationResult(
+                loaded.ExactTargetId,
+                loaded.TargetName,
+                BackupPath: commit.BackupPath),
+            PlaysetConfigFailureKind.GameRunning => new PlaysetActivationResult(
+                PlaysetActivationStatus.GameRunning,
+                loaded.ExactTargetId,
+                loaded.TargetName),
+            PlaysetConfigFailureKind.ConfigMalformed => new PlaysetActivationResult(
+                PlaysetActivationStatus.ConfigMalformed,
+                loaded.ExactTargetId,
+                loaded.TargetName,
+                ErrorMessage: commit.ErrorMessage),
+            _ => new PlaysetActivationResult(
                 PlaysetActivationStatus.WriteFailed,
-                validated.ExactTargetId,
-                validated.TargetName,
-                BackupPath: backupPath,
-                ErrorMessage: ex.Message);
-        }
-        finally
-        {
-            TryDeleteQuietly(tempPath);
-        }
+                loaded.ExactTargetId,
+                loaded.TargetName,
+                BackupPath: commit.BackupPath,
+                ErrorMessage: commit.ErrorMessage),
+        };
     }
 
-    private sealed record ValidatedPlan(
-        PlaysetActivationResult Result,
-        JsonObject? Root = null,
-        JsonObject? TargetNode = null,
-        string? ExactTargetId = null,
-        string? TargetName = null,
-        bool HasBom = false,
-        int PlaysetCount = 0);
-
-    private static ValidatedPlan ValidateOnly(
+    private static (PlaysetActivationResult Result, LoadedPlaysetConfig? Loaded) ValidateOnly(
         UserDataPaths paths,
         string? targetPlaysetId,
         Func<bool> isGameRunning,
         DateTimeOffset nowUtc)
     {
-        // 护栏 ①：游戏进程在运行
-        if (isGameRunning())
-            return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.GameRunning, targetPlaysetId));
-
-        string? requested = string.IsNullOrWhiteSpace(targetPlaysetId) ? null : targetPlaysetId.Trim();
-        if (requested == null || !IsValidSdkId(requested))
-            return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.InvalidPlaysetId, targetPlaysetId));
-
-        // 护栏 ②：写锁判定（对齐 PDX SDK 2.5.0）
-        if (CheckLock(paths.PlaysetConfigLockFile, nowUtc) is { } locked)
-            return new ValidatedPlan(locked);
-
-        // 护栏 ③：读取、UTF-8 校验、configVersion == 1 与目标项定位
-        string configPath = paths.PlaysetConfigFile;
-        if (!File.Exists(configPath))
-            return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.ConfigMissing, requested));
-
-        byte[] rawBytes;
-        try
+        PlaysetConfigLoadResult load = PlaysetConfigFile.LoadForPlayset(paths, targetPlaysetId, isGameRunning, nowUtc);
+        if (load.Failure != PlaysetConfigFailureKind.None || load.Loaded == null)
         {
-            using Stream fs = PlaysetModScanner.OpenSharedRead(configPath);
-            using var ms = new MemoryStream();
-            fs.CopyTo(ms);
-            rawBytes = ms.ToArray();
-        }
-        catch (FileNotFoundException)
-        {
-            return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.ConfigMissing, requested));
-        }
-        catch (DirectoryNotFoundException)
-        {
-            return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.ConfigMissing, requested));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.WriteFailed, requested, ErrorMessage: ex.Message));
+            return (MapLoadFailure(load), null);
         }
 
-        bool hasBom = rawBytes.AsSpan().StartsWith(Encoding.UTF8.Preamble);
-        int offset = hasBom ? Encoding.UTF8.Preamble.Length : 0;
-        string text;
-        try
+        LoadedPlaysetConfig loaded = load.Loaded;
+        // 目标已是激活项（区分大小写一致）且 isOffdisk 不为 true 时不写盘
+        bool isAlreadyActive = string.Equals(loaded.ActivePlaysetId, loaded.ExactTargetId, StringComparison.Ordinal);
+        bool isTargetOffdisk = PlaysetConfigFile.TryGetBoolProperty(loaded.TargetNode, "isOffdisk", out bool offBool) && offBool;
+        if (isAlreadyActive && !isTargetOffdisk)
         {
-            text = s_strictUtf8.GetString(rawBytes, offset, rawBytes.Length - offset);
-        }
-        catch (DecoderFallbackException ex)
-        {
-            return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.ConfigMalformed, requested, ErrorMessage: ex.Message));
+            return (new PlaysetActivationResult(PlaysetActivationStatus.AlreadyActive, loaded.ExactTargetId, loaded.TargetName), null);
         }
 
-        try
-        {
-            JsonNode? parsedNode = JsonNode.Parse(text);
-            if (parsedNode is not JsonObject root)
-            {
-                return new ValidatedPlan(new PlaysetActivationResult(
-                    PlaysetActivationStatus.ConfigMalformed,
-                    requested,
-                    ErrorMessage: "playset_config.json root is not a JSON object."));
-            }
-
-            if (!TryGetIntegerProperty(root, "configVersion", out int configVersion) || configVersion != SupportedConfigVersion)
-            {
-                return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.UnsupportedConfigVersion, requested));
-            }
-
-            if (root["playsets"] is not JsonArray playsets)
-            {
-                return new ValidatedPlan(new PlaysetActivationResult(
-                    PlaysetActivationStatus.ConfigMalformed,
-                    requested,
-                    ErrorMessage: "playset_config.json is missing a valid playsets array."));
-            }
-
-            // 先按区分大小写精确匹配，找不到再按不区分大小写唯一匹配
-            JsonObject? exactMatch = null;
-            string? exactMatchId = null;
-            var ciMatches = new List<(JsonObject Node, string RawId)>();
-
-            foreach (JsonNode? item in playsets)
-            {
-                if (item is not JsonObject psObj || !TryGetStringProperty(psObj, "id", out string? rawId) || string.IsNullOrEmpty(rawId))
-                    continue;
-
-                if (string.Equals(rawId, requested, StringComparison.Ordinal))
-                {
-                    exactMatch = psObj;
-                    exactMatchId = rawId;
-                    break;
-                }
-
-                if (string.Equals(rawId, requested, StringComparison.OrdinalIgnoreCase))
-                {
-                    ciMatches.Add((psObj, rawId));
-                }
-            }
-
-            JsonObject? targetNode = exactMatch ?? (ciMatches.Count == 1 ? ciMatches[0].Node : null);
-            string? exactId = exactMatchId ?? (ciMatches.Count == 1 ? ciMatches[0].RawId : null);
-
-            if (targetNode == null || exactId == null)
-                return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.PlaysetNotFound, requested));
-
-            if (!IsValidSdkId(exactId))
-                return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.InvalidPlaysetId, exactId));
-
-            string targetName = ExtractPlaysetName(targetNode, exactId);
-
-            // 目标已是激活项（区分大小写一致）且 isOffdisk 不为 true 时不写盘
-            bool isAlreadyActive = TryGetStringProperty(root, "activePlaysetId", out string? currentActive) &&
-                                   string.Equals(currentActive, exactId, StringComparison.Ordinal);
-            bool isTargetOffdisk = targetNode["isOffdisk"] is JsonValue offVal &&
-                                   offVal.TryGetValue(out bool offBool) &&
-                                   offBool;
-            if (isAlreadyActive && !isTargetOffdisk)
-            {
-                return new ValidatedPlan(new PlaysetActivationResult(
-                    PlaysetActivationStatus.AlreadyActive,
-                    exactId,
-                    targetName));
-            }
-
-            return new ValidatedPlan(
-                new PlaysetActivationResult(PlaysetActivationStatus.Activated, exactId, targetName),
-                root,
-                targetNode,
-                exactId,
-                targetName,
-                hasBom,
-                playsets.Count);
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException)
-        {
-            return new ValidatedPlan(new PlaysetActivationResult(PlaysetActivationStatus.ConfigMalformed, requested, ErrorMessage: ex.Message));
-        }
+        return (new PlaysetActivationResult(PlaysetActivationStatus.Activated, loaded.ExactTargetId, loaded.TargetName), loaded);
     }
 
-    private static PlaysetActivationResult? CheckLock(string lockPath, DateTimeOffset nowUtc)
+    private static PlaysetActivationResult MapLoadFailure(PlaysetConfigLoadResult load) => load.Failure switch
     {
-        if (!File.Exists(lockPath))
-            return null;
+        PlaysetConfigFailureKind.GameRunning => new PlaysetActivationResult(PlaysetActivationStatus.GameRunning, load.RequestedPlaysetId),
+        PlaysetConfigFailureKind.InvalidPlaysetId => new PlaysetActivationResult(PlaysetActivationStatus.InvalidPlaysetId, load.RequestedPlaysetId),
+        PlaysetConfigFailureKind.ConfigLocked => new PlaysetActivationResult(
+            PlaysetActivationStatus.ConfigLocked,
+            LockHolder: load.LockHolder,
+            LockUpdatedAt: load.LockUpdatedAt,
+            ErrorMessage: load.ErrorMessage),
+        PlaysetConfigFailureKind.ConfigMissing => new PlaysetActivationResult(PlaysetActivationStatus.ConfigMissing, load.RequestedPlaysetId),
+        PlaysetConfigFailureKind.ConfigMalformed => new PlaysetActivationResult(PlaysetActivationStatus.ConfigMalformed, load.RequestedPlaysetId, ErrorMessage: load.ErrorMessage),
+        PlaysetConfigFailureKind.UnsupportedConfigVersion => new PlaysetActivationResult(PlaysetActivationStatus.UnsupportedConfigVersion, load.RequestedPlaysetId),
+        PlaysetConfigFailureKind.PlaysetNotFound => new PlaysetActivationResult(PlaysetActivationStatus.PlaysetNotFound, load.RequestedPlaysetId),
+        _ => new PlaysetActivationResult(PlaysetActivationStatus.WriteFailed, load.RequestedPlaysetId, ErrorMessage: load.ErrorMessage),
+    };
 
-        byte[] lockBytes;
-        try
-        {
-            using Stream fs = PlaysetModScanner.OpenSharedRead(lockPath);
-            using var ms = new MemoryStream();
-            fs.CopyTo(ms);
-            lockBytes = ms.ToArray();
-        }
-        catch (FileNotFoundException)
-        {
-            return null;
-        }
-        catch (DirectoryNotFoundException)
-        {
-            return null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // 锁文件正被外部程序独占占用，保守按被锁拒绝
-            return new PlaysetActivationResult(
-                PlaysetActivationStatus.ConfigLocked,
-                LockHolder: null,
-                LockUpdatedAt: null,
-                ErrorMessage: ex.Message);
-        }
-
-        try
-        {
-            ReadOnlyMemory<byte> jsonBytes = lockBytes.AsSpan().StartsWith(Encoding.UTF8.Preamble)
-                ? lockBytes.AsMemory(Encoding.UTF8.Preamble.Length)
-                : lockBytes;
-            using JsonDocument doc = JsonDocument.Parse(jsonBytes);
-            JsonElement root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-                return null;
-
-            // 对齐 SDK ModConfigurationMapper.ParseConfigLock：configVersion <= 0 或缺失视为无效锁（未锁）
-            if (!root.TryGetProperty("configVersion", out JsonElement verEl) ||
-                verEl.ValueKind != JsonValueKind.Number ||
-                !verEl.TryGetInt32(out int lockVer) ||
-                lockVer <= 0)
-            {
-                return null;
-            }
-
-            string? lockHolder = root.TryGetProperty("lockHolder", out JsonElement holderEl) && holderEl.ValueKind == JsonValueKind.String
-                ? holderEl.GetString()
-                : null;
-
-            // 护栏 ① 已确认游戏未在运行；持有者为游戏本体（崩溃残留锁）按 SDK "自己的锁" 放行
-            if (string.Equals(lockHolder, GameLockHolderName, StringComparison.Ordinal))
-                return null;
-
-            string? updatedRaw = root.TryGetProperty("updatedAt", out JsonElement updEl) && updEl.ValueKind == JsonValueKind.String
-                ? updEl.GetString()
-                : null;
-            if (string.IsNullOrWhiteSpace(updatedRaw) ||
-                !DateTimeOffset.TryParse(updatedRaw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTimeOffset updatedAt))
-            {
-                return null;
-            }
-
-            // 距今不足 5 分钟（含 updatedAt 晚于当前时间的负差值）视为锁定中
-            TimeSpan elapsed = nowUtc - updatedAt.ToUniversalTime();
-            if (elapsed < LockTimeout)
-            {
-                return new PlaysetActivationResult(
-                    PlaysetActivationStatus.ConfigLocked,
-                    LockHolder: string.IsNullOrWhiteSpace(lockHolder) ? null : lockHolder.Trim(),
-                    LockUpdatedAt: updatedRaw.Trim());
-            }
-
-            return null;
-        }
-        catch (JsonException)
-        {
-            // 锁文件损坏无法解析按 SDK 行为视为未锁
-            return null;
-        }
-    }
-
-    private static void VerifyConfigFileOnDisk(string path, string expectedActiveId, int expectedPlaysetCount)
+    private static void VerifyActivatedRoot(JsonElement root, string expectedActiveId, int expectedPlaysetCount)
     {
-        using Stream fs = PlaysetModScanner.OpenSharedRead(path);
-        using JsonDocument doc = JsonDocument.Parse(fs);
-        JsonElement root = doc.RootElement;
-        if (root.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException("Written playset_config.json root is not a JSON object.");
-
         string? actualActive = root.TryGetProperty("activePlaysetId", out JsonElement activeEl) && activeEl.ValueKind == JsonValueKind.String
             ? activeEl.GetString()
             : null;
@@ -462,61 +210,6 @@ public static class PlaysetActivator
             playsetsEl.GetArrayLength() != expectedPlaysetCount)
         {
             throw new InvalidDataException("Verification failed: playsets array count mismatch.");
-        }
-    }
-
-    private static string ExtractPlaysetName(JsonObject playsetNode, string fallbackId)
-    {
-        if (playsetNode["presentation"] is JsonObject pres &&
-            TryGetStringProperty(pres, "name", out string? name) &&
-            !string.IsNullOrWhiteSpace(name))
-        {
-            return name.Trim();
-        }
-
-        return fallbackId;
-    }
-
-    private static bool TryGetStringProperty(JsonObject obj, string propName, out string? value)
-    {
-        value = null;
-        if (!obj.TryGetPropertyValue(propName, out JsonNode? node) || node is not JsonValue jv)
-            return false;
-
-        if (jv.TryGetValue(out string? s))
-        {
-            value = s;
-            return true;
-        }
-
-        if (jv.TryGetValue(out long n))
-        {
-            value = n.ToString(CultureInfo.InvariantCulture);
-            return true;
-        }
-
-        return false;
-    }
-
-    private static bool TryGetIntegerProperty(JsonObject obj, string propName, out int value)
-    {
-        value = 0;
-        if (!obj.TryGetPropertyValue(propName, out JsonNode? node) || node is not JsonValue jv)
-            return false;
-
-        return jv.TryGetValue(out value);
-    }
-
-    private static void TryDeleteQuietly(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-                File.Delete(path);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // 清理临时文件失败不掩盖主错误
         }
     }
 }

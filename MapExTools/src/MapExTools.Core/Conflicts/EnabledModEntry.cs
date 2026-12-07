@@ -13,7 +13,70 @@ public enum ModInstallSource
     PdxLocal,
 }
 
-/// <summary><c>playset_config.json</c> 中单个播放集的只读摘要（合并可选的 <c>playset_sync.json</c> 商店数字 ID）。</summary>
+/// <summary>播放集相对 Paradox 账号云端的同步状态分类（对齐 PDX SDK <c>ModConfigurationMapper</c>）。</summary>
+public enum PlaysetSyncKind
+{
+    /// <summary><c>playset_sync.json</c> 中无 <c>pdx_mods</c> 后端记录，仅存于本机。</summary>
+    LocalOnly,
+
+    /// <summary>自有云端播放集，且 <c>lastSyncedAt &gt;= modifiedAt - 5s</c>。</summary>
+    InSync,
+
+    /// <summary>自有云端播放集，但 <c>lastSyncedAt</c> 缺失或早于 <c>modifiedAt - 5s</c>（已有未同步改动，联网可能触发冲突框）。</summary>
+    OutOfSync,
+
+    /// <summary>订阅的他人播放集（<c>follow</c> 非空或 <c>isImmutable == true</c>），启用状态只存本机。</summary>
+    Subscribed,
+}
+
+/// <summary>播放集内单个可切换模组条目的稳定引用（只接受 <c>pdx_mods</c> 与 <c>local</c> 来源，不含本地 <c>Mods/</c>）。</summary>
+public readonly record struct PlaysetModRef(string Source, string SourceId)
+{
+    public const string PdxModsSource = "pdx_mods";
+    public const string LocalSource = "local";
+
+    public string PackageKey => $"{Source}:{SourceId}";
+
+    /// <summary>从 <see cref="PlaysetModListItem.PackageKey"/> 解析（本地 <c>Mods/</c> 的行返回 <c>false</c>）。</summary>
+    public static bool TryParsePackageKey(string? packageKey, out PlaysetModRef modRef)
+    {
+        modRef = default;
+        if (string.IsNullOrWhiteSpace(packageKey))
+            return false;
+
+        int colon = packageKey.IndexOf(':');
+        if (colon <= 0 || colon >= packageKey.Length - 1)
+            return false;
+
+        string rawSource = packageKey[..colon];
+        string rawId = packageKey[(colon + 1)..];
+        if (!TryNormalizeSource(rawSource, out string normalizedSource) || string.IsNullOrWhiteSpace(rawId))
+            return false;
+
+        modRef = new PlaysetModRef(normalizedSource, rawId);
+        return true;
+    }
+
+    public static bool TryNormalizeSource(string? source, out string normalized)
+    {
+        if (string.Equals(source, PdxModsSource, StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = PdxModsSource;
+            return true;
+        }
+
+        if (string.Equals(source, LocalSource, StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = LocalSource;
+            return true;
+        }
+
+        normalized = string.Empty;
+        return false;
+    }
+}
+
+/// <summary><c>playset_config.json</c> 中单个播放集的只读摘要（合并可选的 <c>playset_sync.json</c> 商店数字 ID 与同步状态）。</summary>
 public sealed record PlaysetSummary(
     string Id,
     string? BackendPlaysetId,
@@ -22,7 +85,8 @@ public sealed record PlaysetSummary(
     bool IsOffdisk,
     bool IsImmutable,
     int EnabledModCount,
-    int TotalModCount);
+    int TotalModCount,
+    PlaysetSyncKind SyncKind = PlaysetSyncKind.LocalOnly);
 
 /// <summary>播放集按 ID 或名称查询的匹配结果分类。</summary>
 public enum PlaysetLookupKind
@@ -89,7 +153,12 @@ public sealed record PlaysetModListItem(
     IReadOnlyList<string> WinningAssemblyNames,
     IReadOnlyList<string> MissingDependencies,
     ModLoadState LoadState,
-    string? DirectoryPath);
+    string? DirectoryPath,
+    IReadOnlyList<string>? DeclaredModDependencies = null)
+{
+    /// <summary>作者在 <c>pdx_mods_cache.json</c> 中声明的模组依赖编号（仅 <c>type == "MOD"</c>）。</summary>
+    public IReadOnlyList<string> EffectiveDeclaredModDependencies => DeclaredModDependencies ?? [];
+}
 
 /// <summary>无法读取或损坏的托管程序集记录。</summary>
 public sealed record UnreadableAssemblyEntry(
@@ -144,6 +213,9 @@ public sealed class EnabledModPackage
 
     /// <summary>商店分类与系统标签（合并 <c>tags</c> 与 <c>systemTags</c>）。</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>作者在 <c>pdx_mods_cache.json</c> 中声明的模组依赖编号（仅 <c>type == "MOD"</c>）。</summary>
+    public IReadOnlyList<string> DeclaredModDependencies { get; init; } = [];
 
     /// <summary>该包内是否至少发现了一个候选托管程序集（区分代码 Mod 与纯地图/电台/图标资产包）。</summary>
     public bool HasManagedAssemblies { get; set; }

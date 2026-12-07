@@ -97,7 +97,7 @@ public sealed class UserDataPaths
     /// <summary>PDX SDK 本地模组与 Playset 配置缓存目录 <c>.cache/Mods</c>。</summary>
     public string ModsCacheDir => Combine(".cache/Mods");
 
-    /// <summary>PDX SDK 播放集配置 <c>.cache/Mods/playset_config.json</c>（读取播放集与模组列表；切换激活播放集时会带 <c>.bak</c> 备份原子写入）。</summary>
+    /// <summary>PDX SDK 播放集配置 <c>.cache/Mods/playset_config.json</c>（读取播放集与模组列表；切换当前播放集或启用/禁用播放集内模组时会带 <c>.bak</c> 备份原子写入）。</summary>
     public string PlaysetConfigFile => Combine(".cache/Mods/playset_config.json");
 
     /// <summary>PDX SDK 播放集配置写锁 <c>.cache/Mods/playset_config_lock.json</c>（只读检查，不修改）。</summary>
