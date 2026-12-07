@@ -87,4 +87,21 @@ public sealed class AppServices
             return false;
         }
     }
+
+    /// <summary>静默保存当前配置（用于关窗写回窗口几何）：遵守 <see cref="ConfigReadOnly"/>，写盘失败不弹窗拦截关窗。</summary>
+    public bool TrySaveConfigSilent()
+    {
+        if (ConfigReadOnly)
+            return false;
+
+        try
+        {
+            ConfigService.Save(Config);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 }

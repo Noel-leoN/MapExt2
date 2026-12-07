@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ConfigureInitialWindowPlacement();
 
         ApplyCurrentFont();
         PopulateLanguageBox();
@@ -62,6 +63,7 @@ public partial class MainWindow : Window
         RefreshConflictsTabHeader();
         App.Services.Conflicts.TriggerScan();
 
+        SourceInitialized += OnSourceInitialized;
         Closing += OnClosing;
         Closed += (_, _) =>
         {
@@ -94,26 +96,67 @@ public partial class MainWindow : Window
         Close();
     }
 
+    private void ConfigureInitialWindowPlacement()
+    {
+        if (App.Services.Config.Window != null)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            return;
+        }
+
+        // 首次启动无已保存几何时，按主屏工作区留边钳位，防止 1080p@150% 等高缩放屏压进任务栏
+        Rect work = SystemParameters.WorkArea;
+        DipSize clamped = WindowPlacementMath.ClampInitialSizeDip(
+            WindowPlacementMath.DefaultWidthDip,
+            WindowPlacementMath.DefaultHeightDip,
+            MinWidth,
+            MinHeight,
+            work.Width,
+            work.Height);
+        Width = clamped.Width;
+        Height = clamped.Height;
+    }
+
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        if (App.Services.Config.Window is { } saved)
+            WindowPlacementHelper.TryApply(this, saved);
+    }
+
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (_closeConfirmed)
-            return;
-
-        // 关窗前先让聚焦的数字框失焦并提交待定文本，避免未按回车的输入被静默丢弃
-        OptionsPage.CommitPendingNumberBoxes();
-        Keyboard.ClearFocus();
-        if (App.Services.Coc.HasUnsavedChanges &&
-            MessageBox.Show(this, Loc.Instance["Startup.ConfirmClose"], Loc.Instance["App.Title"],
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!_closeConfirmed)
         {
-            e.Cancel = true;
-            return;
+            // 关窗前先让聚焦的数字框失焦并提交待定文本，避免未按回车的输入被静默丢弃
+            OptionsPage.CommitPendingNumberBoxes();
+            Keyboard.ClearFocus();
+            if (App.Services.Coc.HasUnsavedChanges &&
+                MessageBox.Show(this, Loc.Instance["Startup.ConfirmClose"], Loc.Instance["App.Title"],
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            if (!ConflictsPage.ConfirmDiscardPendingToggles())
+            {
+                e.Cancel = true;
+                return;
+            }
         }
 
-        if (!ConflictsPage.ConfirmDiscardPendingToggles())
-        {
-            e.Cancel = true;
-        }
+        SaveWindowPlacementIfChanged();
+    }
+
+    private void SaveWindowPlacementIfChanged()
+    {
+        WindowPlacementConfig? current = WindowPlacementHelper.TryCapture(this);
+        if (current == null || current.Equals(App.Services.Config.Window))
+            return;
+
+        current.Extra = App.Services.Config.Window?.Extra;
+        App.Services.Config.Window = current;
+        App.Services.TrySaveConfigSilent();
     }
 
     // === 运行位置横幅 ===

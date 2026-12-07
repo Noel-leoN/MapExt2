@@ -67,30 +67,34 @@
                 </Grid>
 
                 <StackPanel x:Name="ConflictSummaryPanel" Margin="0,8,0,0">
-                    <TextBlock x:Name="BannerStatusText" FontSize="13" FontWeight="SemiBold"
-                               TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
-                    <TextBlock x:Name="ModeScopeText" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <TextBlock x:Name="CrossModeText" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap" Visibility="Collapsed"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <TextBlock x:Name="HeaderMetaText" FontSize="12" Margin="0,3,0,0"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                               TextTrimming="CharacterEllipsis" />
+                    <!-- 冲突评估专属摘要：切至「模组列表」时折叠，释放纵向空间（D5） -->
+                    <StackPanel x:Name="ConflictEvalSummaryPanel">
+                        <TextBlock x:Name="BannerStatusText" FontSize="13" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                        <TextBlock x:Name="ModeScopeText" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="CrossModeText" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap" Visibility="Collapsed"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="HeaderMetaText" FontSize="12" Margin="0,3,0,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="MapExtMissingText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                        <TextBlock x:Name="UnsavedBasisText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                        <TextBlock x:Name="IntegrityUnreadableHintText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                                   TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
+                    </StackPanel>
+                    <!-- 播放集级状态与错误提示：冲突预检与模组列表共用 -->
                     <TextBlock x:Name="ActivationNoticeText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
                                TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
                     <TextBlock x:Name="PreviewNoticeText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
                                TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
                     <TextBlock x:Name="OffdiskNoticeText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
                                TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
-                    <TextBlock x:Name="MapExtMissingText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
-                               TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
-                    <TextBlock x:Name="UnsavedBasisText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
-                               TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
                     <TextBlock x:Name="PlaysetErrorText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
                                TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
                     <TextBlock x:Name="RescanErrorText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
-                               TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
-                    <TextBlock x:Name="IntegrityUnreadableHintText" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
                                TextWrapping="Wrap" Text="{Binding Text}" Style="{StaticResource ToneText}" />
                     <TextBlock x:Name="EditHintText" FontSize="11.5" Margin="0,5,0,0" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"

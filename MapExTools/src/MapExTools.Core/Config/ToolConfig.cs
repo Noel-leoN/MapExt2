@@ -40,6 +40,9 @@ public sealed class ToolConfig
     /// <summary>启动页"启动方式、游戏路径与参数"折叠栏是否展开；默认收起以把首屏留给 MapExt 启动设定。</summary>
     public bool LaunchOptionsExpanded { get; set; }
 
+    /// <summary>主窗口上次关闭时的位置、尺寸与最大化状态；null 表示首次启动按默认尺寸居中。</summary>
+    public WindowPlacementConfig? Window { get; set; }
+
     /// <summary>本版本不认识的字段。</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }

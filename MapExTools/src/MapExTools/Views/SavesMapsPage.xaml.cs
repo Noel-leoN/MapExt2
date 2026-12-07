@@ -350,7 +350,7 @@ public partial class SavesMapsPage : UserControl
         bool sameItem = ReferenceEquals(item, _shownItem);
         _shownItem = item;
         NoSelectionText.Visibility = item == null ? Visibility.Visible : Visibility.Collapsed;
-        DetailsScroll.Visibility = item == null ? Visibility.Collapsed : Visibility.Visible;
+        DetailsHost.Visibility = item == null ? Visibility.Collapsed : Visibility.Visible;
         if (item == null)
         {
             CancelPreview();
