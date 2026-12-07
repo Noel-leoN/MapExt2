@@ -72,17 +72,25 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- 视图、高度比例、海平面、缩放 -->
+                <!-- 视图、高度比例、海平面、缩放：成组封装避免标签与输入框分离或缩放百分比孤项折行 -->
                 <WrapPanel Grid.Row="0" Margin="0,0,0,6">
-                    <TextBlock Text="{Binding [Heightmaps.View], Source={x:Static svc:Loc.Instance}}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <ComboBox x:Name="ViewBox" MinWidth="150" DisplayMemberPath="Display" SelectionChanged="OnViewChanged" Margin="0,0,16,4" />
-                    <TextBlock Text="{Binding [Heightmaps.HeightScale], Source={x:Static svc:Loc.Instance}}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBox x:Name="HeightScaleBox" Width="80" Text="4096" TextChanged="OnInputChanged" Margin="0,0,16,4" />
-                    <TextBlock Text="{Binding [Heightmaps.SeaLevel], Source={x:Static svc:Loc.Instance}}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBox x:Name="SeaLevelBox" Width="80" Text="0" TextChanged="OnInputChanged" Margin="0,0,16,4" />
-                    <Button Content="{Binding [Heightmaps.Fit], Source={x:Static svc:Loc.Instance}}" Click="OnFitClick" Margin="0,0,8,4" />
-                    <Button Content="{Binding [Heightmaps.ActualPixels], Source={x:Static svc:Loc.Instance}}" Click="OnActualPixelsClick" Margin="0,0,8,4" />
-                    <TextBlock x:Name="ZoomText" VerticalAlignment="Center" Margin="0,0,0,4" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [Heightmaps.View], Source={x:Static svc:Loc.Instance}}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                        <ComboBox x:Name="ViewBox" MinWidth="136" DisplayMemberPath="Display" SelectionChanged="OnViewChanged" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [Heightmaps.HeightScale], Source={x:Static svc:Loc.Instance}}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                        <TextBox x:Name="HeightScaleBox" Width="68" Text="4096" TextChanged="OnInputChanged" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [Heightmaps.SeaLevel], Source={x:Static svc:Loc.Instance}}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                        <TextBox x:Name="SeaLevelBox" Width="68" Text="0" TextChanged="OnInputChanged" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
+                        <Button Content="{Binding [Heightmaps.Fit], Source={x:Static svc:Loc.Instance}}" Click="OnFitClick" Margin="0,0,6,0" />
+                        <Button Content="{Binding [Heightmaps.ActualPixels], Source={x:Static svc:Loc.Instance}}" Click="OnActualPixelsClick" Margin="0,0,6,0" />
+                        <TextBlock x:Name="ZoomText" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
                 </WrapPanel>
 
                 <!-- 文件与读数 -->

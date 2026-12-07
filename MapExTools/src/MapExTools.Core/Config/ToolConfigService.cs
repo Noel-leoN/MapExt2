@@ -67,6 +67,7 @@ public sealed class ToolConfigService
             // 手改成 "launch": null 时反序列化会给 null，按默认值处理
             config.Launch ??= new LaunchOptions();
             config.FontFamily = FontSpec.NormalizeConfiguredFamily(config.FontFamily);
+            config.Window = WindowPlacementMath.Normalize(config.Window);
 
             if (!Enum.IsDefined(config.Theme))
                 throw new JsonException($"Undefined enum value for {nameof(ThemePreference)}: {config.Theme}.");

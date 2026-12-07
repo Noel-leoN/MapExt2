@@ -513,8 +513,11 @@ public partial class ConflictCheckPage : UserControl
         bool integrity = IsIntegrityView;
         bool conflicts = !modList && !integrity;
 
-        // 切至「完整性检查」子视图时折叠冲突专属摘要，避免上方绿字无冲突与下方橙字谨慎使用混看（D1-U1）
+        // 切至「完整性检查」子视图时折叠整个摘要，避免上方绿字无冲突与下方橙字谨慎使用混看（D1-U1）；
+        // 切至「模组列表」子视图时仅折叠冲突评估专属行，保留播放集级提示与编辑说明（D5）
         ConflictSummaryPanel.Visibility = integrity ? Visibility.Collapsed : Visibility.Visible;
+        ConflictEvalSummaryPanel.Visibility = conflicts ? Visibility.Visible : Visibility.Collapsed;
+        UpdateEditHintMargin();
 
         ConflictToolsPanel.Visibility = conflicts ? Visibility.Visible : Visibility.Collapsed;
         ConflictsContentHost.Visibility = conflicts ? Visibility.Visible : Visibility.Collapsed;
@@ -522,6 +525,17 @@ public partial class ConflictCheckPage : UserControl
         ModListContentHost.Visibility = modList ? Visibility.Visible : Visibility.Collapsed;
         IntegrityToolsPanel.Visibility = integrity ? Visibility.Visible : Visibility.Collapsed;
         IntegrityContentHost.Visibility = integrity ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateEditHintMargin()
+    {
+        bool hasVisibleAbove = ConflictEvalSummaryPanel.Visibility == Visibility.Visible
+                               || ActivationNoticeText.Visibility == Visibility.Visible
+                               || PreviewNoticeText.Visibility == Visibility.Visible
+                               || OffdiskNoticeText.Visibility == Visibility.Visible
+                               || PlaysetErrorText.Visibility == Visibility.Visible
+                               || RescanErrorText.Visibility == Visibility.Visible;
+        EditHintText.Margin = new Thickness(0, hasVisibleAbove ? 5 : 0, 0, 0);
     }
 
     private void RefreshView()
@@ -565,6 +579,7 @@ public partial class ConflictCheckPage : UserControl
             PendingToggleBar.Visibility = Visibility.Collapsed;
             CopyModListButton.IsEnabled = false;
             UpdateSubViewHeaders(0, 0, lang);
+            UpdateEditHintMargin();
             RefreshIntegrityView(lang);
             return;
         }
@@ -588,6 +603,7 @@ public partial class ConflictCheckPage : UserControl
             PendingToggleBar.Visibility = Visibility.Collapsed;
             CopyModListButton.IsEnabled = false;
             UpdateSubViewHeaders(0, 0, lang);
+            UpdateEditHintMargin();
             RefreshIntegrityView(lang);
             return;
         }
@@ -664,6 +680,7 @@ public partial class ConflictCheckPage : UserControl
             IntegrityUnreadableHintText,
             playset.UnreadableAssemblies.Count > 0 ? Loc.Instance["Conflicts.IntegrityHint.Unreadable"] : null,
             PackageTone.Warning);
+        UpdateEditHintMargin();
 
         PopulateConflictCards(report, visibleConflictItems, lang);
         PopulateModFilterBox(allMods, lang);
@@ -745,11 +762,14 @@ public partial class ConflictCheckPage : UserControl
         {
             ActivationNoticeText.DataContext = null;
             ActivationNoticeText.Visibility = Visibility.Collapsed;
-            return;
+        }
+        else
+        {
+            ActivationNoticeText.DataContext = _activationNotice(lang);
+            ActivationNoticeText.Visibility = Visibility.Visible;
         }
 
-        ActivationNoticeText.DataContext = _activationNotice(lang);
-        ActivationNoticeText.Visibility = Visibility.Visible;
+        UpdateEditHintMargin();
     }
 
     private void PopulatePlaysetBox(PlaysetScanResult? playset, string lang, bool enabled)
@@ -1273,12 +1293,24 @@ public partial class ConflictCheckPage : UserControl
         headerDock.Children.Add(leftHeader);
         rootStack.Children.Add(headerDock);
 
-        var findingsPanel = new StackPanel { Margin = new Thickness(2, 6, 0, 0) };
+        var cautionFindings = new List<IntegrityFinding>();
+        var infoFindings = new List<IntegrityFinding>();
         foreach (IntegrityFinding finding in item.Findings)
         {
-            if (!showNotes && finding.Severity == IntegritySeverity.Info)
-                continue;
+            if (finding.Severity == IntegritySeverity.Info)
+            {
+                if (showNotes)
+                    infoFindings.Add(finding);
+            }
+            else
+            {
+                cautionFindings.Add(finding);
+            }
+        }
 
+        var findingsPanel = new StackPanel { Margin = new Thickness(2, 6, 0, 0) };
+        foreach (IntegrityFinding finding in cautionFindings)
+        {
             var bulletRow = new TextBlock
             {
                 Text = "• " + IntegrityText.DescribeFinding(finding, lang),
@@ -1287,10 +1319,45 @@ public partial class ConflictCheckPage : UserControl
                 Margin = new Thickness(0, 2, 0, 2),
                 DataContext = new ToneLine(string.Empty, IntegrityText.ToneOf(finding.Severity)),
             };
-
             if (finding.Severity == IntegritySeverity.Caution)
                 bulletRow.SetResourceReference(StyleProperty, "ToneText");
+            findingsPanel.Children.Add(bulletRow);
+        }
 
+        bool mixedCard = cautionFindings.Count > 0 && infoFindings.Count > 0;
+        if (mixedCard)
+        {
+            var divider = new Border
+            {
+                Height = 1,
+                Margin = new Thickness(0, 6, 0, 4),
+            };
+            divider.SetResourceReference(Border.BackgroundProperty, "DividerStrokeColorDefaultBrush");
+            findingsPanel.Children.Add(divider);
+
+            var notesHeader = new TextBlock
+            {
+                Text = Loc.Instance["Integrity.Card.NotesGroup"],
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 2),
+            };
+            notesHeader.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+            findingsPanel.Children.Add(notesHeader);
+        }
+
+        foreach (IntegrityFinding finding in infoFindings)
+        {
+            var bulletRow = new TextBlock
+            {
+                Text = "• " + IntegrityText.DescribeFinding(finding, lang),
+                FontSize = 12.5,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = mixedCard ? new Thickness(8, 2, 0, 2) : new Thickness(0, 2, 0, 2),
+                DataContext = new ToneLine(string.Empty, IntegrityText.ToneOf(finding.Severity)),
+            };
+            if (mixedCard)
+                bulletRow.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
             findingsPanel.Children.Add(bulletRow);
         }
 

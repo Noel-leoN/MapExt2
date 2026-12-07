@@ -5,8 +5,146 @@
         xmlns:views="clr-namespace:MapExTools.Views"
         Title="{Binding [App.Title], Source={x:Static svc:Loc.Instance}}"
         Icon="Assets/MapExTools.ico"
-        Width="1100" Height="720" MinWidth="920" MinHeight="560"
+        Width="1200" Height="820" MinWidth="920" MinHeight="560"
         WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <!-- 一级 MainTabs 键盘焦点外框（圆角与胶囊页签一致） -->
+        <Style x:Key="MainTabFocusVisual">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle Margin="-2" RadiusX="7" RadiusY="7"
+                                   Stroke="{DynamicResource FocusStrokeColorOuterBrush}"
+                                   StrokeThickness="2" SnapsToDevicePixels="True" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 一级 MainTabs 方案 A：Fluent 2 独立轻描边胶囊页签（仅通过显式 Key 挂载到 MainTabs） -->
+        <Style x:Key="MainTabItemStyle" TargetType="TabItem">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource MainTabFocusVisual}" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <!-- TabItem 继承自 HeaderedContentControl：*ContentAlignment 控制的是页内 UserControl 而非页签标题，必须保持 Stretch 铺满窗口 -->
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                SnapsToDevicePixels="True">
+                            <Grid>
+                                <Grid Margin="{TemplateBinding Padding}">
+                                    <!-- 隐形 SemiBold 占位层：Visibility.Hidden 保留完整布局宽度、零绘制，且模板内 TextBlock 在 WPF UIA 中天然不暴露为 Control 节点 -->
+                                    <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
+                                               FontWeight="SemiBold"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Visibility="Hidden"
+                                               IsHitTestVisible="False"
+                                               Focusable="False" />
+                                    <!-- 仅作用于页签标题的居中、前景色与字重，避免经依赖属性继承污染 TabItem.Content 整页内容 -->
+                                    <ContentPresenter x:Name="ContentSite"
+                                                      ContentSource="Header"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      TextElement.Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                      RecognizesAccessKey="True"
+                                                      SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                </Grid>
+                                <!-- 选中态底部 2.5px 圆角强调色短条 -->
+                                <Border x:Name="SelectedIndicator"
+                                        Height="2.5"
+                                        CornerRadius="1.5"
+                                        Margin="10,0,10,1"
+                                        VerticalAlignment="Bottom"
+                                        Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                        Visibility="Collapsed"
+                                        IsHitTestVisible="False" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsSelected" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+                                <Setter TargetName="ContentSite" Property="TextElement.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </MultiTrigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Panel.ZIndex" Value="1" />
+                                <Setter TargetName="ContentSite" Property="TextElement.FontWeight" Value="SemiBold" />
+                                <Setter TargetName="ContentSite" Property="TextElement.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+                                <Setter TargetName="SelectedIndicator" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="TabBorder" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 极简 TabControl 模板：以柔和 1px 底部分隔线衔接独立胶囊，避免默认模板生硬双边线 -->
+        <Style x:Key="MainTabControlStyle" TargetType="TabControl">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid ClipToBounds="True" SnapsToDevicePixels="True"
+                              KeyboardNavigation.TabNavigation="Local">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0"
+                                    Margin="0,0,0,2"
+                                    Padding="0,0,0,6"
+                                    BorderThickness="0,0,0,1"
+                                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                <TabPanel x:Name="HeaderPanel"
+                                          IsItemsHost="True"
+                                          Panel.ZIndex="1"
+                                          KeyboardNavigation.TabIndex="1"
+                                          Background="Transparent" />
+                            </Border>
+                            <ContentPresenter x:Name="PART_SelectedContentHost"
+                                              Grid.Row="1"
+                                              Margin="{TemplateBinding Padding}"
+                                              ContentSource="SelectedContent"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+                                              KeyboardNavigation.DirectionalNavigation="Contained"
+                                              KeyboardNavigation.TabIndex="2"
+                                              KeyboardNavigation.TabNavigation="Local" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -17,7 +155,7 @@
 
         <!-- 横幅：在临时目录或下载文件夹里运行时提供"固定到本地"（计划 §2 第 9 条），只在玩家点击后执行 -->
         <Border x:Name="PinBanner" Grid.Row="0" Visibility="Collapsed" Margin="16,10,16,0" Padding="12,8"
-                CornerRadius="4" BorderThickness="1"
+                CornerRadius="6" BorderThickness="1"
                 Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <DockPanel>
@@ -62,7 +200,9 @@
         </StackPanel>
 
         <!-- 六个功能页 -->
-        <TabControl x:Name="MainTabs" Grid.Row="2" Margin="12,4,12,6">
+        <TabControl x:Name="MainTabs" Grid.Row="2" Margin="12,4,12,6"
+                    Style="{StaticResource MainTabControlStyle}"
+                    ItemContainerStyle="{StaticResource MainTabItemStyle}">
             <TabItem Header="{Binding [Tab.Launch], Source={x:Static svc:Loc.Instance}}">
                 <views:LaunchSettingsPage x:Name="LaunchPage" />
             </TabItem>

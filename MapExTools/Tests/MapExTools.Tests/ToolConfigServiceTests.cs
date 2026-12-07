@@ -246,4 +246,73 @@ public sealed class ToolConfigServiceTests : IDisposable
         Assert.Equal(service.CorruptBackupPath, result.BackupPath);
         Assert.True(File.Exists(service.CorruptBackupPath));
     }
+
+    [Fact]
+    public void WindowPlacement_SaveThenLoad_RoundTripsWithCamelCase()
+    {
+        ToolConfigService service = CreateService();
+        var placement = new WindowPlacementConfig(120, 80, 1280, 860, true);
+        service.Save(new ToolConfig { Window = placement });
+
+        string json = File.ReadAllText(service.ConfigPath);
+        Assert.Contains("\"window\": {", json);
+        Assert.Contains("\"left\": 120", json);
+        Assert.Contains("\"top\": 80", json);
+        Assert.Contains("\"width\": 1280", json);
+        Assert.Contains("\"height\": 860", json);
+        Assert.Contains("\"maximized\": true", json);
+
+        ToolConfigLoadResult loaded = service.Load();
+        Assert.Equal(ToolConfigLoadStatus.Loaded, loaded.Status);
+        Assert.Equal(placement, loaded.Config.Window);
+        Assert.Equal(ToolConfig.CurrentSchemaVersion, loaded.Config.SchemaVersion);
+    }
+
+    [Fact]
+    public void WindowPlacement_NullWhenUnset_IsOmittedFromJson()
+    {
+        ToolConfigService service = CreateService();
+        service.Save(new ToolConfig { Language = "en-US" });
+
+        string json = File.ReadAllText(service.ConfigPath);
+        Assert.DoesNotContain("\"window\"", json);
+        Assert.Null(service.Load().Config.Window);
+    }
+
+    [Theory]
+    [InlineData("""{ "language": "zh-HANS", "window": null }""")]
+    [InlineData("""{ "language": "zh-HANS", "window": {} }""")]
+    [InlineData("""{ "language": "zh-HANS", "window": { "left": 100, "top": 100, "width": -50, "height": 820, "maximized": false } }""")]
+    [InlineData("""{ "language": "zh-HANS", "window": { "left": 100, "top": 100, "width": 1200, "height": 0, "maximized": false } }""")]
+    [InlineData("""{ "language": "zh-HANS", "window": { "left": 100, "top": 100, "width": 150, "height": 150, "maximized": true } }""")]
+    [InlineData("""{ "language": "zh-HANS", "window": { "left": 2147483600, "top": 0, "width": 1200, "height": 820 } }""")]
+    public void WindowPlacement_NullOrInvalidDimensions_NormalizedToNullWithoutBadBackup(string json)
+    {
+        ToolConfigService service = CreateService();
+        Directory.CreateDirectory(Path.GetDirectoryName(service.ConfigPath)!);
+        File.WriteAllText(service.ConfigPath, json, Encoding.UTF8);
+
+        ToolConfigLoadResult result = service.Load();
+        Assert.Equal(ToolConfigLoadStatus.Loaded, result.Status);
+        Assert.Equal("zh-HANS", result.Config.Language);
+        Assert.Null(result.Config.Window);
+        Assert.False(File.Exists(service.CorruptBackupPath));
+    }
+
+    [Fact]
+    public void WindowPlacement_PreservesUnknownFieldsOnResave()
+    {
+        ToolConfigService service = CreateService();
+        Directory.CreateDirectory(Path.GetDirectoryName(service.ConfigPath)!);
+        const string json = """{ "schemaVersion": 1, "window": { "left": 10, "top": 20, "width": 1200, "height": 820, "maximized": false, "futureMonitorId": "mon-1" } }""";
+        File.WriteAllText(service.ConfigPath, json, Encoding.UTF8);
+
+        ToolConfigLoadResult loaded = service.Load();
+        Assert.Equal(ToolConfigLoadStatus.Loaded, loaded.Status);
+        Assert.NotNull(loaded.Config.Window);
+        service.Save(loaded.Config);
+
+        string resaved = File.ReadAllText(service.ConfigPath);
+        Assert.Contains("\"futureMonitorId\": \"mon-1\"", resaved);
+    }
 }

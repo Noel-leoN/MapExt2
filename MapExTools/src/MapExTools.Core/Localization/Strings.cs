@@ -1511,6 +1511,16 @@ public static class Strings
         ["Options.ResetItemTip"] = ["Reset to default ({0})", "恢复默认值（{0}）", "恢復預設值（{0}）"],
         ["Options.TipKeyLine"] = ["[{0} · Default: {1}]", "[{0} · 默认值：{1}]", "[{0} · 預設值：{1}]"],
         ["Options.ChangesMore"] = ["{0} (total {1} changes)", "{0}（共 {1} 项改动）", "{0}（共 {1} 項變更）"],
+        ["Options.Nav.PendingTip"] = [
+            "{0} unsaved change(s) in this category",
+            "本分类有 {0} 项未保存的改动",
+            "本分類有 {0} 項未儲存的變更",
+        ],
+        ["Options.Nav.NonDefaultTip"] = [
+            "{0} non-default setting(s) in this category",
+            "本分类有 {0} 项非默认设置",
+            "本分類有 {0} 項非預設設定",
+        ],
 
         // 一级分类
         ["Options.Cat.Core"] = ["Core & conversion", "核心模式与转换", "核心模式與轉換"],
@@ -2314,8 +2324,8 @@ public static class Strings
         ],
         ["Conflicts.EditHint"] = [
             "To create playsets or add or remove mods, use Paradox Mods in the game's main menu or on the web. To enable or disable mods, check them in Mod list and click Apply. Close the game and other mod management tools before making changes.",
-            "新建播放集、增删模组请到游戏主菜单的 Paradox Mods 界面或网页上操作；启用/禁用模组可在“模组列表”中勾选后应用；修改前请先关闭游戏和其他模组管理工具。",
-            "新建播放集、增刪模組請至遊戲主選單的 Paradox Mods 介面或網頁上操作；啟用/停用模組可在「模組列表」中勾選後套用；變更前請先關閉遊戲和其他模組管理工具。",
+            "新建播放集、增删模组请在游戏主菜单 Paradox Mods 界面或网页操作；启用/禁用模组可在“模组列表”中勾选后应用；修改前请先关闭游戏和其他模组管理工具。",
+            "新建播放集、增刪模組請在遊戲主選單 Paradox Mods 介面或網頁操作；啟用/停用模組可在「模組列表」中勾選後套用；變更前請先關閉遊戲和其他模組管理工具。",
         ],
         ["Conflicts.Toggle.PendingCount"] = [
             "{0} pending change(s)",
@@ -2346,9 +2356,9 @@ public static class Strings
             "在 playset_config.json 中找不到該播放集。",
         ],
         ["Conflicts.Toggle.Sync.InSync"] = [
-            "After applying, changes sync to your Paradox account the next time you launch online (back-to-back offline edits between launches may trigger a sync conflict prompt; choose to keep local).",
-            "应用后，下次联网启动游戏时会同步到 Paradox 账号（若连续两轮启动之间反复离线修改，游戏可能弹出同步冲突提示，选择保留本地即可）。",
-            "套用後，下次連線啟動遊戲時會同步至 Paradox 帳號（若連續兩輪啟動之間反覆離線變更，遊戲可能彈出同步衝突提示，選擇保留本機即可）。",
+            "After applying, changes sync to your Paradox account the next time you launch online (editing again before another online launch triggers a conflict prompt; choose to keep local).",
+            "应用后，下次联网启动游戏时会同步到 Paradox 账号（同步后未再联网启动就又修改会弹出冲突提示，选保留本地即可）。",
+            "套用後，下次連線啟動遊戲時會同步至 Paradox 帳號（同步後未再連線啟動就又變更會彈出衝突提示，選保留本機即可）。",
         ],
         ["Conflicts.Toggle.Sync.OutOfSync"] = [
             "This playset already has unsynced changes; the next time you launch online, the game may ask whether to keep cloud or local data.",
@@ -2784,6 +2794,7 @@ public static class Strings
         ],
         ["Integrity.Badge.Caution"] = ["Use with caution", "谨慎使用", "謹慎使用"],
         ["Integrity.Badge.Info"] = ["Note", "备注", "備註"],
+        ["Integrity.Card.NotesGroup"] = ["Notes", "备注", "備註"],
         ["Integrity.Summary.HasCaution"] = [
             "Found {0} mod(s) with obfuscation / packing, damaged structure, unusual loading, or Harmony version issues; review the details below and use with caution.",
             "检测到 {0} 个模组存在混淆 / 加壳、结构损坏、异常加载或 Harmony 版本异常特征；建议查看下方详情并谨慎使用。",

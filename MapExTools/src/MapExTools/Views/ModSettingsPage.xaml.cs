@@ -180,10 +180,13 @@ public partial class ModSettingsPage : UserControl
                 {
                     FontSize = 11,
                     FontWeight = FontWeights.SemiBold,
+                    HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 var badgeBorder = new Border
                 {
+                    MinWidth = 20,
+                    BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(9),
                     Padding = new Thickness(7, 1, 7, 1),
                     Margin = new Thickness(6, 0, 0, 0),
@@ -992,18 +995,23 @@ public partial class ModSettingsPage : UserControl
             {
                 nav.BadgeText.Text = $"● {catPending}";
                 nav.BadgeBorder.SetResourceReference(Border.BackgroundProperty, "SystemFillColorCautionBackgroundBrush");
+                nav.BadgeBorder.SetResourceReference(Border.BorderBrushProperty, "SystemFillColorCautionBrush");
                 nav.BadgeText.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCautionBrush");
+                nav.BadgeBorder.ToolTip = Loc.Instance.Format("Options.Nav.PendingTip", catPending);
                 nav.BadgeBorder.Visibility = Visibility.Visible;
             }
             else if (nonDefault > 0)
             {
                 nav.BadgeText.Text = nonDefault.ToString(CultureInfo.InvariantCulture);
-                nav.BadgeBorder.SetResourceReference(Border.BackgroundProperty, "SubtleFillColorSecondaryBrush");
+                nav.BadgeBorder.SetResourceReference(Border.BackgroundProperty, "ControlFillColorDefaultBrush");
+                nav.BadgeBorder.SetResourceReference(Border.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
                 nav.BadgeText.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+                nav.BadgeBorder.ToolTip = Loc.Instance.Format("Options.Nav.NonDefaultTip", nonDefault);
                 nav.BadgeBorder.Visibility = Visibility.Visible;
             }
             else
             {
+                nav.BadgeBorder.ToolTip = null;
                 nav.BadgeBorder.Visibility = Visibility.Collapsed;
             }
         }

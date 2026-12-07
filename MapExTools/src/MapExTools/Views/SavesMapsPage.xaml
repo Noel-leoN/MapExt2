@@ -113,59 +113,72 @@
             <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                           ResizeBehavior="PreviousAndNext" Background="Transparent" />
 
-            <!-- === 详情：预览图、各项信息与两个按钮 === -->
+            <!-- === 详情：预览图、各项信息（可滚动）与底部固定操作栏 === -->
             <TextBlock x:Name="NoSelectionText" Grid.Column="2" Margin="12,8,0,0"
                        Text="{Binding [Saves.NoSelection], Source={x:Static svc:Loc.Instance}}"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            <ScrollViewer x:Name="DetailsScroll" Grid.Column="2" Visibility="Collapsed"
-                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="4,0,4,8">
-                    <!-- 预览图限高，给下面的详情留出位置；窗口放大时不再跟着变大 -->
-                    <Border CornerRadius="4" MinWidth="320" MinHeight="140" ClipToBounds="True" HorizontalAlignment="Left"
-                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-                        <Grid>
-                            <TextBlock x:Name="PreviewPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                            <Image x:Name="PreviewImage" Stretch="Uniform" MaxHeight="240"
-                                   RenderOptions.BitmapScalingMode="HighQuality" />
-                        </Grid>
-                    </Border>
-                    <!-- 预览图说明：DataContext 为 PackageText.Preview 生成的 DetailLine -->
-                    <TextBlock x:Name="PreviewCaption" Margin="0,4,0,0" FontSize="11" TextWrapping="Wrap"
-                               Text="{Binding Value}" Style="{StaticResource ToneText}" />
+            <Grid x:Name="DetailsHost" Grid.Column="2" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                    <TextBlock x:Name="DetailTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,8" />
-                    <ItemsControl x:Name="DetailLines" Grid.IsSharedSizeScope="True">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type pkg:DetailLine}">
-                                <Grid Margin="0,2">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="DetailLabel" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Label}" Margin="0,0,16,0"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" Style="{StaticResource ToneText}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                <ScrollViewer x:Name="DetailsScroll" Grid.Row="0"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="4,0,4,8">
+                        <!-- 预览图限高，给下面的详情留出位置；窗口放大时不再跟着变大 -->
+                        <Border CornerRadius="4" MinWidth="320" MinHeight="140" ClipToBounds="True" HorizontalAlignment="Left"
+                                Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                            <Grid>
+                                <TextBlock x:Name="PreviewPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                <Image x:Name="PreviewImage" Stretch="Uniform" MaxHeight="240"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <!-- 预览图说明：DataContext 为 PackageText.Preview 生成的 DetailLine -->
+                        <TextBlock x:Name="PreviewCaption" Margin="0,4,0,0" FontSize="11" TextWrapping="Wrap"
+                                   Text="{Binding Value}" Style="{StaticResource ToneText}" />
 
-                    <WrapPanel Margin="0,12,0,0">
-                        <Button x:Name="SwitchButton" Click="OnSwitchClick" Margin="0,0,8,4" />
-                        <Button x:Name="RenameSaveButton" Click="OnRenameSaveClick" Margin="0,0,8,4" Visibility="Collapsed"
-                                Content="{Binding [Saves.Rename], Source={x:Static svc:Loc.Instance}}" />
-                        <Button x:Name="PrefixModeButton" Click="OnPrefixModeClick" Margin="0,0,8,4" Visibility="Collapsed"
-                                Content="{Binding [Saves.PrefixMode], Source={x:Static svc:Loc.Instance}}" />
-                        <Button x:Name="EditMapButton" Click="OnEditMapClick" Margin="0,0,8,4" Visibility="Collapsed"
-                                Content="{Binding [Saves.EditMap], Source={x:Static svc:Loc.Instance}}" />
-                        <Button x:Name="ExplorerButton" Click="OnShowInExplorerClick" Margin="0,0,8,4"
-                                Content="{Binding [Saves.ShowInExplorer], Source={x:Static svc:Loc.Instance}}" />
-                    </WrapPanel>
-                    <TextBlock x:Name="EditDisabledNote" Margin="0,2,0,0" FontSize="11" TextWrapping="Wrap"
-                               Visibility="Collapsed" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
-            </ScrollViewer>
+                        <TextBlock x:Name="DetailTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,8" />
+                        <ItemsControl x:Name="DetailLines" Grid.IsSharedSizeScope="True">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type pkg:DetailLine}">
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="DetailLabel" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Label}" Margin="0,0,16,0"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" Style="{StaticResource ToneText}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Border Grid.Row="1" BorderThickness="0,1,0,0"
+                        BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                        Padding="4,8,4,2" Margin="0,4,0,0">
+                    <StackPanel>
+                        <WrapPanel>
+                            <Button x:Name="SwitchButton" Click="OnSwitchClick" Margin="0,0,8,4" />
+                            <Button x:Name="RenameSaveButton" Click="OnRenameSaveClick" Margin="0,0,8,4" Visibility="Collapsed"
+                                    Content="{Binding [Saves.Rename], Source={x:Static svc:Loc.Instance}}" />
+                            <Button x:Name="PrefixModeButton" Click="OnPrefixModeClick" Margin="0,0,8,4" Visibility="Collapsed"
+                                    Content="{Binding [Saves.PrefixMode], Source={x:Static svc:Loc.Instance}}" />
+                            <Button x:Name="EditMapButton" Click="OnEditMapClick" Margin="0,0,8,4" Visibility="Collapsed"
+                                    Content="{Binding [Saves.EditMap], Source={x:Static svc:Loc.Instance}}" />
+                            <Button x:Name="ExplorerButton" Click="OnShowInExplorerClick" Margin="0,0,8,4"
+                                    Content="{Binding [Saves.ShowInExplorer], Source={x:Static svc:Loc.Instance}}" />
+                        </WrapPanel>
+                        <TextBlock x:Name="EditDisabledNote" Margin="0,2,0,0" FontSize="11" TextWrapping="Wrap"
+                                   Visibility="Collapsed" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
 
         <TextBlock x:Name="StatusText" Grid.Row="3" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"
