@@ -85,10 +85,10 @@ The original save or map is never modified. The result is saved as `{Name}_MapEx
 
 ### 💡 Economy and Simulation
 * **Demand Algorithm Rework:** Converts vanilla RCI demand to percentage-based scaling, normalizes industrial labor metrics, and stabilizes household rent affordability evaluations.
-* **Pathfinding Distance Control:** Configurable maximum pathfinding cost per travel purpose (shopping, company procurement, leisure, job search, home search, hospital/crime, and four school levels), plus candidate and seeker caps for home and leisure searches, to reduce CPU load.
+* **Pathfinding Distance Control:** Configurable maximum pathfinding cost per travel purpose (shopping, company procurement, leisure, job search, home search, hospital/crime, and four school levels), plus candidate caps for home and company procurement searches and home seeker caps (leisure candidate cap paused in 1.7.0f), to reduce CPU load.
 * **NoDogs 2.0:** Three pet control modes (Disable OnStreet, Prevent New Generation, Purge All) with live pet statistics.
 * **No Through-Traffic:** Disables through-traffic vehicle spawning to reduce transit routing pressure.
-* **Ghost Vehicle Cleanup:** The base game leaves a car bought with no parking space nearby stranded without a parking lane, turning it into a permanent "ghost". Stuck Vehicle Rescue (Debug tab, default off) re-parks these near the owner's home, deletes orphans whose household is gone, and works through the backlog in existing saves in batches. Use the "Scan Ghost Vehicles" button to check your save first.
+* **Ghost Vehicle Scan:** The base game can leave a car bought with no nearby parking stranded without a parking lane, turning it into a "ghost" vehicle. Use the "Scan Ghost Vehicles" button (Debug tab) for a read-only count in your save. Automatic Stuck Vehicle Rescue is temporarily paused and hidden in 1.7.0f pending a fix.
 
 > **📖 EconomyEX:** All sliders now live in MapExt's settings panel (including 14km vanilla); see the old [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) page for reference ranges.
 
@@ -239,10 +239,10 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 ### 💡 经济与模拟
 * **需求算法调整**：将原版 RCI 需求改为百分比制，标准化工业劳动力指标，并调整家庭租金承受力评估机制。
-* **寻路距离控制**：按出行目的（购物、企业采购、休闲、求职、找房、就医/犯罪及四级就学）分别配置最大寻路成本上限，并可限制找房与休闲的候选数量，降低 CPU 寻路负载。
+* **寻路距离控制**：按出行目的（购物、企业采购、休闲、求职、找房、就医/犯罪及四级就学）分别配置最大寻路成本上限，并可限制找房家庭数及找房与企业采购候选数量（休闲候选上限在 1.7.0f 暂不生效），降低 CPU 寻路负载。
 * **NoDogs 2.0**：三档宠物控制模式（禁止外出、阻止新生成、清除全部），提供实时宠物统计。
 * **过境交通控制**：禁止过境交通车辆生成，降低道路寻路计算量。
-* **幽灵车清理**：原版在购车时若附近无停车位，车辆不会被分配车道，从此成为永久“幽灵车”。卡住车辆救援（调试面板，默认关闭）将其移至车主住宅附近重新停放，家庭已消失的孤儿车则直接删除；存档中的存量幽灵车分批处理。可先用“扫描幽灵车”按钮查看存档内数量。
+* **幽灵车扫描**：原版在购车时若附近无停车位，车辆不会被分配车道而成为“幽灵车”。可在调试面板点击“扫描幽灵车辆”进行只读统计；自动卡住车辆救援在 1.7.0f 暂已停用并隐藏，待修复后恢复。
 
 > **📖 EconomyEX**：全部滑块已迁入 MapExt 设置面板（含 14km 原版），各滑块范围与默认值仍可参阅 [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) 旧页。
 

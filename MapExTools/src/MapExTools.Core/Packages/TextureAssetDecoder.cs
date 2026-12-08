@@ -51,10 +51,10 @@ public sealed record TextureDecodeResult(
     TextureDecodeStatus Status, TextureHeader? Header, bool Compressed, DecodedImage? Image, string? Detail);
 
 /// <summary>
-/// 解码游戏的 <c>.Texture</c> 预览图（计划 4.1、附录 A）。支持 8 位四通道格式：RGBA（<c>GraphicsFormat</c> 4、8）与
+/// 解码游戏的 <c>.Texture</c> 预览图。支持 8 位四通道格式：RGBA（<c>GraphicsFormat</c> 4、8）与
 /// BGRA（57、59）。版本 ≥5 时文件头后有 int32 长度字段：−1 表示后面是未压缩像素，其他值是 ZSTD 压缩后的长度
 /// （<c>TextureAsset.LoadData</c>），用 .NET 内置的 <see cref="ZstandardDecoder"/> 解压。
-/// 游戏存的像素从画面底部一行行往上，输出时上下翻转（Phase 0.3 实测）。
+/// 游戏存的像素从画面底部一行行往上，输出时上下翻转（实测）。
 /// </summary>
 public static class TextureAssetDecoder
 {

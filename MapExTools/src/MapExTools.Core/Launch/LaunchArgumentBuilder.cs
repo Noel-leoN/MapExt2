@@ -1,7 +1,7 @@
 namespace MapExTools.Core.Launch;
 
 /// <summary>
-/// 按 <see cref="LaunchOptions"/> 拼启动参数（计划 2.2）。参数名与游戏 <c>GameManager.ParseOptions</c> 一致，
+/// 按 <see cref="LaunchOptions"/> 拼启动参数。参数名与游戏 <c>GameManager.ParseOptions</c> 一致，
 /// <c>--burst-disable-compilation</c> 是 Unity Burst 读的进程参数。勾选项的顺序固定，自定义参数附在最后。
 /// </summary>
 public static class LaunchArgumentBuilder

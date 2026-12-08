@@ -37,7 +37,7 @@ public sealed record DiagnosticsReport(
     public PlayerLogEndState? PlayerPrevEndState => PlayerPrev?.GetEndState(sessionInProgress: false);
 }
 
-/// <summary>读取日志并生成会话摘要（计划 3.1）。</summary>
+/// <summary>读取日志并生成会话摘要。</summary>
 public static class LogDiagnostics
 {
     /// <summary>Player.log 超过该大小时只扫开头提取版本并跳至末尾窗口流式解析（默认 64 MB）。</summary>

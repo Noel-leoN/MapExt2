@@ -80,7 +80,7 @@ public sealed record ModToggleResult(
 }
 
 /// <summary>
-/// 对齐 PDX SDK 2.5.0 同步规则的播放集模组启停写入器（D2 方案 A，规则 W1–W10）：
+/// 对齐 PDX SDK 2.5.0 同步规则的播放集模组启停写入器（仅推后 <c>modifiedAt</c>、保留 <c>lastSyncedAt</c>）：
 /// <list type="bullet">
 /// <item>与 <see cref="PlaysetActivator"/> 共用 <see cref="PlaysetConfigFile"/> 前置护栏、备份与原子替换；</item>
 /// <item>仅改匹配条目的 <c>isEnabled</c>（同模组重复条目一并修改），任一请求缺失则整批拒绝；</item>
@@ -96,7 +96,7 @@ public static class PlaysetModToggler
     /// <summary>推后 <c>modifiedAt</c> 相对 <c>lastSyncedAt</c> 的最小余量（10 秒 &gt; SDK 5 秒容差）。</summary>
     public static readonly TimeSpan ModifiedAtLeadMargin = TimeSpan.FromSeconds(10);
 
-    /// <summary>只读预检（W1–W2 与 W8）：不写盘，供 CLI 在修改 <c>.coc</c> 前统一校验。</summary>
+    /// <summary>只读预检：不写盘，供 CLI 在修改 <c>.coc</c> 前统一校验。</summary>
     public static ModToggleResult Check(
         UserDataPaths paths,
         string? targetPlaysetId,
@@ -109,7 +109,7 @@ public static class PlaysetModToggler
         return ValidateOnly(paths, targetPlaysetId, changes, isGameRunning ?? GameProcess.IsRunning, nowUtc ?? DateTimeOffset.UtcNow).Result;
     }
 
-    /// <summary>按 W1–W10 批量启用或禁用目标播放集中的模组。</summary>
+    /// <summary>批量启用或禁用目标播放集中的模组（含写前备份、锁校验与原子替换）。</summary>
     public static ModToggleResult Apply(
         UserDataPaths paths,
         string? targetPlaysetId,
@@ -146,7 +146,7 @@ public static class PlaysetModToggler
                 }
             }
 
-            // W4 / W5 / W6：仅非订阅播放集且本批实际改到 pdx_mods 条目时推后 modifiedAt 并写 modifiedWith
+            // 仅非订阅播放集且本批实际改到 pdx_mods 条目时推后 modifiedAt 并写 modifiedWith
             bool touchedPdxMod = plan.AppliedChanges.Any(c => c.Source == PlaysetModRef.PdxModsSource);
             if (!plan.IsSubscribed && touchedPdxMod)
             {
@@ -256,7 +256,7 @@ public static class PlaysetModToggler
 
         LoadedPlaysetConfig loaded = load.Loaded;
 
-        // 写入/预检时每次重新读取 playset_sync.json，不依赖扫描快照（Phase 1.2）
+        // 写入/预检时每次重新读取 playset_sync.json，不依赖扫描快照
         Dictionary<string, PlaysetModScanner.PlaysetSyncInfo> syncInfos = PlaysetModScanner.ReadPlaysetSyncInfo(paths.PlaysetSyncFile);
         syncInfos.TryGetValue(loaded.ExactTargetId, out PlaysetModScanner.PlaysetSyncInfo? syncInfo);
         bool isImmutable = PlaysetConfigFile.TryGetBoolProperty(loaded.TargetNode, "isImmutable", out bool imm) && imm;
@@ -293,7 +293,7 @@ public static class PlaysetModToggler
                 syncKind));
         }
 
-        // 建立 (normalizedSource, exactSourceId) -> 全部匹配条目列表（重复条目一并纳入，W2）
+        // 建立 (normalizedSource, exactSourceId) -> 全部匹配条目列表（重复条目一并纳入）
         var entriesByRef = new Dictionary<PlaysetModRef, List<JsonObject>>();
         if (modsArray != null)
         {

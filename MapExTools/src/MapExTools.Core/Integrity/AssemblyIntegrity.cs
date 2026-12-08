@@ -4,17 +4,17 @@ using MapExTools.Core.Conflicts;
 
 namespace MapExTools.Core.Integrity;
 
-/// <summary>模组完整性检查的提示分级（完全独立于冲突预检 <c>ConflictSeverity</c>）。</summary>
+/// <summary>异常模组检查的提示分级（完全独立于冲突预检 <c>ConflictSeverity</c>）。</summary>
 public enum IntegritySeverity
 {
-    /// <summary>加载事实或常规技术特征知情备注。</summary>
+    /// <summary>加载事实或常规技术特征备注。</summary>
     Info = 0,
 
     /// <summary>检测到混淆、加壳、畸形元数据/IL、伪装、高危 P/Invoke 或动态载荷等建议谨慎使用的特征。</summary>
     Caution = 1,
 }
 
-/// <summary>单个程序集在静态完整性检查中产出的 14 种语言无关结构化信号类型。</summary>
+/// <summary>单个程序集在静态异常检查中产出的 14 种语言无关结构化信号类型。</summary>
 public enum AssemblyIntegritySignalKind
 {
     /// <summary>规则 ①：畸形 IL / 方法体 / 元数据表 / 签名 / 嵌套上限 / 嵌入资源偏移异常。</summary>
@@ -66,7 +66,7 @@ public enum IntegrityFindingKind
     /// <summary>无法读取或损坏的托管程序集、非 PE <c>.dll</c> 或被本地同名副本覆盖的不可读 DLL。</summary>
     UnreadableAssembly,
 
-    /// <summary>畸形 IL / 元数据导致字节码完整性检查存在异常。</summary>
+    /// <summary>畸形 IL / 元数据导致字节码结构检查存在异常。</summary>
     IncompleteBytecodeInspection,
 
     /// <summary>混淆器指纹、异常 PE 节或 RWX 自修改段。</summary>
@@ -251,7 +251,7 @@ public sealed record AssemblyIntegritySignal(
     };
 }
 
-/// <summary>单个程序集完整性检查结果（可按文件指纹跨界面语言缓存复用）。</summary>
+/// <summary>单个程序集异常检查结果（可按文件指纹跨界面语言缓存复用）。</summary>
 public sealed record AssemblyIntegrityResult(
     string? AssemblyName,
     IReadOnlyList<AssemblyIntegritySignal> Signals,
@@ -343,7 +343,7 @@ public sealed record ModIntegrityItem(
     IntegritySeverity Severity,
     IReadOnlyList<IntegrityFinding> Findings);
 
-/// <summary>完整播放集按需模组完整性检查报告（仅只读检查用户配置目录下的已启用模组 DLL）。</summary>
+/// <summary>完整播放集按需异常模组检查报告（仅只读检查用户数据目录下的已启用模组 DLL）。</summary>
 public sealed record ModIntegrityReport(
     string? EffectivePlaysetId,
     string? EffectivePlaysetName,

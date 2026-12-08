@@ -5,7 +5,7 @@
              xmlns:views="clr-namespace:MapExTools.Views"
              AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
 
-    <!-- 高度图查看（计划 4.2）：左列表、右查看；可打开或拖入外部文件 -->
+    <!-- 高度图查看：左列表、右查看；可打开或拖入外部文件 -->
     <Grid Margin="12,8,12,4">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

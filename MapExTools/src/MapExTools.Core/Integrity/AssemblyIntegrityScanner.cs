@@ -163,7 +163,7 @@ public static class AssemblyIntegrityScanner
             s_twoByteOps[0x19] = new OpInfo(true, OperandType.ShortInlineI, 1);
     }
 
-    /// <summary>从磁盘只读读取程序集并执行完整静态完整性检查。</summary>
+    /// <summary>从磁盘只读读取程序集并执行完整静态异常检查。</summary>
     public static AssemblyIntegrityResult InspectFile(
         string dllPath,
         CancellationToken cancellationToken = default)
@@ -183,7 +183,7 @@ public static class AssemblyIntegrityScanner
         return InspectBytes(bytes, Path.GetFileName(dllPath), cancellationToken);
     }
 
-    /// <summary>从内存 PE 字节流执行完整静态完整性检查（<paramref name="assemblyFileName"/> 为 null 时自动回退，绝不抛空参异常）。</summary>
+    /// <summary>从内存 PE 字节流执行完整静态异常检查（<paramref name="assemblyFileName"/> 为 null 时自动回退，绝不抛空参异常）。</summary>
     public static AssemblyIntegrityResult InspectBytes(
         byte[] bytes,
         string? assemblyFileName = null,

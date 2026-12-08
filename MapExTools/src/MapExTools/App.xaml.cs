@@ -30,7 +30,7 @@ public partial class App : Application
 
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
-        // 命令行（计划 2.2）：带设定、--launch、--show、--help 时在命令行里完成，不开窗口；
+        // 命令行：带设定、--launch、--show、--help 时在命令行里完成，不开窗口；
         // 只带 --lang、--user-data、--game-process 时照常打开界面
         CommandLineOptions options;
         try
@@ -83,7 +83,7 @@ public partial class App : Application
         Loc.Instance.SetLanguage(language);
         ThemeService.Apply(load.Config.Theme);
 
-        // 在游戏的 Mods 下运行时要求移出（计划 §2 第 9 条），不进主窗口
+        // 在游戏的 Mods 下运行时要求移出，不进主窗口
         InstallLocationService.Initialize(paths);
         if (!InstallLocationService.CheckGameModsAtStartup())
         {

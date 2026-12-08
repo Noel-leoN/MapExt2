@@ -6,7 +6,7 @@ namespace MapExTools.Core.Packages;
 public sealed record PackageScanResult(IReadOnlyList<CokPackageInfo> Packages, DateTime ScannedAt, TimeSpan Elapsed);
 
 /// <summary>
-/// 扫描 <c>{UserData}/Saves</c> 与 <c>{UserData}/Maps</c> 下的全部 .cok（计划 4.1）。
+/// 扫描 <c>{UserData}/Saves</c> 与 <c>{UserData}/Maps</c> 下的全部 .cok。
 /// 照游戏的目录扫描规则递归进入子目录（<c>Saves/&lt;Steam ID&gt;/</c> 等），跳过以 <c>~</c> 或 <c>.</c> 开头的文件和目录
 /// （<c>FileSystemDataSource.PopulateFromDirectory</c>）。单个包读不了只标在该包上，不中断扫描。
 /// PDX 订阅的地图在 <c>{UserData}/.cache/Mods/</c> 下，不在扫描范围内。
@@ -38,7 +38,7 @@ public static class PackageScanner
         UserDataFiles.Enumerate(root, [CokPackageReader.PackageExtension]);
 
     /// <summary>
-    /// 元数据 guid 相同的包互相标出（Phase 0.3：复制出来的存档与原包 guid 相同）。游戏按 guid 登记资产，
+    /// 元数据 guid 相同的包互相标出（实测：复制出来的存档与原包 guid 相同）。游戏按 guid 登记资产，
     /// 后扫到的同 guid 条目被忽略，只记一条 Verbose 日志（<c>FileSystemDataSource.AddEntry</c>），所以只会列出其中一个。
     /// </summary>
     public static IReadOnlyList<CokPackageInfo> MarkDuplicates(IReadOnlyList<CokPackageInfo> packages)

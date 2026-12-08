@@ -37,7 +37,7 @@ public sealed record LaunchRequest(LaunchChannel Channel, ProcessStartInfo Start
 public sealed record LaunchResult(LaunchBlock Block, LaunchRequest? Request);
 
 /// <summary>
-/// 按三条通道启动游戏（计划 2.2、§2 第 3 条）。都只进主菜单，不传读档类参数（D6）。
+/// 按三条通道启动游戏。都只进主菜单，不传读档类参数。
 /// <list type="bullet">
 /// <item>直启：<c>UseShellExecute = false</c>，工作目录为游戏根目录，注入 <c>SteamAppId</c>、<c>SteamGameId</c>
 /// （= 949230）。有这两个环境变量时 <c>SteamAPI.RestartAppIfNecessary</c> 返回 false，不经 Steam 重开、不弹 Paradox 启动器；

@@ -14,7 +14,7 @@ internal sealed record FontOption(string? ConfigName, string DisplayName, bool I
 }
 
 /// <summary>
-/// 系统已安装字体的懒加载枚举、多语言显示名解析与窗口全局字体应用服务（方案 A）。
+/// 系统已安装字体的懒加载枚举、多语言显示名解析与窗口全局字体应用服务。
 /// </summary>
 internal static class FontService
 {

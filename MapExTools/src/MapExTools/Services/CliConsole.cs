@@ -6,7 +6,7 @@ using System.Windows;
 namespace MapExTools.Services;
 
 /// <summary>
-/// 命令行模式的输出（计划 2.2）。正常结果写 stdout，错误与警告写 stderr。本程序是窗口程序，从控制台启动时没有自己的控制台：
+/// 命令行模式的输出。正常结果写 stdout，错误与警告写 stderr。本程序是窗口程序，从控制台启动时没有自己的控制台：
 /// 标准句柄被重定向（管道、文件）就直接写；否则用 <c>AttachConsole</c> 接上启动它的控制台。都没有（从资源管理器或快捷方式运行）时，
 /// 出错、<c>--show</c>、<c>--help</c> 改为弹窗显示，成功的静默结束。
 /// </summary>

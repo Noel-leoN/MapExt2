@@ -13,7 +13,7 @@ namespace MapExTools.Views;
 internal sealed record DecodedHeightmap(int Width, int Height, ushort[] Samples, HeightmapStats Stats, int SourceWidth = 0, int SourceHeight = 0);
 
 /// <summary>
-/// 用 WIC 解码高度图（计划 §2 第 2 条：不走 GDI+，它会降成 8 位）。<c>PreservePixelFormat</c> 保留文件里的像素格式，
+/// 用 WIC 解码高度图（不走 GDI+，它会降成 8 位）。<c>PreservePixelFormat</c> 保留文件里的像素格式，
 /// 16 位值原样取出：4.2 动工前用本机 4 张 4096² 的 16 位灰度 PNG（含 2 张带 sRGB／gAMA 块的）与不经 WIC 的手写解码逐像素比对，
 /// 完全相同；16 位灰度 PNG、TIFF 编码再解码也无损。
 /// 超过 4096 且不大于 8192 的高分辨率高度图在解码时逐行盒式降采样至 4096 以内，防止预览内存飙升。

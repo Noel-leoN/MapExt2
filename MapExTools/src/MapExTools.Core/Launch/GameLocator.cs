@@ -54,7 +54,7 @@ public sealed record GameLocateResult(GameLocation? Game, SteamInfo? Steam, stri
 }
 
 /// <summary>
-/// 找 <c>Cities2.exe</c>（计划 2.2）：手动指定的路径优先；其次照 Steam 的库文件 <c>steamapps/libraryfolders.vdf</c>
+/// 找 <c>Cities2.exe</c>：手动指定的路径优先；其次照 Steam 的库文件 <c>steamapps/libraryfolders.vdf</c>
 /// 逐个库找游戏清单 <c>appmanifest_949230.acf</c>，取其中的 <c>installdir</c>；再次读 Skyve 记下的游戏路径。
 /// </summary>
 public static class GameLocator

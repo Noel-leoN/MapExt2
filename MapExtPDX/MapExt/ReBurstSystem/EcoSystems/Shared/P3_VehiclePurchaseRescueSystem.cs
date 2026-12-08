@@ -553,9 +553,21 @@ namespace MapExtPDX.EcoShared
                     orphanCount++;
             }
 
-            bool enabled = Mod.Instance?.Settings?.EnableVehicleRescue == true;
+            string rescueStatus;
+            if (s_TemporarilyDisabledIn170f)
+            {
+                rescueStatus = " | Rescue: PAUSED in CS2 1.7.0f (scan is read-only).";
+            }
+            else
+            {
+                bool enabled = Mod.Instance?.Settings?.EnableVehicleRescue == true;
+                rescueStatus = enabled
+                    ? " | Rescue: ON, cleanup in progress."
+                    : " | Rescue: OFF, enable it to start cleanup.";
+            }
+
             return $"Ghost vehicles: {ghostCount} (rescuable: {rescuableCount}, orphan: {orphanCount}, dummy skipped: {dummyCount}, tracking: {m_RescuedVehicles.Count})"
-                + (enabled ? " | Rescue: ON, cleanup in progress." : " | Rescue: OFF, enable it to start cleanup.");
+                + rescueStatus;
         }
 
         /// <summary>

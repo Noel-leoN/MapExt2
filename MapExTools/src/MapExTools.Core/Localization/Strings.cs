@@ -177,7 +177,7 @@ public static class Strings
             "寫入結果驗證失敗：{0}",
         ],
 
-        // === 启动与设定：MapExt 启动设定（计划 2.3）。各项显示名取自 Mod 设置页，去掉树形前缀 ===
+        // === 启动与设定：MapExt 启动设定。各项显示名取自 Mod 设置页，去掉树形前缀 ===
         ["Startup.Title"] = ["MapExt startup settings", "MapExt 启动设置", "MapExt 啟動設定"],
         ["Startup.Intro"] = [
             "The map size mode and economy switches are read when the game starts; the three options in the middle column are read when you load a save. Change them while the game is closed; saved changes apply at the next launch.",
@@ -324,7 +324,7 @@ public static class Strings
             "有未儲存的設定變更，確定關閉嗎？",
         ],
 
-        // === 启动与设定：MapExTools 的位置与快捷方式（计划 2.3、§2 第 9 条） ===
+        // === 启动与设定：MapExTools 的位置与快捷方式 ===
         ["Install.Title"] = ["MapExTools location and shortcut", "MapExTools 位置与快捷方式", "MapExTools 位置與捷徑"],
         ["Install.Location"] = ["Location: {0}", "位置：{0}", "位置：{0}"],
         ["Install.LocationKind"] = ["Location: {0} ({1})", "位置：{0}（{1}）", "位置：{0}（{1}）"],
@@ -442,7 +442,7 @@ public static class Strings
             "MapExTools 正在遊戲的 Mods 資料夾裡執行：\n{0}\n\n遊戲會掃描這個資料夾，解壓時留下的壓縮檔會被當作資產包載入。請把 MapExTools 移到其他資料夾後再開啟。",
         ],
 
-        // === 启动与设定：启动游戏（计划 2.2） ===
+        // === 启动与设定：启动游戏 ===
         ["Launch.Title"] = ["Launch the game", "启动游戏", "啟動遊戲"],
         ["Launch.Intro"] = [
             "Starts Cities: Skylines II and goes straight to the main menu. Load your city from the main menu, where MapExt checks the save first.",
@@ -617,7 +617,7 @@ public static class Strings
         ],
         ["Launch.Failed"] = ["Could not launch the game: {0}", "无法启动游戏：{0}", "無法啟動遊戲：{0}"],
 
-        // === 命令行（计划 2.2） ===
+        // === 命令行 ===
         ["Cli.Err.Unknown"] = ["Unknown option: {0}", "不认识的选项：{0}", "無法辨識的選項：{0}"],
         ["Cli.Err.MissingValue"] = ["Option {0} needs a value.", "选项 {0} 缺少取值。", "選項 {0} 缺少值。"],
         ["Cli.Err.InvalidValue"] = ["Invalid value for {0}: '{1}'", "选项 {0} 的取值无效：'{1}'", "選項 {0} 的值無效：'{1}'"],
@@ -2724,7 +2724,7 @@ public static class Strings
             "模組清單 — {0}（總計：{1}，已啟用：{2}，已啟用程式碼模組：{3}）",
         ],
 
-        // === 独立模组完整性检查（MapExTools v1.2 按需深扫） ===
+        // === 独立异常模组检查（MapExTools v1.2 按需深扫） ===
         ["Conflicts.View.Integrity"] = ["Mod anomaly check", "异常模组检查", "異常模組檢查"],
         ["Conflicts.View.IntegrityCount"] = ["Mod anomaly check ({0})", "异常模组检查 ({0})", "異常模組檢查 ({0})"],
         ["Conflicts.IntegrityHint.Unreadable"] = [

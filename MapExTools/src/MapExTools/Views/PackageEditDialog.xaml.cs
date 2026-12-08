@@ -10,7 +10,7 @@ using MapExTools.Services;
 namespace MapExTools.Views;
 
 /// <summary>
-/// 存档重命名与本地地图 <c>.loc</c> 文案编辑模态对话框（Phase 6.2）。
+/// 存档重命名与本地地图 <c>.loc</c> 文案编辑模态对话框。
 /// 构造时通过 <see cref="FontService.Apply"/> 同步用户选定字体；深浅色主题由全局 Fluent <c>ThemeMode</c> 自动生效。
 /// </summary>
 public partial class PackageEditDialog : Window

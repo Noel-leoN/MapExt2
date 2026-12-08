@@ -14,7 +14,7 @@
         </Style>
     </UserControl.Resources>
 
-    <!-- 存档与地图（计划 4.1）：左列表、右详情 -->
+    <!-- 存档与地图：左列表、右详情 -->
     <Grid Margin="12,8,12,4">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

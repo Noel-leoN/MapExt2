@@ -15,7 +15,7 @@ public sealed record ShellLinkInfo(
     string Description);
 
 /// <summary>
-/// 用 Windows Shell 的 <c>IShellLinkW</c> 读写快捷方式（计划 2.3）。不经 <c>WScript.Shell</c>，不依赖脚本宿主。
+/// 用 Windows Shell 的 <c>IShellLinkW</c> 读写快捷方式。不经 <c>WScript.Shell</c>，不依赖脚本宿主。
 /// ShellLink 组件的线程模型为 Both，界面线程（STA）与线程池（MTA）都能用。
 /// </summary>
 [SupportedOSPlatform("windows")]

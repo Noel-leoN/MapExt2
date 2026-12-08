@@ -10,7 +10,7 @@ namespace MapExt2
     public class ModAssemblyInfo
     {
         public const string Name        = "MapExt2";
-        public const string Version     = "4.12.1";
+        public const string Version     = "4.13.0";
         public const string Title       = "MapExt: Big Map, Economy and Performance";
         public const string Description = "Extended maps (28/43/57/114 km and vanilla 14 km), economy rework, in-game tools and performance";
     }

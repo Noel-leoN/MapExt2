@@ -73,7 +73,7 @@ public static class PlaysetActivator
     public static bool IsValidSdkId(string? id) => PlaysetConfigFile.IsValidSdkId(id);
 
     /// <summary>
-    /// 只读预检（护栏 ①–③）：检查游戏进程、写锁、<c>configVersion</c> 与目标项有效性，不写盘。
+    /// 只读预检：检查游戏进程、写锁、<c>configVersion</c> 与目标项有效性，不写盘。
     /// <para>供 CLI 在写 <c>.coc</c> 前统一预检使用；严禁在 WPF UI 线程 <c>RefreshView()</c> 中同步调用。</para>
     /// </summary>
     public static PlaysetActivationResult Check(
@@ -110,7 +110,7 @@ public static class PlaysetActivator
 
         try
         {
-            // 护栏 ④：最小写入——只改根级 activePlaysetId（目标项 id 原文）与目标项 isOffdisk（true -> false）
+            // 最小写入——只改根级 activePlaysetId（目标项 id 原文）与目标项 isOffdisk（true -> false）
             loaded.Root["activePlaysetId"] = loaded.ExactTargetId;
             if (PlaysetConfigFile.TryGetBoolProperty(loaded.TargetNode, "isOffdisk", out bool isOffdisk) && isOffdisk)
             {

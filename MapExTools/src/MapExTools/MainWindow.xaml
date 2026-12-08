@@ -21,7 +21,7 @@
             </Setter>
         </Style>
 
-        <!-- 一级 MainTabs 方案 A：Fluent 2 独立轻描边胶囊页签（仅通过显式 Key 挂载到 MainTabs） -->
+        <!-- 一级 MainTabs：Fluent 2 独立轻描边胶囊页签（仅通过显式 Key 挂载到 MainTabs） -->
         <Style x:Key="MainTabItemStyle" TargetType="TabItem">
             <Setter Property="FocusVisualStyle" Value="{StaticResource MainTabFocusVisual}" />
             <Setter Property="Padding" Value="12,6" />
@@ -153,7 +153,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 横幅：在临时目录或下载文件夹里运行时提供"固定到本地"（计划 §2 第 9 条），只在玩家点击后执行 -->
+        <!-- 横幅：在临时目录或下载文件夹里运行时提供"固定到本地"，只在玩家点击后执行 -->
         <Border x:Name="PinBanner" Grid.Row="0" Visibility="Collapsed" Margin="16,10,16,0" Padding="12,8"
                 CornerRadius="6" BorderThickness="1"
                 Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"

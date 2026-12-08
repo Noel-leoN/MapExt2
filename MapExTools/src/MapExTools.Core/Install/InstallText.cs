@@ -3,7 +3,7 @@ using MapExTools.Core.Localization;
 
 namespace MapExTools.Core.Install;
 
-/// <summary>运行位置与快捷方式的文字（计划 2.3），按界面语言生成。</summary>
+/// <summary>运行位置与快捷方式的文字，按界面语言生成。</summary>
 public static class InstallText
 {
     /// <summary>位置一行：常规目录只写路径，其余注明类别。</summary>

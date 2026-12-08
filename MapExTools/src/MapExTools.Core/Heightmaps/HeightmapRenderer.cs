@@ -1,6 +1,6 @@
 namespace MapExTools.Core.Heightmaps;
 
-/// <summary>高度图的三种视图（计划 4.2）。</summary>
+/// <summary>高度图的三种视图。</summary>
 public enum HeightmapView
 {
     /// <summary>原始灰度：原始值 0–65535 线性对应黑到白。</summary>
@@ -49,7 +49,7 @@ public sealed record LayeredScale(
     double SeaLevel, int SeaThreshold, bool HasLand, bool HasWater, double LandFrom, double LandTo, double WaterFrom, double WaterTo);
 
 /// <summary>
-/// 把 16 位原始值画成 32 位颜色（计划 4.2）。先按视图建 65536 项的查找表，再逐像素查表，按行并行。
+/// 把 16 位原始值画成 32 位颜色。先按视图建 65536 项的查找表，再逐像素查表，按行并行。
 ///
 /// <para><b>分层着色的颜色</b>按 dataviz 规范的发散配对（蓝 ↔ 红，中点在海平面）：水下取规范调色板顺序蓝的 200–700 六级；
 /// 陆地按这六级的 OKLCH 亮度、以规范红色 <c>#e34948</c> 的色相推算（第 400 级推算出 <c>#e24a48</c>，与锚点各通道最多差 1）。

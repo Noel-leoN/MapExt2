@@ -25,7 +25,7 @@ public enum CommandLineErrorKind
     /// <summary>选项必须配合另一查询选项使用（如 <c>--playset</c> 需配合 <c>--check-conflicts</c>、<c>--check-integrity</c> 或 <c>--list-mods</c>）。</summary>
     RequiresOption,
 
-    /// <summary>互斥选项不能同时使用（如存档／地图文件操作与其余命令互斥，契约 W11）。</summary>
+    /// <summary>互斥选项不能同时使用（如存档／地图文件操作与其余命令互斥）。</summary>
     MutuallyExclusive,
 }
 
@@ -89,7 +89,7 @@ public sealed class CommandLineOptions
     /// <summary><c>--disable-mod</c>：要在目标或当前播放集中禁用的 PDX 模组正整数编号（去重保序）。</summary>
     public IReadOnlyList<string> DisableMods { get; init; } = [];
 
-    /// <summary>是否包含播放集模组启用/禁用操作（D9）。</summary>
+    /// <summary>是否包含播放集模组启用/禁用操作。</summary>
     public bool HasModToggle => EnableMods.Count > 0 || DisableMods.Count > 0;
 
     /// <summary><c>--lang</c>，已换成规范的语言代码。</summary>
@@ -101,16 +101,16 @@ public sealed class CommandLineOptions
     /// <summary>测试用 <c>--game-process</c>：检测游戏是否在运行所用的进程名。</summary>
     public string? GameProcess { get; init; }
 
-    /// <summary><c>--rename-save</c>：重命名本地存档（需配 <c>--new-name</c>，游戏运行时拒绝，契约 W11 互斥）。</summary>
+    /// <summary><c>--rename-save</c>：重命名本地存档（需配 <c>--new-name</c>，游戏运行时拒绝，与其他操作互斥）。</summary>
     public string? RenameSave { get; init; }
 
     /// <summary><c>--new-name</c>：<c>--rename-save</c> 的新显示名。</summary>
     public string? NewName { get; init; }
 
-    /// <summary><c>--prefix-save-mode</c>：为本地存档添加或更新模式前缀（游戏运行时拒绝，契约 W11 互斥）。</summary>
+    /// <summary><c>--prefix-save-mode</c>：为本地存档添加或更新模式前缀（游戏运行时拒绝，与其他操作互斥）。</summary>
     public string? PrefixSaveMode { get; init; }
 
-    /// <summary><c>--edit-map</c>：改写本地地图 <c>.loc</c> 标题或描述（游戏运行时拒绝，契约 W11 互斥）。</summary>
+    /// <summary><c>--edit-map</c>：改写本地地图 <c>.loc</c> 标题或描述（游戏运行时拒绝，与其他操作互斥）。</summary>
     public string? EditMap { get; init; }
 
     /// <summary><c>--map-locale</c>：<c>--edit-map</c> 的目标语言代码；未传时默认当前 CLI 语言。</summary>
@@ -122,7 +122,7 @@ public sealed class CommandLineOptions
     /// <summary><c>--map-desc</c>：<c>--edit-map</c> 的新描述；<c>null</c> 表示不改，空串表示删键。</summary>
     public string? MapDesc { get; init; }
 
-    /// <summary>是否包含独立的存档／地图文件操作（W11 互斥组）。</summary>
+    /// <summary>是否包含独立的存档／地图文件操作（互斥组）。</summary>
     public bool HasPackageOperation => RenameSave != null || PrefixSaveMode != null || EditMap != null;
 
     /// <summary>要写入的设定：键名 → 取值（模式为模式名，开关为 bool）。</summary>
@@ -138,7 +138,7 @@ public sealed class CommandLineOptions
 }
 
 /// <summary>
-/// 解析命令行（计划 2.2）。选项名不分大小写，取值可以写在下一个参数里，也可以写成 <c>--mode=ModeB</c>。
+/// 解析命令行。选项名不分大小写，取值可以写在下一个参数里，也可以写成 <c>--mode=ModeB</c>。
 /// 设定类选项对应 <c>MapExtPDX.coc</c> 的 9 个受管键，取值规则沿用开发版 <c>Set-MapExtStartup.ps1</c>：
 /// 模式为 <c>ModeA</c>／<c>ModeB</c>／<c>ModeC</c>／<c>ModeD</c>／<c>None</c>，开关为 <c>on</c>／<c>off</c>。
 /// </summary>
@@ -336,7 +336,7 @@ public static class CommandLineParser
             if (mapDesc != null && editMap == null)
                 throw new CommandLineException(CommandLineErrorKind.RequiresOption, mapDescWritten ?? "--map-desc", "--edit-map");
 
-            // W11：包操作三者互斥，且不能与任何其他操作组合（仅可搭配 --lang / --user-data / --game-process）
+            // 包操作三者互斥，且不能与任何其他操作组合（仅可搭配 --lang / --user-data / --game-process）
             var pkgOps = new List<string>(3);
             if (renameSave != null) pkgOps.Add(renameSaveWritten ?? "--rename-save");
             if (prefixSaveMode != null) pkgOps.Add(prefixSaveWritten ?? "--prefix-save-mode");

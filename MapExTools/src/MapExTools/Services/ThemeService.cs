@@ -8,7 +8,7 @@ internal static class ThemeService
 {
     public static void Apply(ThemePreference preference)
     {
-        // ThemeMode 标为实验性 API（WPF0001），只在此处局部压掉诊断，见计划 §2 第 2 条
+        // ThemeMode 标为实验性 API（WPF0001），只在此处局部压掉诊断
 #pragma warning disable WPF0001
         Application.Current.ThemeMode = preference switch
         {

@@ -241,8 +241,17 @@ namespace MapExtPDX
                     m_Setting.GetOptionWarningLocaleID(nameof(ModSettings.ResetEcoSystemToggles)),
                     "确认要将所有经济子系统开关重置为默认值吗？"
                 },
-                // --- 首页：推荐配套工具（不显示组名，排在"兼容性与运行状态"之前）---
-                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.CompanionToolTip)), "推荐使用MapExTools获取更多设置和更全冲突预检(详见Mod网页)" },
+                // --- 首页顶部：推荐配套工具（不显示组名，使用 ValueField 居中并支持悬停说明）---
+                // 注：说明中的“65”与 MapExTools StartupKeys 的受管键数一致，增删设置时需同步更新
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.CompanionToolTip)), "★ 推荐使用MapExTools获取更多设置和更全冲突预检(详见Mod网页)" },
+                {
+                    m_Setting.GetOptionDescLocaleID(nameof(ModSettings.CompanionToolTip)),
+                    "可选的免费开源 Windows 配套桌面工具。\n\n" +
+                    "★ 游戏关闭时离线编辑全部 65 项 MapExt 设置。\n" +
+                    "★ 切换地图尺寸模式与播放集、离线启用/禁用模组，并跳过 Paradox 启动器直启游戏。\n" +
+                    "★ 执行完整字节码冲突预检与异常模组检查（实验性），诊断日志、查看高度图、重命名 .cok 存档及编辑本地地图标题简介。\n" +
+                    "★ 不随本模组打包——请前往 GitHub Releases 下载（详见 MapExt 模组网页的 GitHub 链接）。"
+                },
 
                 // --- 首页末尾：兼容性与运行状态 ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kStatusGroup), "兼容性与运行状态" },
@@ -803,7 +812,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ScanGhostVehicles)), "扫描幽灵车辆" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.ScanGhostVehicles)),
-                    "扫描当前存档中停放失败的幽灵私家车并统计数量。纯只读操作，不做任何修改；实际清理由救援系统在启用后低频自动完成。"
+                    "扫描当前存档中停放失败的幽灵私家车并统计数量。纯只读操作，不做任何修改；自动卡住车辆救援在 CS2 1.7.0f 暂已停用，待修复后恢复。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HeightmapExportDirection)), "高度图导出方向" },
                 {

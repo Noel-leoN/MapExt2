@@ -1,6 +1,6 @@
 // SaveMapMenuGateUI — 读档、存盘与开新城界面的模式提示（注入原版菜单组件）
 // 判定全部由 C# MapExtMenuUISystem 算好（调用 SaveGateCore，与存档入口闸门同一份规则），这里只按存档、地图 ID 查表渲染。
-// 原版模块路径、props 与布局见计划 §1.3（1.7.0f 复核）；每处注入各自隔离，任何一处失败只影响该处。
+// 原版模块路径、props 与布局已对照 CS2 1.7.0f 复核；每处注入各自隔离，任何一处失败只影响该处。
 
 import {
     Children,
@@ -50,7 +50,7 @@ interface DetailTarget {
 
 // === 判定 → 颜色与横幅文案 ===
 
-/** 颜色只表示点了之后会怎样（计划 G2 表） */
+/** 颜色只表示点击后的实际判定结果 */
 const VERDICT_TONE: Record<MenuVerdict, Tone> = {
     Match: "green",
     Convertible: "blue",

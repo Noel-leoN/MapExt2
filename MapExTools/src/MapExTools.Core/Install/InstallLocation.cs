@@ -1,6 +1,6 @@
 namespace MapExTools.Core.Install;
 
-/// <summary>MapExTools.exe 所在位置的类别（计划 §2 第 9 条）。</summary>
+/// <summary>MapExTools.exe 所在位置的类别。</summary>
 public enum InstallLocationKind
 {
     /// <summary>常规目录，如 <c>D:\Tools\MapExTools\</c>。</summary>

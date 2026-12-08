@@ -4,7 +4,7 @@ using MapExTools.Core.Packages;
 
 namespace MapExTools.Core.Heightmaps;
 
-/// <summary>高度图页的文字（计划 4.2），按界面语言生成；数字一律按固定格式写，不随系统区域变化。</summary>
+/// <summary>高度图页的文字，按界面语言生成；数字一律按固定格式写，不随系统区域变化。</summary>
 public static class HeightmapText
 {
     /// <summary>像素格式：16 位灰度、16 位 RGBA，其余写位数、样本类型与通道数。</summary>

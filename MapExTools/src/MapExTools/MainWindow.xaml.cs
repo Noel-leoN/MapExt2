@@ -16,7 +16,7 @@ namespace MapExTools;
 
 public partial class MainWindow : Window
 {
-    /// <summary>游戏进程的检查间隔（计划 2.3：每 1.5 秒）。</summary>
+    /// <summary>游戏进程的检查间隔（每 1.5 秒）。</summary>
     private static readonly TimeSpan s_pollInterval = TimeSpan.FromSeconds(1.5);
 
     private readonly DispatcherTimer _pollTimer;

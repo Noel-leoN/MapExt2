@@ -23,7 +23,7 @@ public enum ShortcutState
 public sealed record ShortcutStatus(ShortcutState State, string LinkPath, string? Target);
 
 /// <summary>
-/// MapExTools 的桌面快捷方式 <c>MapExTools.lnk</c>（计划 2.3）。文件名不随界面语言变，切换语言后仍认得出、不会重复创建。
+/// MapExTools 的桌面快捷方式 <c>MapExTools.lnk</c>。文件名不随界面语言变，切换语言后仍认得出、不会重复创建。
 /// 只删除、覆盖指向 MapExTools 的 exe 的那一个，同名的其他快捷方式不动。
 /// </summary>
 [SupportedOSPlatform("windows")]

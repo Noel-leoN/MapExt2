@@ -17,7 +17,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 顶部警示横幅：自动存档警示（W4）或同名本地地图提示（W9） -->
+        <!-- 顶部警示横幅：自动存档警示或同名本地地图提示 -->
         <Border x:Name="DialogWarningBanner" Grid.Row="0" Visibility="Collapsed"
                 Margin="0,0,0,10" Padding="10,8" CornerRadius="6" BorderThickness="1"
                 Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"

@@ -5,7 +5,7 @@ using MapExtPDX;
 
 namespace MapExTools.Core.Packages;
 
-/// <summary>存档新显示名的校验错误种类（契约 W4）。</summary>
+/// <summary>存档新显示名的校验错误种类。</summary>
 public enum SaveNameValidationError
 {
     None,
@@ -17,7 +17,7 @@ public enum SaveNameValidationError
     EscapedFileNameTooLong,
 }
 
-/// <summary>待编辑源文件的准入失败原因（契约 W2 / W6 / W10 / D7）。</summary>
+/// <summary>待编辑源文件的准入失败原因。</summary>
 public enum PackageSourceError
 {
     None,
@@ -53,7 +53,7 @@ public sealed record SaveNameValidationResult(
     string EscapedStem,
     int EscapedCidFileNameLength);
 
-/// <summary>一键模式前缀生成结果（契约 W10）。</summary>
+/// <summary>一键模式前缀生成结果。</summary>
 public sealed record ModePrefixResult(
     bool IsSuccess,
     string? PrefixedName,
@@ -80,7 +80,7 @@ public sealed record PackageRenameResult(
 }
 
 /// <summary>
-/// 本地存档外层 <c>.cok</c> 安全改名与一键模式前缀（契约 W1–W5、W10）。
+/// 本地存档外层 <c>.cok</c> 安全改名与一键模式前缀。
 /// 改名不触碰包内任何字节，同步移动伴随 <c>.cok.cid</c> 以保持资产 GUID 与修改时间不变；
 /// 仅大小写改名直接 <c>File.Move</c>，不走两步临时名。
 /// </summary>
@@ -226,7 +226,7 @@ public static partial class PackageRenamer
         return ExecuteRename(matched!, validation, isGameRunning);
     }
 
-    /// <summary>为本地存档一键添加或原地更新模式前缀（W10）。</summary>
+    /// <summary>为本地存档一键添加或原地更新模式前缀。</summary>
     public static PackageRenameResult PrefixSaveMode(
         UserDataPaths paths,
         string sourceCokPath,

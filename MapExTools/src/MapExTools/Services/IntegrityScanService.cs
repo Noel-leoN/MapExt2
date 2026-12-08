@@ -7,9 +7,9 @@ using MapExTools.Core.Paths;
 namespace MapExTools.Services;
 
 /// <summary>
-/// 窗口级独立的按需模组完整性检查服务（v1.2）：
+/// 窗口级独立的按需异常模组检查服务（v1.2）：
 /// <list type="bullet">
-/// <item>构造时不自动启动、不挂接主窗口 1.5 秒 <c>Poll()</c> 定时器，仅响应用户手动点击「开始完整性检查」；</item>
+/// <item>构造时不自动启动、不挂接主窗口 1.5 秒 <c>Poll()</c> 定时器，仅响应用户手动触发异常模组检查；</item>
 /// <item>严格仅只读检查用户配置目录（<c>UserData</c>）下的已启用模组 DLL，不访问游戏安装目录；</item>
 /// <item>跨界面语言切换直接复用语言无关的 <see cref="Report"/> 与 <see cref="_integrityCache"/> 指纹缓存，零重扫；</item>
 /// <item>播放集选择或模组目录状态变化时仅标记过期，绝不自动启动后台扫描。</item>

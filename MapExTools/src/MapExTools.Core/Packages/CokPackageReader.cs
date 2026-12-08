@@ -32,7 +32,7 @@ public enum PackageProblem
     /// <summary>不是有效的 ZIP。</summary>
     Corrupt,
 
-    /// <summary>空包：ZIP 里没有任何条目（如 Phase 0.3 发现的 22 字节自动存档）。</summary>
+    /// <summary>空包：ZIP 里没有任何条目（如实测见过的 22 字节自动存档）。</summary>
     Empty,
 
     /// <summary>没有游戏能读的存档或地图元数据（游戏只收不压缩的条目）。</summary>
@@ -124,7 +124,7 @@ public sealed record CokPackageInfo(
 }
 
 /// <summary>
-/// 只读解析 .cok 包（Phase 0.3 的格式）。包是标准 ZIP，游戏只收不压缩的条目，每个条目旁有 <c>&lt;条目名&gt;.cid</c>，
+/// 只读解析 .cok 包。包是标准 ZIP，游戏只收不压缩的条目，每个条目旁有 <c>&lt;条目名&gt;.cid</c>，
 /// 内容是 32 位十六进制 guid（<c>FileSystemDataSource.PopulateFromPackage</c>，条目名不分大小写）。元数据是带 BOM 的 UTF-8 JSON，
 /// 里面引用的资产（预览图、本地化）都记作 guid。
 ///

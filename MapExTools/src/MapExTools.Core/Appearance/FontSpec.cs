@@ -11,7 +11,7 @@ public static class FontSpec
     public const string SimplifiedChineseDefaultChain = "Microsoft YaHei UI, Segoe UI Variable Text, Segoe UI";
     public const string TraditionalChineseDefaultChain = "Microsoft JhengHei UI, Segoe UI Variable Text, Segoe UI";
 
-    // GlyphTypeface.Symbol 为 false、但不适合作为界面正文字体的系统字库黑名单（D5）
+    // GlyphTypeface.Symbol 为 false、但不适合作为界面正文字体的系统字库黑名单
     private static readonly HashSet<string> s_excludedNonTextFonts = new(StringComparer.OrdinalIgnoreCase)
     {
         "Segoe UI Emoji",
@@ -21,7 +21,7 @@ public static class FontSpec
     };
 
     /// <summary>
-    /// 将界面语言映射为 WPF <c>FrameworkElement.Language</c> 所用的标签（D3）：
+    /// 将界面语言映射为 WPF <c>FrameworkElement.Language</c> 所用的标签：
     /// <c>zh-HANT</c> 显式用 <c>zh-TW</c>（避免隐式落入 <c>zh-HK</c> 增补字集），未知语言回退 <c>en-US</c>。
     /// </summary>
     public static string GetXmlLanguageTag(string? uiLanguage) =>
@@ -32,7 +32,7 @@ public static class FontSpec
             _ => "en-US",
         };
 
-    /// <summary>返回指定界面语言的默认正文字体回退链（D2、D9）。</summary>
+    /// <summary>返回指定界面语言的默认正文字体回退链。</summary>
     public static string GetDefaultFontChain(string? uiLanguage) =>
         UiLanguage.Normalize(uiLanguage) switch
         {
@@ -44,7 +44,7 @@ public static class FontSpec
     /// <summary>
     /// 规范化配置中的自定义字族名（1.2）：
     /// ① 删除控制字符（含换行、制表）；② 仅保留首个逗号前的字族名；③ 去首尾空白；
-    /// ④ 为空或含 <c>#</c>、<c>/</c>、<c>\</c>（文件／URI 加载语法，方案 A 不支持）时返回 <c>null</c>。
+    /// ④ 为空或含 <c>#</c>、<c>/</c>、<c>\</c>（文件／URI 加载语法，不支持）时返回 <c>null</c>。
     /// </summary>
     public static string? NormalizeConfiguredFamily(string? family)
     {
@@ -96,7 +96,7 @@ public static class FontSpec
         return $"{normalized}, {defaultChain}";
     }
 
-    /// <summary>是否为应排除在正文字体选择器之外的非正文系统字库（D5）。</summary>
+    /// <summary>是否为应排除在正文字体选择器之外的非正文系统字库。</summary>
     public static bool IsExcludedNonTextFontName(string? familyName) =>
         !string.IsNullOrWhiteSpace(familyName) && s_excludedNonTextFonts.Contains(familyName.Trim());
 }

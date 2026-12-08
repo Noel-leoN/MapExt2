@@ -1802,7 +1802,7 @@ namespace MapExtPDX.EcoShared
 							Purpose divertPurpose = Purpose.None;
 							bool pathFailed = !needsTransport && dynamicBuffer3.Length == 0;
 							bool hasDivertPath = false;
-							// [1.7.0f / D5] 休闲寻路失败写入冷却（SetComponent 避免结构变更），防止高频重试
+							// [1.7.0f] 休闲寻路失败写入冷却（SetComponent 避免结构变更），防止高频重试
 							if (pathFailed && tripNeeded.m_Purpose == Purpose.Leisure)
 							{
 								m_CommandBuffer.SetComponent(unfilteredChunkIndex, entity, new LeisureSeekerCooldown

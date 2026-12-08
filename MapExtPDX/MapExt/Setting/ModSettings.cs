@@ -85,9 +85,9 @@ namespace MapExtPDX
     //[FileLocation(nameof(MapExtPDX))]
     [FileLocation("ModsSettings/" + Mod.ModName + "/" + Mod.ModName)]
     [SettingsUITabOrder(kMapSizeModeTab, kMiscTab, kRentControlTab, kPerformanceToolTab, kUITab, kDebugTab)]
-    // 首页：kApplyModeGroup 显式列出，保证推荐配套工具一行与"兼容性与运行状态"依次排在"应用设置"之后
-    [SettingsUIGroupOrder(kMainModeGroup, kSaveConvertGroup, kResetGroup, kInfoGroup, kEcoGroup, kNoteGroup,
-        kApplyModeGroup, kCompanionGroup, kStatusGroup,
+    // 首页：kCompanionGroup 置顶；kApplyModeGroup 显式列出，保证"兼容性与运行状态"排在"应用设置"之后
+    [SettingsUIGroupOrder(kCompanionGroup, kMainModeGroup, kSaveConvertGroup, kResetGroup, kInfoGroup, kEcoGroup, kNoteGroup,
+        kApplyModeGroup, kStatusGroup,
         kEcoSystemEnableGroup, kPathfindingGroup, kEcoBehaviorGroup,
         kTerrainWaterOptGroup, kTerrainPerfGroup,
         kLandValueFactorGroup, kRentFormulaGroup,
@@ -200,11 +200,10 @@ namespace MapExtPDX
         }
 
         /// <summary>
-        /// 推荐配套工具 MapExTools 的一行说明，排在"兼容性与运行状态"之前（文案提到完整的冲突预检）。
-        /// 多行文字控件只显示本地化文字，不读取值，也不写入设定文件。
+        /// 推荐配套工具 MapExTools 的一行说明，置顶于首页最上方（使用普通只读 ValueField 以保持上下居中对齐，并支持悬停显示右侧简介）。
+        /// 只读计算属性，不写入设定文件。
         /// </summary>
         [SettingsUISection(kMapSizeModeTab, kCompanionGroup)]
-        [SettingsUIMultilineText]
         public string CompanionToolTip => string.Empty;
 
         #endregion

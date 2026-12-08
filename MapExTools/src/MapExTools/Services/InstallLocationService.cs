@@ -9,7 +9,7 @@ using MapExTools.Core.Paths;
 namespace MapExTools.Services;
 
 /// <summary>
-/// 运行位置检查与"固定到本地"的界面流程（计划 2.3、§2 第 9 条）。归类、复制与快捷方式在 Core 的
+/// 运行位置检查与"固定到本地"的界面流程。归类、复制与快捷方式在 Core 的
 /// <c>Install/</c>，这里负责弹窗与从新位置重新启动。只在玩家点击后执行，不自动执行。
 /// </summary>
 internal static class InstallLocationService

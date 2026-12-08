@@ -30,7 +30,7 @@ public enum PackageTone
 public sealed record DetailLine(string Label, string Value, PackageTone Tone = PackageTone.Normal);
 
 /// <summary>
-/// 存档与地图页的文字（计划 4.1），按界面语言生成。判定都来自 <see cref="SaveGateRules"/>，这里只负责措辞；
+/// 存档与地图页的文字，按界面语言生成。判定都来自 <see cref="SaveGateRules"/>，这里只负责措辞；
 /// 数字与日期一律按固定格式写，不随系统区域变化。
 /// </summary>
 public static class PackageText

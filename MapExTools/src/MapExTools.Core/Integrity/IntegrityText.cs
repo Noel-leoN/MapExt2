@@ -7,7 +7,7 @@ using MapExTools.Core.Packages;
 namespace MapExTools.Core.Integrity;
 
 /// <summary>
-/// 独立模组完整性检查的三语中性文案拼装与 Markdown 报告导出。
+/// 独立异常模组检查的三语中性文案拼装与 Markdown 报告导出。
 /// <para>所有人类可读句子均实时查 <see cref="Strings"/> 生成，支持不重扫实时切换语言；
 /// 严格遵循中性可复核事实口径，禁用 <c>protected</c> / <c>受保护</c> / <c>受保護</c> 与 <c>Larger Map</c>。</para>
 /// </summary>
@@ -173,7 +173,7 @@ public static class IntegrityText
         };
     }
 
-    /// <summary>导出完整性检查报告为中性 Markdown（供复制剪贴板分享与复核）。</summary>
+    /// <summary>导出异常模组检查报告为中性 Markdown（供复制剪贴板分享与复核）。</summary>
     public static string FormatIntegrityMarkdown(ModIntegrityReport report, bool includeInfoItems, string language)
     {
         ArgumentNullException.ThrowIfNull(report);

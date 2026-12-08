@@ -14,7 +14,7 @@ using Microsoft.Win32;
 namespace MapExTools.Views;
 
 /// <summary>
-/// 启动与设定页的"启动游戏"一栏（计划 2.2）：游戏位置、三条启动通道、启动参数与命令行预览。参数改了就存进
+/// 启动与设定页的"启动游戏"一栏：游戏位置、三条启动通道、启动参数与命令行预览。参数改了就存进
 /// MapExTools.json，命令行 <c>--launch</c> 用同一份。启动前处理三件事：MapExt 设定未保存或格式有误、
 /// runOnce.txt 有残留（不论哪条通道游戏都会读）、直启时 Steam 没运行（改走 -applaunch 或取消）。
 /// </summary>

@@ -173,7 +173,7 @@ public static class ModIntegrityScanner
             }
         }
 
-        // === 2. 计算本地覆盖关系（仅供 Step 3 不可读条目降级判定；Step 4 不跳过被覆盖的订阅副本） ===
+        // === 2. 计算本地覆盖关系（仅供第 3 步不可读条目降级判定；第 4 步不跳过被覆盖的订阅副本） ===
         var winningCountByPkg = new Dictionary<string, int>(StringComparer.Ordinal);
         var localWinningAsmNamesByPkg = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var localIModWinnersOverPkg = new Dictionary<string, List<EnabledModPackage>>(StringComparer.Ordinal);

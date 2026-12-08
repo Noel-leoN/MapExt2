@@ -235,11 +235,11 @@ namespace MapExtPDX.MapExt.Core
         }
 
         /// <summary>
-        /// 对未经过入口闸门的游戏读档执行载入后补判（方案 A + D17）：
+        /// 对未经过入口闸门的游戏读档执行载入后补判：
         /// <list type="number">
         /// <item>地形尺寸不符（含原版 14 km 拉伸，受“禁止读档校验”控制）：先读 <see cref="MapSizeMismatchState.TerrainMapSize"/>，
         /// 为 0 时回退 <c>TerrainSystem.playableArea.x</c>（覆盖 None 模式及地形补丁失效场景）；</item>
-        /// <item>扩展模式降级态读同尺寸存档（D17，不受“禁止读档校验”控制）：<c>MapExtHealth.IsDegraded &amp;&amp; CurrentCoreValue &gt; 1</c>。</item>
+        /// <item>扩展模式降级态读同尺寸存档（不受“禁止读档校验”控制）：<c>MapExtHealth.IsDegraded &amp;&amp; CurrentCoreValue &gt; 1</c>。</item>
         /// </list>
         /// 命中任一条件即置 <c>DialogShown = true</c>、弹提示框、推持久通知条、逐帧压速暂停并开启回主菜单前拦截所有存档锁。
         /// </summary>

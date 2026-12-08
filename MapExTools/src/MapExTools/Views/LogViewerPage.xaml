@@ -30,7 +30,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- 日志诊断（计划 3.1、3.2）：上为会话摘要，下为日志浏览 -->
+    <!-- 日志诊断：上为会话摘要，下为日志浏览 -->
     <Grid Margin="12,8,12,4">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

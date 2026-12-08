@@ -15,7 +15,7 @@ using MapExTools.Services;
 namespace MapExTools.Views;
 
 /// <summary>
-/// 日志诊断页（计划 3.1、3.2）。上半部分是会话摘要，每次切到本页、点刷新、游戏刚退出时重新生成；
+/// 日志诊断页。上半部分是会话摘要，每次切到本页、点刷新、游戏刚退出时重新生成；
 /// 下半部分浏览一个日志，可见时每 1.5 秒增量读取新内容，按级别着色，可按级别与关键词筛选。
 /// 读文件都在后台线程做，界面线程只处理结果。
 /// </summary>
@@ -79,7 +79,7 @@ public partial class LogViewerPage : UserControl
 
     private sealed record Choice<T>(T Value, string Display);
 
-    /// <summary>游戏目录下的 crash.log；游戏路径未知时为 null（路径由启动服务定位，计划 2.2）。</summary>
+    /// <summary>游戏目录下的 crash.log；游戏路径未知时为 null（路径由启动服务定位）。</summary>
     private static string? CrashLogPath => LogSources.GetCrashLogPath(App.Services.GameLocation.Game?.ExePath);
 
     private void OnLoaded(object sender, RoutedEventArgs e)

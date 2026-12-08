@@ -16,7 +16,7 @@ using MapExTools.Services;
 namespace MapExTools.Views;
 
 /// <summary>
-/// 高度图查看页（计划 4.2）。左边列出 <c>{UserData}/Heightmaps</c> 下的图片（只读文件头，判断能否导入游戏），
+/// 高度图查看页。左边列出 <c>{UserData}/Heightmaps</c> 下的图片（只读文件头，判断能否导入游戏），
 /// 右边显示选中的图：三种视图（原始灰度、自动拉伸、分层着色），滚轮缩放、左键拖动，鼠标所在像素显示原始值与海拔。
 /// 也可以打开或拖入目录外的文件。解码与渲染都在后台线程，界面线程只接结果。
 /// </summary>

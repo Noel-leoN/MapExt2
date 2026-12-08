@@ -8,7 +8,7 @@
 		<Authors>Noel2</Authors>
 		<Copyright>Copyright (c) 2024-2026 Noel2/Noel-leoN</Copyright>
 		<Title>MapExt: Big Map, Economy and Performance</Title>
-		<Version>4.12.1</Version>
+		<Version>4.13.0</Version>
 
 		<!--The file where mod information which is required for publishing mod on PDX mods are stored-->
 		<PublishConfigurationPath>Properties\PublishConfiguration.xml</PublishConfigurationPath>

@@ -21,7 +21,7 @@ internal enum PlaysetConfigFailureKind
     WriteFailed,
 }
 
-/// <summary>成功通过前置护栏（W1）并定位到目标播放集的配置文档快照。</summary>
+/// <summary>成功通过前置护栏并定位到目标播放集的配置文档快照。</summary>
 internal sealed record LoadedPlaysetConfig(
     string ConfigPath,
     JsonObject Root,
@@ -82,7 +82,7 @@ internal static class PlaysetConfigFile
         return true;
     }
 
-    /// <summary>执行 W1 前置护栏并定位目标播放集（只读，不修改磁盘）。</summary>
+    /// <summary>执行前置护栏并定位目标播放集（只读，不修改磁盘）。</summary>
     public static PlaysetConfigLoadResult LoadForPlayset(
         UserDataPaths paths,
         string? targetPlaysetId,

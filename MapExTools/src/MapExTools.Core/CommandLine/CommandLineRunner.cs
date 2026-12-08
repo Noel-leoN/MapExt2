@@ -41,7 +41,7 @@ public sealed class CommandLineContext
 }
 
 /// <summary>
-/// 执行命令行（计划 2.2 / Phase 4）：按选项改 <c>MapExtPDX.coc</c>、切换激活播放集、显示状态／播放集／模组列表与冲突报告、启动游戏。
+/// 执行命令行：按选项改 <c>MapExtPDX.coc</c>、切换激活播放集、显示状态／播放集／模组列表与冲突报告、启动游戏。
 /// 要写入设定、切换播放集或启动时先查游戏是否在运行，在运行就什么都不做、返回 2；所有播放集参数均在写盘前完成预检以防半截写盘；
 /// 正常结果写 output，错误与警告写 error。逻辑都在这里，界面程序只负责接上控制台。
 /// </summary>
@@ -76,7 +76,7 @@ public sealed class CommandLineRunner
             return ExitCodes.Success;
         }
 
-        // W11：独立的存档／地图文件操作，不读写 MapExtPDX.coc
+        // 独立的存档／地图文件操作，不读写 MapExtPDX.coc
         if (options.HasPackageOperation)
             return RunPackageOperation(options);
 
@@ -244,7 +244,7 @@ public sealed class CommandLineRunner
         GameLocateResult? cachedLocation = null;
         GameLocateResult GetLocation() => cachedLocation ??= _context.LocateGame();
 
-        // 4. 执行播放集激活或模组启停（D9 两者互斥；若失败直接返回，不继续启动游戏）
+        // 4. 执行播放集切换或模组启停（两者互斥；若失败直接返回，不继续启动游戏）
         PlaysetActivationResult? activationResult = null;
         if (activateTargetId != null)
         {
@@ -258,7 +258,7 @@ public sealed class CommandLineRunner
 
         if (toggleTargetId != null && toggleRequests != null)
         {
-            // 写前读取快照，供逐项显示名与 D5 影响分析使用（依赖分析需对比写前状态与胜出程序集）
+            // 写前读取快照，供逐项显示名与高风险影响分析使用（依赖分析需对比写前状态与胜出程序集）
             PlaysetScanResult? preToggleScan = null;
             if (togglePrecheck?.Status == ModToggleStatus.Applied)
             {
@@ -284,7 +284,7 @@ public sealed class CommandLineRunner
         }
 
         // 5. MapEx 判定与诊断：
-        // 有 --check-conflicts / --list-mods 且未另传 --playset 时，先做诊断扫描并复用其 Playset 判定输出激活结果与护栏 ⑥ 警告（只扫一遍）；
+        // 有 --check-conflicts / --list-mods 且未另传 --playset 时，先做诊断扫描并复用其 Playset 判定输出激活结果与目标未启用 MapEx（或待下载）的警告（只扫一遍）；
         // 否则（无诊断，或 --playset 指向另一播放集）对激活目标单独跑轻量的 PlaysetModScanner.Scan（不解析方法体 IL）
         bool diagnosticsFailed = false;
         try
@@ -369,7 +369,7 @@ public sealed class CommandLineRunner
             diagnosticsFailed = true;
         }
 
-        // 6. 执行启动（D16：诊断失败时仍启动，但 Launch 返回 GameRunning(2) 时以 2 为准不被 1 覆盖）
+        // 6. 执行启动（诊断失败时仍启动，但 Launch 返回 GameRunning(2) 时以 2 为准不被 1 覆盖）
         int code = options.Launch ? Launch() : ExitCodes.Success;
         return code == ExitCodes.GameRunning ? code : diagnosticsFailed ? ExitCodes.Error : code;
     }

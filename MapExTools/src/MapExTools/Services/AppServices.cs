@@ -32,7 +32,7 @@ public sealed class AppServices
     /// <summary>启动读取配置失败（如文件被占用或无权限）时为 true：本次会话跳过写回，避免用默认值覆盖原文件。</summary>
     public bool ConfigReadOnly { get; }
 
-    /// <summary>启动游戏（计划 2.2）。</summary>
+    /// <summary>启动游戏。</summary>
     public GameLauncher Launcher { get; }
 
     /// <summary>窗口级共享的 MapExtPDX.coc 配置状态与待保存副本。</summary>
@@ -41,7 +41,7 @@ public sealed class AppServices
     /// <summary>后台只读模组冲突预检服务（v1.1）。</summary>
     public ConflictScanService Conflicts { get; }
 
-    /// <summary>独立按需模组完整性检查服务（v1.2，不自动启动、不挂轮询）。</summary>
+    /// <summary>独立按需异常模组检查服务（v1.2，不自动启动、不挂轮询）。</summary>
     public IntegrityScanService Integrity { get; }
 
     /// <summary>游戏与 Steam 的位置。启动时找一次；打开启动页、改手动路径、点启动时重找。</summary>

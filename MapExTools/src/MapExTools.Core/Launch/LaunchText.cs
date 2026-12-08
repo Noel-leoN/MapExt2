@@ -3,7 +3,7 @@ using MapExTools.Core.Localization;
 
 namespace MapExTools.Core.Launch;
 
-/// <summary>启动游戏一栏与命令行共用的文字（计划 2.2），按界面语言生成。</summary>
+/// <summary>启动游戏一栏与命令行共用的文字，按界面语言生成。</summary>
 public static class LaunchText
 {
     /// <summary>通道的完整名称，如"直接启动 Cities2.exe（推荐）"。</summary>

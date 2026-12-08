@@ -75,7 +75,7 @@ public sealed record MapLocaleSaveResult(
 }
 
 /// <summary>
-/// 本地地图 <c>.cok</c> 内 <c>.loc</c> 标题与描述离线改写引擎（契约 W1–W2、W6–W9、D7）。
+/// 本地地图 <c>.cok</c> 内 <c>.loc</c> 标题与描述离线改写引擎。
 /// 仅修改目标语言的 <c>Maps.MAP_TITLE[displayName]</c> 与 <c>Maps.MAP_DESCRIPTION[displayName]</c>；
 /// 对 <c>.MapMetadata</c> 的 <c>localeAssets</c> 做词法级局部修补以原样保留 <c>NaN</c>、BOM 与换行；
 /// 写出全 <c>Stored</c> 临时包并完成四项只读自检后，用 <c>File.Replace</c> 留单份 <c>.</c> 前缀备份并恢复修改时间。
@@ -107,7 +107,7 @@ public static class MapLocaleEditor
         return Path.Combine(Path.GetDirectoryName(full)!, "." + Path.GetFileName(full) + BackupSuffix);
     }
 
-    /// <summary>在本地 <c>Maps/</c> 扫描结果中找出 <c>DisplayName</c> 相同的其他地图路径（契约 W9）。</summary>
+    /// <summary>在本地 <c>Maps/</c> 扫描结果中找出 <c>DisplayName</c> 相同的其他地图路径。</summary>
     public static IReadOnlyList<string> FindSameDisplayNamePaths(
         string mapCokPath,
         string? displayName,
@@ -159,7 +159,7 @@ public static class MapLocaleEditor
         return new MapLocalesSnapshot(fullPath, parsed.DisplayName, parsed.MetadataEntry?.FullName, slots, sameNames);
     }
 
-    /// <summary>按 W1–W2、W6–W9、D7 改写本地地图包内指定语言的标题与描述。</summary>
+    /// <summary>安全改写本地地图包内指定语言的标题与描述（含备份与原子替换）。</summary>
     public static MapLocaleSaveResult SaveMapLocales(
         UserDataPaths paths,
         string mapCokPath,
@@ -185,7 +185,7 @@ public static class MapLocaleEditor
         if (isGameRunning())
             return new MapLocaleSaveResult(MapLocaleSaveStatus.GameRunning, fullInputPath);
 
-        // W2：与本次扫描结果比对准入
+        // 与本次扫描结果比对准入
         PackageScanResult scan = PackageScanner.Scan(paths);
         CokPackageInfo? matched = scan.Packages.FirstOrDefault(p => string.Equals(p.Path, fullInputPath, StringComparison.OrdinalIgnoreCase));
         if (matched == null)
@@ -206,7 +206,7 @@ public static class MapLocaleEditor
             return SourceFail(targetPath, PackageSourceError.ReadOnly);
 
         string backupPath = GetBackupPath(targetPath);
-        // D7 实测：既有 .bak 为只读时 File.Replace 恒抛 Win32 1175；提前拒绝避免无谓写入大体积临时包
+        // 实测：既有 .bak 为只读时 File.Replace 恒抛 Win32 1175；提前拒绝避免无谓写入大体积临时包
         if (PackageRenamer.IsFileReadOnly(backupPath))
             return SourceFail(targetPath, PackageSourceError.BackupReadOnly, backupPath);
 
@@ -371,7 +371,7 @@ public static class MapLocaleEditor
                     }
                     else
                     {
-                        // 新建 .loc 严格限制在 12 种官方语言白名单内（W7.1）
+                        // 新建 .loc 严格限制在 12 种官方语言白名单内
                         if (!LocaleAssetReader.TryCreateOfficialDocument(requestedLocale, out LocaleAssetDocument? newDoc) || newDoc == null)
                         {
                             return new MapLocaleSaveResult(
@@ -380,7 +380,7 @@ public static class MapLocaleEditor
                                 SameDisplayNamePaths: sameNames);
                         }
 
-                        // W7.2：新语言标题和描述皆为空时不创建
+                        // 新语言标题和描述皆为空时不创建
                         if (normalizedTitle == null && normalizedDesc == null)
                             continue;
 
@@ -413,7 +413,7 @@ public static class MapLocaleEditor
                     }
                 }
 
-                // 若需登记新/孤立 GUID，对 .MapMetadata 做词法级局部修补（W7.3）
+                // 若需登记新/孤立 GUID，对 .MapMetadata 做词法级局部修补
                 if (guidsToAppend.Count > 0)
                 {
                     string patchedJson = PatchLocaleAssetsJson(parsed.MetadataRawJson, guidsToAppend);
@@ -431,7 +431,7 @@ public static class MapLocaleEditor
                 if (isGameRunning())
                     return new MapLocaleSaveResult(MapLocaleSaveStatus.GameRunning, targetPath, SameDisplayNamePaths: sameNames);
 
-                // W8：可寻址 FileStream + leaveOpen: true + 全 Stored，释放 ZipArchive 后 Flush(true)
+                // 可寻址 FileStream + leaveOpen: true + 全 Stored，释放 ZipArchive 后 Flush(true)
                 using (var outStream = new FileStream(tmpPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
                 {
                     using (var outZip = new ZipArchive(outStream, ZipArchiveMode.Create, leaveOpen: true, Encoding.UTF8))
@@ -476,7 +476,7 @@ public static class MapLocaleEditor
                 }
             }
 
-            // W8：替换前四项只读自检
+            // 替换前四项只读自检
             string? verifyError = VerifyWrittenPackage(tmpPath, displayName, unchangedRecords, expectedLocales);
             if (verifyError != null)
             {
@@ -491,7 +491,7 @@ public static class MapLocaleEditor
             if (isGameRunning())
                 return new MapLocaleSaveResult(MapLocaleSaveStatus.GameRunning, targetPath, SameDisplayNamePaths: sameNames);
 
-            // D7：File.Replace 留单份 . 前缀备份（不额外置 FileAttributes.Hidden），并处理 1177 中途失败恢复
+            // File.Replace 留单份 . 前缀备份（不额外置 FileAttributes.Hidden），并处理 1177 中途失败恢复
             bool keepTempForRecovery = false;
             try
             {
@@ -529,7 +529,7 @@ public static class MapLocaleEditor
                     Detail: detail);
             }
 
-            // D7 实测：ReplaceFileW 后 target 的 LastWriteTimeUtc 会变成 tmp 的时间，需显式恢复原值
+            // 实测：ReplaceFileW 后 target 的 LastWriteTimeUtc 会变成 tmp 的时间，需显式恢复原值
             try
             {
                 File.SetLastWriteTimeUtc(targetPath, origLastWriteUtc);
@@ -587,7 +587,7 @@ public static class MapLocaleEditor
     internal readonly record struct ExpectedLocaleState(string LocaleId, string EntryName, string? Title, string? Description);
 
     /// <summary>
-    /// W8 四项只读自检：
+    /// 四项只读自检：
     /// 1) <see cref="CokPackageReader.Read"/> 返回 <see cref="PackageProblem.None"/>；
     /// 2) 无大小写不敏感重名条目；
     /// 3) 全部非目录条目均为 <see cref="ZipCompressionMethod.Stored"/>；
@@ -664,7 +664,7 @@ public static class MapLocaleEditor
     }
 
     /// <summary>
-    /// 词法级局部修补 <c>.MapMetadata</c> JSON 根对象（<c>depth == 1</c>）的 <c>"localeAssets"</c> 字段（契约 W7.3）。
+    /// 词法级局部修补 <c>.MapMetadata</c> JSON 根对象（<c>depth == 1</c>）的 <c>"localeAssets"</c> 字段。
     /// 覆盖多行数组、单行数组、空数组 <c>[]</c>、<c>null</c>、键缺失 5 种形态，大小写不敏感去重，
     /// 原样保留 <c>NaN</c>/<c>Infinity</c>、注释、尾随逗号、缩进与换行风格，绝不整篇重新序列化。
     /// </summary>

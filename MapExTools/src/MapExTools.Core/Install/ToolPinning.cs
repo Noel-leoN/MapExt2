@@ -29,11 +29,11 @@ public sealed record PinPlan(
 }
 
 /// <summary>
-/// "固定到本地"（计划 §2 第 9 条）：把单文件的 MapExTools.exe 复制到 <see cref="DefaultPinnedDir"/>，
-/// 已有旧版本时覆盖更新。只复制 exe 一个文件，所以只适用于单文件发布（计划 5.4）。
+/// "固定到本地"：把单文件的 MapExTools.exe 复制到 <see cref="DefaultPinnedDir"/>，
+/// 已有旧版本时覆盖更新。只复制 exe 一个文件，所以只适用于单文件发布。
 ///
 /// <para>复制用 <see cref="File.Copy(string, string, bool)"/>，下载标记（Zone.Identifier）随文件保留，
-/// 不替玩家去掉；只在玩家点击后执行，不自动执行、不写注册表与开机启动（防杀软误判，计划 §2 第 9 条）。</para>
+/// 不替玩家去掉；只在玩家点击后执行，不自动执行、不写注册表与开机启动（防杀软误判）。</para>
 /// </summary>
 public static class ToolPinning
 {

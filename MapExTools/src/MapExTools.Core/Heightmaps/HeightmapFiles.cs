@@ -13,7 +13,7 @@ public sealed record HeightmapFileInfo(string Path, string RelativeName, long Le
 }
 
 /// <summary>
-/// 列出 <c>{UserData}/Heightmaps</c> 下的高度图（计划 4.2）。编辑器"导入高度图"列出的是用户数据里子路径以 <c>Heightmaps</c>
+/// 列出 <c>{UserData}/Heightmaps</c> 下的高度图。编辑器"导入高度图"列出的是用户数据里子路径以 <c>Heightmaps</c>
 /// 开头的图片（<c>TerrainPanelSystem.GetHeightmaps</c>），所以子目录也算；扩展名与跳过规则同游戏。
 /// </summary>
 public static class HeightmapFiles

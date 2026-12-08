@@ -91,7 +91,7 @@ public sealed class UserDataPaths
     /// <summary>本地 Mod 目录。工具的 exe 不能放在这里，否则会被游戏当作 Mod 扫描。</summary>
     public string ModsDir => Combine("Mods");
 
-    /// <summary>Paradox Mods 官方 Cities: Skylines II 订阅与播放集管理页（D4 定稿）。</summary>
+    /// <summary>Paradox Mods 官方 Cities: Skylines II 订阅与播放集管理页。</summary>
     public const string ParadoxModsSubscriptionsUrl = "https://mods.paradoxplaza.com/subscriptions/cities_skylines_2";
 
     /// <summary>PDX SDK 本地模组与 Playset 配置缓存目录 <c>.cache/Mods</c>。</summary>

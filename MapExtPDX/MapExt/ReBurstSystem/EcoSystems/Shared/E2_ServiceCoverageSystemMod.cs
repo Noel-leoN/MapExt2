@@ -270,7 +270,7 @@ namespace MapExtPDX.EcoShared
 					break;
 			}
 
-			// [1.7.0f / D8] 置于 switch 外：Mod 已将 PostService 改为道路扩散，赋 PostVan 使邮政覆盖遵守邮车禁行车道；其余服务与原版一致
+			// [1.7.0f] 置于 switch 外：Mod 已将 PostService 改为道路扩散，赋 PostVan 使邮政覆盖遵守邮车禁行车道；其余服务与原版一致
 			pathfindParameters.m_VehicleTypes = GetServiceVehicleTypes(service);
 		}
 
@@ -664,7 +664,7 @@ namespace MapExtPDX.EcoShared
 		public static bool Prefix(CoverageService service, ref PathfindParameters pathfindParameters,
 			ref SetupQueueTarget setupQueueTarget)
 		{
-			// [1.7.0f] 委托类内静态方法，避免双份实现漂移（含 D8 车种赋值）
+			// [1.7.0f] 委托类内静态方法，避免双份实现漂移（含车种赋值）
 			ServiceCoverageSystemMod.SetupPathfindMethods(service, ref pathfindParameters, ref setupQueueTarget);
 			return false; // 跳过原方法
 		}

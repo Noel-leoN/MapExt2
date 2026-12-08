@@ -1658,7 +1658,7 @@ namespace MapExtPDX.EcoShared
 				}
 			}
 
-			// [1.7.0f / D9] 沿途休闲活动分流（出发端）：仅在 Shopping/Leisure/GoingHome 且休闲计数 < 11 时按概率触发
+			// [1.7.0f] 沿途休闲活动分流（出发端）：仅在 Shopping/Leisure/GoingHome 且休闲计数 < 11 时按概率触发
 			private void GetLeisureNeed(Entity citizenEntity, Citizen citizen, CreatureData creatureData,
 				ref Unity.Mathematics.Random random, ref DivertNeeds needs)
 			{
@@ -1810,7 +1810,7 @@ namespace MapExtPDX.EcoShared
 					}
 				}
 
-				// [1.7.0f / D9] 扫描沿途关联活动点，触发休闲活动分流
+				// [1.7.0f] 扫描沿途关联活动点，触发休闲活动分流
 				if (needs.m_LeisureMask.m_Mask != 0 && m_ConnectedActivityLocations.HasBuffer(element))
 				{
 					DynamicBuffer<ConnectedActivityLocation> dynamicBuffer3 = m_ConnectedActivityLocations[element];
@@ -2745,7 +2745,7 @@ namespace MapExtPDX.EcoShared
 				return false;
 			}
 
-			// [1.7.0f / D9] 沿途休闲活动分流（到达端）：核查空位并在停留帧区间完成后退出分流
+			// [1.7.0f] 沿途休闲活动分流（到达端）：核查空位并在停留帧区间完成后退出分流
 			private bool ReachActivityLocation(int jobIndex, Entity entity, ref Unity.Mathematics.Random random,
 				ref Game.Creatures.Resident resident, HumanNavigation navigation, ref HumanCurrentLane currentLane,
 				ref Target target, ref Divert divert, ref PathOwner pathOwner)

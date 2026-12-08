@@ -22,7 +22,7 @@ public sealed record SummaryLine(string Text, SummarySeverity Severity = Summary
 public sealed record SummarySection(string Title, IReadOnlyList<SummaryLine> Lines);
 
 /// <summary>
-/// 会话摘要的文字（计划 3.2）：界面的摘要栏与"复制诊断摘要"共用同一份内容，按界面语言生成。
+/// 会话摘要的文字：界面的摘要栏与"复制诊断摘要"共用同一份内容，按界面语言生成。
 /// 判断依据都来自 <see cref="DiagnosticsReport"/>，这里只负责措辞。
 /// </summary>
 public static class DiagnosticsSummaryText

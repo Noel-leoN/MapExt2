@@ -483,7 +483,7 @@ public static class ConflictText
     }
 
     /// <summary>
-    /// 按角色与评估模式写后果。CellOnly 双重归属系统的说法依据冲突检测审计 §8.7（N1）：原版重新运行时取格有边界检查或钳制，
+    /// 按角色与评估模式写后果。CellOnly 双重归属系统：原版重新运行时取格有边界检查或钳制，
     /// 结果是取值错位与重复结算、不会越界；扩展地图模式下关闭分组也无法避免，原版尺寸模式下只随找房与租金系统组出现。
     /// </summary>
     private static string? EnabledWriteEffect(ConflictFinding finding, ConflictEvalSettings settings, string language)
@@ -671,7 +671,7 @@ public static class ConflictText
             : Strings.Get(language, "Conflicts.Toggle.Sync.InSync");
     }
 
-    /// <summary>将 D5 影响分析转为逐条提示（GUI 高风险确认框与 CLI <c>stderr</c> 共用）。</summary>
+    /// <summary>将高风险影响分析转为逐条提示（GUI 高风险确认框与 CLI <c>stderr</c> 共用）。</summary>
     public static IReadOnlyList<string> FormatImpactWarnings(ModToggleImpactReport impact, string language)
     {
         ArgumentNullException.ThrowIfNull(impact);
@@ -814,7 +814,7 @@ public static class ConflictText
     }
 
     /// <summary>
-    /// 一个模组各项硬冲突的后果，按种类归并：CellMap 替换系统被开关可能越界；CellOnly 系统是重复运行、不越界（审计 §8.7）；
+    /// 一个模组各项硬冲突的后果，按种类归并：CellMap 替换系统被开关可能越界；CellOnly 系统是重复运行、不越界；
     /// 跨阶段注册触发 ECB 报错；清除全部补丁使 MapExt 的修改失效。其余种类请玩家看冲突预检页。
     /// </summary>
     private static string HardImpacts(ModConflictItem item, string language)

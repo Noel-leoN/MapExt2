@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- WPF 主程序。不指定 Win11 专属的 TargetPlatformVersion，Windows 10 / 11 都能运行（计划 §2 第 2 条） -->
+  <!-- WPF 主程序。不指定 Win11 专属的 TargetPlatformVersion，Windows 10 / 11 都能运行 -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>

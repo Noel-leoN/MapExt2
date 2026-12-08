@@ -312,7 +312,7 @@ public partial class ConflictCheckPage : UserControl
 
         bool hasPendingMods = playset.Packages.Any(p => p.IsPendingCloudDownload);
 
-        // 决策 D5 / 护栏 ⑥：常规切换一键执行；仅目标未启用 MapEx 或 MapEx 待下载时弹二次确认框
+        // 常规切换一键执行；仅目标未启用 MapEx 或 MapEx 待下载时弹二次确认框
         string? confirmKey = !playset.IsMapExtEnabledInTarget
             ? "Conflicts.Activate.ConfirmNoMapEx"
             : playset.IsMapExtPendingDownloadInTarget
@@ -513,9 +513,9 @@ public partial class ConflictCheckPage : UserControl
         bool integrity = IsIntegrityView;
         bool conflicts = !modList && !integrity;
 
-        // 切至「完整性检查」子视图时折叠整个摘要，避免上方绿字无冲突与下方橙字谨慎使用混看（D1-U1）；
-        // 切至「模组列表」子视图时仅折叠冲突评估专属行，保留播放集级提示与编辑说明（D5）
-        ConflictSummaryPanel.Visibility = integrity ? Visibility.Collapsed : Visibility.Visible;
+        // 切至「异常模组检查」子视图时折叠整个摘要卡片，避免上方绿字无冲突与下方橙字谨慎使用混看；
+        // 切至「模组列表」子视图时仅折叠冲突评估专属行，保留播放集级提示与编辑说明
+        ConflictSummaryCard.Visibility = integrity ? Visibility.Collapsed : Visibility.Visible;
         ConflictEvalSummaryPanel.Visibility = conflicts ? Visibility.Visible : Visibility.Collapsed;
         UpdateEditHintMargin();
 
@@ -575,7 +575,9 @@ public partial class ConflictCheckPage : UserControl
             EmptyStateText.Visibility = Visibility.Collapsed;
             _currentModRows = [];
             ModListBox.ItemsSource = null;
-            ModListEmptyText.Visibility = Visibility.Collapsed;
+            ModListBox.Visibility = Visibility.Collapsed;
+            ModListEmptyText.Text = Loc.Instance["Conflicts.Scanning"];
+            ModListEmptyText.Visibility = Visibility.Visible;
             PendingToggleBar.Visibility = Visibility.Collapsed;
             CopyModListButton.IsEnabled = false;
             UpdateSubViewHeaders(0, 0, lang);
@@ -586,20 +588,26 @@ public partial class ConflictCheckPage : UserControl
 
         if (report == null)
         {
+            string modListStatusText;
             if (!string.IsNullOrEmpty(previewError))
             {
-                BannerStatusText.DataContext = new ToneLine(
-                    Loc.Instance.Format("Conflicts.ScanFailed", previewError),
-                    PackageTone.Error);
+                modListStatusText = Loc.Instance.Format("Conflicts.ScanFailed", previewError);
+                BannerStatusText.DataContext = new ToneLine(modListStatusText, PackageTone.Error);
             }
             else
             {
-                BannerStatusText.DataContext = new ToneLine(Loc.Instance["Conflicts.Scanning"], PackageTone.Muted);
+                modListStatusText = Loc.Instance["Conflicts.Scanning"];
+                BannerStatusText.DataContext = new ToneLine(modListStatusText, PackageTone.Muted);
             }
 
             ClearModeAndNoticeLines();
             HeaderMetaText.Text = string.Empty;
             RescanErrorText.Visibility = Visibility.Collapsed;
+            _currentModRows = [];
+            ModListBox.ItemsSource = null;
+            ModListBox.Visibility = Visibility.Collapsed;
+            ModListEmptyText.Text = modListStatusText;
+            ModListEmptyText.Visibility = Visibility.Visible;
             PendingToggleBar.Visibility = Visibility.Collapsed;
             CopyModListButton.IsEnabled = false;
             UpdateSubViewHeaders(0, 0, lang);
@@ -675,7 +683,7 @@ public partial class ConflictCheckPage : UserControl
             RescanErrorText.Visibility = Visibility.Collapsed;
         }
 
-        // D2-2b 轻量单向引导：仅常规冲突预检本身发现无法完整读取的程序集时显示一行温和提示，零额外扫描开销
+        // 轻量单向引导：仅常规冲突预检本身发现无法完整读取的程序集时显示一行温和提示，零额外扫描开销
         SetOptionalToneLine(
             IntegrityUnreadableHintText,
             playset.UnreadableAssemblies.Count > 0 ? Loc.Instance["Conflicts.IntegrityHint.Unreadable"] : null,
@@ -700,7 +708,7 @@ public partial class ConflictCheckPage : UserControl
             Loc.Instance["Conflicts.View.ModList"],
             totalModCount);
 
-        // D2-2b：未手动扫描时不显示数字；手动扫完后仅在完整性检查子视图按钮自身显示 Caution 计数
+        // 未手动扫描时不显示数字；手动扫完后仅在异常模组检查子视图按钮自身显示 Caution 计数
         IntegrityViewToggle.Content = IntegrityService.Report is { } integrityReport
             ? string.Format(
                 CultureInfo.InvariantCulture,
@@ -1081,7 +1089,7 @@ public partial class ConflictCheckPage : UserControl
         IntegrityUnreadableHintText.Visibility = Visibility.Collapsed;
     }
 
-    // === 子视图 3：按需模组完整性检查渲染 ===
+    // === 子视图 3：按需异常模组检查渲染 ===
 
     private void RefreshIntegrityView(string lang)
     {
@@ -1798,7 +1806,7 @@ public partial class ConflictCheckPage : UserControl
             .ToList();
 
         string lang = CurrentLanguage;
-        // 决策 D5：只在三类高风险情况弹确认框（当前播放集禁用 MapEx、破坏仍启用模组依赖、启用项缺少声明依赖）
+        // 只在三类高风险情况弹确认框（当前播放集禁用 MapEx、破坏仍启用模组依赖、启用项缺少声明依赖）
         ModToggleImpactReport impact = ModToggleImpact.Analyze(playset, requests);
         if (impact.HasAnyWarning)
         {

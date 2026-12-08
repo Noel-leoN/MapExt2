@@ -6,7 +6,7 @@ namespace MapExTools.Core.Diagnostics;
 /// <param name="DisplayName">下拉框里显示的名称（文件名；crash.log 带上所在目录）。</param>
 public sealed record LogSource(string DisplayName, string Path);
 
-/// <summary>列出可浏览的日志（计划 3.2）。</summary>
+/// <summary>列出可浏览的日志。</summary>
 public static class LogSources
 {
     /// <summary>

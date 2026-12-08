@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace MapExTools.Core.Launch;
 
-/// <summary>启动游戏的三条通道，按优先级排列（计划 §2 第 3 条）。</summary>
+/// <summary>启动游戏的三条通道，按优先级排列。</summary>
 public enum LaunchChannel
 {
     /// <summary>直接启动 <c>Cities2.exe</c>，注入 <c>SteamAppId</c>、<c>SteamGameId</c>。默认。</summary>
@@ -18,7 +18,7 @@ public enum LaunchChannel
 
 /// <summary>
 /// 启动方式与参数，存在 <c>MapExTools.json</c> 的 <c>launch</c> 里，界面上改了就保存，命令行 <c>--launch</c> 也用它。
-/// 不提供读档类参数（<c>--startGame=</c>、<c>--startEditor</c>、<c>--continuelastsave</c>，计划 D6）。
+/// 不提供读档类参数（<c>--startGame=</c>、<c>--startEditor</c>、<c>--continuelastsave</c>）。
 /// </summary>
 public sealed class LaunchOptions
 {

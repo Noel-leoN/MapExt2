@@ -29,7 +29,7 @@ public sealed record MissingDependencyWarning(
     string? DependencyDisplayName,
     MissingDependencyKind Kind);
 
-/// <summary><see cref="ModToggleImpact.Analyze"/> 的三类高风险影响分析结果（D5 确认框与 CLI 警告共用）。</summary>
+/// <summary><see cref="ModToggleImpact.Analyze"/> 的三类高风险影响分析结果（确认框与 CLI 警告共用）。</summary>
 public sealed record ModToggleImpactReport(
     bool DisablesMapExtInActivePlayset,
     IReadOnlyList<DependentModWarning> BrokenDependents,
@@ -44,7 +44,7 @@ public sealed record ModToggleImpactReport(
 }
 
 /// <summary>
-/// 纯函数：基于目标播放集的只读扫描快照与待应用启停列表，计算 D5 三类高风险提示。
+/// 纯函数：基于目标播放集的只读扫描快照与待应用启停列表，计算三类高风险提示。
 /// 不对禁用项执行 PE 扫描（沿用性能守卫）；启用后的程序集级依赖缺口由写后重扫给出。
 /// </summary>
 public static class ModToggleImpact
