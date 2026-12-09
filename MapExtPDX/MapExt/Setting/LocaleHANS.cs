@@ -39,7 +39,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.PatchModeChoice)), "► 地图尺寸模式" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.PatchModeChoice)),
-                    "⚠️ 改变模式后必须点击“应用设置”按钮生效！\n\n模式详情:\n - ModeA: 57km (4x4) DEM:14m\n - ModeB: 28km (2x2) DEM:7m\n - ModeC: 114km (8x8) DEM:28m\n - ModeD: 43km (3x3) DEM:10.5m (实验性 - 由于地图尺寸非2的次方，部分模拟系统可能出现未知异常，请谨慎使用)\n - 纯净模式: 14km 原版(1x1) DEM:3.5m\n\n注意:\n1. 随着地图尺寸的增加，DEM地形分辨率会相应降低，导致部分山地、水岸与坡道显得粗糙。如果对地形平滑度要求较高，建议使用较为平坦的地图或使用模组工具进行修饰。\n2. 由于游戏底层的浮点精度限制，在地图边缘区域可能会出现模拟数据计算偏差（产生虚假的视觉效果），使用 114km 模式时尤为明显。建议将城市活动中心（住/商/工）尽量建设在地图中心区域。\n\n⚠️ 【重要警告】：在更改地图尺寸模式后，【必须重启游戏】才能安全加载存档，否则可能导致坏档！"
+                    "⚠️ 改变模式后必须点击“应用设置”按钮生效！\n\n模式详情:\n - ModeA: 57km (4x4) DEM:14m\n - ModeB: 28km (2x2) DEM:7m\n - ModeC: 114km (8x8) DEM:28m\n - ModeD: 43km (3x3) DEM:10.5m (实验性 - 由于地图尺寸非2的次方，部分模拟系统可能出现未知异常，请谨慎使用)\n - 纯净模式: 14km 原版(1x1) DEM:3.5m\n\n注意:\n1. 随着地图尺寸的增加，DEM地形分辨率会相应降低，导致部分山地、水岸与坡道显得粗糙。如果对地形平滑度要求较高，建议使用较为平坦的地图或使用模组工具进行修饰。\n2. 由于游戏底层的浮点精度限制，在地图边缘区域可能会出现模拟数据计算偏差（产生虚假的视觉效果），使用 114km 模式时尤为明显。建议将城市活动中心（住/商/工）尽量建设在地图中心区域。\n\n⚠️ 【重要警告】：点击“应用设置”后必须完全重启游戏。重启之前，本次游戏仍按当前模式运行，为新模式制作的存档也无法加载。"
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ModSettingCoreValue)),
@@ -63,7 +63,7 @@ namespace MapExtPDX
                     "根据地图倍率在首帧预分配更大的 GPU StructuredBuffer，" +
                     "避免大量建筑/道路可见时运行时动态扩容卡顿。\n\n" +
                     "★ 建议：大地图全部开启，无视觉副作用。\n" +
-                    "★ 提示：该选项即时生效无须重启。"
+                    "★ 提示：游戏内修改后，下次读档或开新城时生效。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainCascadeThrottle)), "⚠ 远景地形降频更新（实验性）" },
                 {

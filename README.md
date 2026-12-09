@@ -8,12 +8,12 @@ This repository contains the following mods and tools:
 
 ### 1. [MapExtPDX](./MapExtPDX) (Main Mod)
 
-The core mod responsible for map size expansion (57km default, 28km, 43km experimental, 114km not recommended, and vanilla 14km) and foundational simulation overrides.
+The core mod for map size expansion and foundational simulation overrides.
 
-- **Key Features**: 
-  - Map size scaling (`57km` / `28km` / `43km` / `114km` / vanilla `14km`) and terrain handling.
-  - Integrated performance tweaks and 3-source map extension conversion (vanilla 14km saves, vanilla 14km maps, and 28km saves to 57km).
-  - **In-Game Dashboard**: Real-time city statistics monitoring, key economic metrics, and dynamic tuning of rent and pathfinding parameters.
+- **Key Features**:
+  - Map sizes: `57km` (default), `28km`, `43km` (experimental), `114km` (not recommended), and vanilla `14km`, with 16-bit heightmap resampling and export.
+  - Integrated economy/performance tuning and 3-source map extension conversion (vanilla 14km saves or maps to 28km or 57km, and 28km saves to 57km).
+  - **In-Game Dashboard**: City statistics (collection stops when closed), rent and pathfinding sliders, and sea level / water tools.
 - **Documentation**: [MapExtPDX/README.md](./MapExtPDX/README.md)
 
 ### 2. [MapExTools](./MapExTools) (Companion Desktop App — GitHub Releases)
@@ -22,8 +22,8 @@ A standalone Windows desktop utility (`WPF`, `.NET 11`) distributed separately v
 
 - **Key Features**:
   - Offline editing of all 65 MapExt OptionUI settings (`MapExtPDX.coc`) and direct game launch skipping the Paradox Launcher.
-  - Local playset preview/switching, full mod list browsing, and static metadata/IL bytecode conflict pre-checks.
-  - Session log diagnostics, read-only `.cok` save/map inspection, and 16-bit heightmap viewer.
+  - Local playset preview/switching, offline mod enable/disable, full mod list browsing, static metadata/IL bytecode conflict pre-checks, and manual mod anomaly check (experimental).
+  - Log diagnostics, `.cok` save/map inspection and offline editing (save renaming, `[XXkm]` mode tags, and local map `.loc` text), and 16-bit heightmap viewer.
 - **Documentation**: [MapExTools/README.md](./MapExTools/README.md)
 
 ### 3. [EconomyEX](./EconomyEX) (Sub-Mod — Maintenance Paused)
@@ -72,12 +72,12 @@ A lightweight resource brush tool that unlocks hidden natural resource brushes a
 
 ### 1. [MapExtPDX](./MapExtPDX)（主模组）
 
-负责地图尺寸扩展（默认 57km，支持 28km、实验性 43km、不推荐的 114km 与原版 14km 模式）和基础模拟系统重写的核心模组。
+负责地图尺寸扩展与基础模拟系统重写的核心模组。
 
 - **核心功能**：
-  - 地图尺寸扩展（`57km` / `28km` / `43km` / `114km` / 原版 `14km`）与地形处理。
-  - 集成性能优化与三源地图扩展转换（原版 14km 存档、原版 14km 地图及 28km 存档扩展至 57km）。
-  - **游戏内控制面板 (In-Game Dashboard)**：包含实时城市统计数据监控、关键经济指标快查，以及租金与寻路参数动态调节功能。
+  - 地图尺寸：`57km`（默认）、`28km`、`43km`（实验性）、`114km`（不推荐）与原版 `14km`，支持 16 位高度图重采样与导出。
+  - 集成经济与性能优化，支持三源地图扩展转换（原版 14km 存档或地图扩展至 28km / 57km，28km 存档扩展至 57km）。
+  - **游戏内控制面板 (In-Game Dashboard)**：城市统计（关闭统计面板时停止采集）、租金与寻路参数调节，以及海平面与水体工具。
 - **文档**：[MapExtPDX/README.md](./MapExtPDX/README.md)
 
 ### 2. [MapExTools](./MapExTools)（桌面配套工具 — GitHub Releases 独立发布）
@@ -86,8 +86,8 @@ A lightweight resource brush tool that unlocks hidden natural resource brushes a
 
 - **核心功能**：
   - 离线编辑 MapExt 全部 65 项 OptionUI 设置（`MapExtPDX.coc`），支持跳过 Paradox 启动器直启游戏进主菜单。
-  - 本地播放集预览/切换、完整模组列表检视，以及静态元数据与 IL 字节码冲突预检。
-  - 会话日志诊断、`.cok` 存档与地图只读检视，以及 16 位高度图查看。
+  - 本地播放集预览/切换、模组离线启停、完整模组列表浏览、静态元数据与 IL 字节码冲突预检，以及手动异常模组检查（实验性）。
+  - 日志诊断、`.cok` 存档与地图检视及离线编辑（存档改名、`[XXkm]` 模式前缀与本地地图 `.loc` 文案），以及 16 位高度图查看。
 - **文档**：[MapExTools/README.md](./MapExTools/README.md)
 
 ### 3. [EconomyEX](./EconomyEX)（子模组 — 暂停更新）

@@ -2357,8 +2357,8 @@ public static class Strings
         ],
         ["Conflicts.Toggle.Sync.InSync"] = [
             "After applying, changes sync to your Paradox account the next time you launch online (editing again before another online launch triggers a conflict prompt; choose to keep local).",
-            "应用后，下次联网启动游戏时会同步到 Paradox 账号（同步后未再联网启动就又修改会弹出冲突提示，选保留本地即可）。",
-            "套用後，下次連線啟動遊戲時會同步至 Paradox 帳號（同步後未再連線啟動就又變更會彈出衝突提示，選保留本機即可）。",
+            "应用后，下次联网启动游戏时会同步到 Paradox 账号（连续两轮离线修改若弹出同步冲突提示，选保留本地即可）。",
+            "套用後，下次連線啟動遊戲時會同步至 Paradox 帳號（連續兩輪離線變更若彈出同步衝突提示，選保留本機即可）。",
         ],
         ["Conflicts.Toggle.Sync.OutOfSync"] = [
             "This playset already has unsynced changes; the next time you launch online, the game may ask whether to keep cloud or local data.",

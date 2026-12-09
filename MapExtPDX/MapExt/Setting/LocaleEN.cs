@@ -41,7 +41,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.PatchModeChoice)),
-                    "⚠️ Changes require clicking the 'Apply Changes' button to take effect!\n\nMode List:\n - ModeA: 57km (4x4)  DEM:14m\n - ModeB: 28km (2x2)  DEM:7m\n - ModeC: 114km (8x8)  DEM:28m\n - ModeD: 43km (3x3)  DEM:10.5m (Experimental - Map size is not a power-of-two; some simulation systems may exhibit unexpected behavior)\n - Vanilla: 14km Vanilla(1x1) DEM:3.5m\n\nNotice:\n1. Extended map sizes suffer from lower DEM resolution, resulting in rougher graphics for mountains, ramps, and waterfronts. If you have high requirements for terrain smoothness, it is recommended to build a flatter map or use landscaping tools to mask areas.\n2. As map size increases, floating-point calculation deviation of the economic simulation data at the edges grows (causing false visuals). This is an unfixable engine limitation, especially noticeable in 114km mode. It is recommended to build active zones (Res/Com/Ind) in the center of the map.\n\n! [CRITICAL]: You MUST RESTART THE GAME after changing the map size mode before loading a save. Failure to do so will cause logic conflicts and may corrupt your save data!"
+                    "⚠️ Changes require clicking the 'Apply Changes' button to take effect!\n\nMode List:\n - ModeA: 57km (4x4)  DEM:14m\n - ModeB: 28km (2x2)  DEM:7m\n - ModeC: 114km (8x8)  DEM:28m\n - ModeD: 43km (3x3)  DEM:10.5m (Experimental - Map size is not a power-of-two; some simulation systems may exhibit unexpected behavior)\n - Vanilla: 14km Vanilla(1x1) DEM:3.5m\n\nNotice:\n1. Extended map sizes suffer from lower DEM resolution, resulting in rougher graphics for mountains, ramps, and waterfronts. If you have high requirements for terrain smoothness, it is recommended to build a flatter map or use landscaping tools to mask areas.\n2. As map size increases, floating-point calculation deviation of the economic simulation data at the edges grows (causing false visuals). This is an unfixable engine limitation, especially noticeable in 114km mode. It is recommended to build active zones (Res/Com/Ind) in the center of the map.\n\n⚠️ [CRITICAL]: You MUST completely restart the game after clicking 'Apply Changes'. Until you restart, this session keeps running in the current mode, and saves made for the new mode cannot be loaded."
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ModSettingCoreValue)),
@@ -71,7 +71,7 @@ namespace MapExtPDX
                     "Pre-allocates larger GPU StructuredBuffers on the first frame based on map scale multiplier, " +
                     "preventing runtime buffer reallocation stutter when many buildings/roads are visible.\n\n" +
                     "★ Recommended: ON for all large maps. No visual side effects.\n" +
-                    "★ Tip: Applies instantly, no restart required."
+                    "★ Tip: In-game changes apply the next time you load a save or start a new city."
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainCascadeThrottle)),
