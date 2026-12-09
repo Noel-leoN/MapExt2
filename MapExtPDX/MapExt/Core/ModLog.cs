@@ -9,6 +9,7 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using Colossal.Logging;
+using Colossal.Logging.Diagnostics;
 
 namespace MapExtPDX.MapExt.Core
 {
@@ -19,6 +20,8 @@ namespace MapExtPDX.MapExt.Core
     /// </summary>
     public static class ModLog
     {
+        private const string Tag = nameof(ModLog);
+
         #region 图标常量
 
         // 使用彩色 Emoji 图标，在日志查看器中更醒目
@@ -39,6 +42,10 @@ namespace MapExtPDX.MapExt.Core
         private static readonly Encoding s_Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         private static bool s_NeedsAppend;
 
+        // 写文件失败、改写到 Player.log 的条数与首条时间（受 s_WriteLock 保护）；恢复写入时先补一行提示
+        private static int s_DivertedCount;
+        private static DateTime s_FirstDivertedAt;
+
         /// <summary>
         /// 统一格式: [MapExt|tag] icon message
         /// </summary>
@@ -58,6 +65,9 @@ namespace MapExtPDX.MapExt.Core
         /// <para>进程内首次成功打开使用 <c>FileMode.Create</c>（保持每次启动覆盖旧日志的约定），
         /// 后续使用 <c>FileMode.Append</c>；共享模式为 <c>ReadWrite | Delete</c> 且写完即关，不常驻句柄。
         /// 仅复用 <see cref="Mod.Logger"/> 的 <c>logPath</c> 与 <c>isLevelEnabled</c>。</para>
+        /// <para>无异常对象的 <c>Error</c> 在消息行后附调用方堆栈（对齐原版 <c>showsStackTraceAboveLevels</c>
+        /// 默认为 <c>Error</c> 时的输出）。写文件失败的条目改写到 <c>Player.log</c> 并计数，
+        /// 恢复写入时先补一行 <c>WARN</c> 提示，说明缺了多少条、从何时起。</para>
         /// </summary>
         private static void Write(Level level, string tag, string icon, string msg, Exception exception = null)
         {
@@ -65,6 +75,8 @@ namespace MapExtPDX.MapExt.Core
                 return;
 
             string text = Fmt(tag, icon, msg);
+            // 加锁前取栈，不延长持锁时间；带异常对象时异常自带堆栈，不再追加
+            string callerStack = exception == null && level >= Level.Error ? CaptureCallerStack() : null;
             bool written = false;
             string logPath = ResolveLogPath();
 
@@ -89,28 +101,68 @@ namespace MapExtPDX.MapExt.Core
                             s_NeedsAppend = true;
                             using (var writer = new StreamWriter(stream, s_Utf8NoBom))
                             {
-                                writer.Write('[');
-                                writer.Write(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss,fff", CultureInfo.InvariantCulture));
-                                writer.Write("] [");
-                                writer.Write(level.name);
-                                writer.Write("]  ");
+                                if (s_DivertedCount > 0)
+                                {
+                                    string since = s_FirstDivertedAt.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                                    WriteHeader(writer, Level.Warn);
+                                    writer.WriteLine(Fmt(Tag, IconWarn,
+                                        $"此前有 {s_DivertedCount} 条日志（{since} 起）因本文件无法写入，已改写到 Player.log"));
+                                }
+
+                                WriteHeader(writer, level);
                                 writer.WriteLine(text);
                                 if (exception != null)
                                     writer.WriteLine(exception);
+                                else if (callerStack != null)
+                                    writer.Write(callerStack);   // 每帧一行，已含换行
                             }
                         }
 
+                        s_DivertedCount = 0;
                         written = true;
                     }
                     catch
                     {
-                        // I/O、权限或独占锁异常在此吸收，释放文件锁后回退至 Player.log
+                        // I/O、权限或独占锁异常在此吸收：记入改写计数，释放文件锁后回退至 Player.log
+                        if (s_DivertedCount++ == 0)
+                            s_FirstDivertedAt = DateTime.Now;
                     }
                 }
             }
 
             if (!written || level >= Level.Warn)
-                TryWriteToPlayerLog(level, text, exception);
+                TryWriteToPlayerLog(level, text, exception, written ? null : callerStack);
+        }
+
+        /// <summary>
+        /// 写行头 <c>[yyyy-MM-dd HH:mm:ss,fff] [LEVEL]  </c>，与原版 <c>DateTimeFormatter</c> 加默认两格缩进一致。
+        /// </summary>
+        private static void WriteHeader(StreamWriter writer, Level level)
+        {
+            writer.Write('[');
+            writer.Write(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss,fff", CultureInfo.InvariantCulture));
+            writer.Write("] [");
+            writer.Write(level.name);
+            writer.Write("]  ");
+        }
+
+        /// <summary>
+        /// 取调用方堆栈，格式与原版 ERROR 条目附带的堆栈相同。
+        /// 复用原版 <c>StackTraceHelper.ExtractStackTrace</c>：<c>skipFrames: 1</c> 跳过它自身，
+        /// <c>startAfter</c> 跳过栈顶所有 <see cref="ModLog"/> 帧，从业务调用方开始输出，不受 JIT 内联影响。
+        /// </summary>
+        private static string CaptureCallerStack()
+        {
+            try
+            {
+                string stack = StackTraceHelper.ExtractStackTrace(1, typeof(ModLog));
+                return string.IsNullOrEmpty(stack) ? null : stack;
+            }
+            catch
+            {
+                // 取栈失败不影响日志本身
+                return null;
+            }
         }
 
         private static bool IsLevelEnabled(Level level)
@@ -157,16 +209,19 @@ namespace MapExtPDX.MapExt.Core
         /// <summary>
         /// <c>Player.log</c> 输出出口（用于直写失败降级，以及 <c>Warn</c>/<c>Error</c> 常态镜像）：
         /// 走 <c>UnityEngine.Debug.Log</c>（不经过 <c>Internal_WriteStream</c>）。
+        /// 降级时连同调用方堆栈一起写出；常态镜像只带异常，堆栈已写在 <c>MapExtPDX.log</c>。
         /// 切勿改用 <c>LogType.Error</c>：无 <c>ILog</c> 参数时会以 <c>log = null</c> 触发
         /// <c>ErrorDialogManager.OnWarnOrHigher</c>，从而弹出 UI 红窗。
         /// </summary>
-        private static void TryWriteToPlayerLog(Level level, string text, Exception exception)
+        private static void TryWriteToPlayerLog(Level level, string text, Exception exception, string callerStack)
         {
             try
             {
-                string line = exception != null
-                    ? $"[{Mod.ModName}] [{level.name}]  {text}\n{exception}"
-                    : $"[{Mod.ModName}] [{level.name}]  {text}";
+                string line = $"[{Mod.ModName}] [{level.name}]  {text}";
+                if (exception != null)
+                    line += $"\n{exception}";
+                else if (callerStack != null)
+                    line += $"\n{callerStack.TrimEnd()}";
                 UnityEngine.Debug.Log(line);
             }
             catch
