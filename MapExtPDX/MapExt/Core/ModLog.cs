@@ -129,6 +129,15 @@ namespace MapExtPDX.MapExt.Core
                     }
                 }
             }
+            else
+            {
+                lock (s_WriteLock)
+                {
+                    // 日志路径暂不可用，同样计入改写计数，待恢复写入时一并提示
+                    if (s_DivertedCount++ == 0)
+                        s_FirstDivertedAt = DateTime.Now;
+                }
+            }
 
             if (!written || level >= Level.Warn)
                 TryWriteToPlayerLog(level, text, exception, written ? null : callerStack);
