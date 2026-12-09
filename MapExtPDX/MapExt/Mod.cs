@@ -40,8 +40,8 @@ namespace MapExtPDX
         /// </summary>
         public ModSettings Settings => m_Setting;
 
-        // 日志初始化
-        // 日志归结到Logs\ModName.log，不要放在Player.log
+        // 日志器注册（供 ModLog 读取 logPath 与 isLevelEnabled；
+        // 实际写盘由 ModLog 直写 Logs\MapExtPDX.log，绕过 Colossal UnityLogger.Internal_WriteStream 缺判空 NRE）
         // 只供 ModLog 内部使用，业务代码一律经 ModLog 输出
         public static ILog Logger = LogManager.GetLogger($"{ModName}").SetShowsErrorsInUI(false);
 
