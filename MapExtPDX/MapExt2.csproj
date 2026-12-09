@@ -25,6 +25,16 @@
 	  <WarningLevel>5</WarningLevel>
 	</PropertyGroup>
 	
+	<!-- Release：PDB 里的源码路径映射为 /_/（SourceLink 一并映射），玩家日志的堆栈保留行号、不含本机路径 -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<DeterministicSourcePaths>true</DeterministicSourcePaths>
+		<_MapExtRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..'))</_MapExtRepoRoot>
+	</PropertyGroup>
+	<!-- 无 .git 时（如 GitHub 源码压缩包）补仓库根 SourceRoot，否则映射表为空，本机路径照样写进 PDB -->
+	<ItemGroup Condition="'$(Configuration)' == 'Release' and !Exists('$(_MapExtRepoRoot).git')">
+		<SourceRoot Include="$(_MapExtRepoRoot)" />
+	</ItemGroup>
+
 	<!--Imports must be after PropertyGroup block-->
 	<Import Project="$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))\Mod.props" />
 	<Import Project="$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))\Mod.targets" />
@@ -180,6 +190,15 @@
 		<PropertyGroup>
 			<ModPostProcessorArgs>$(ModPostProcessorArgs.Replace(' -p macOS', '').Replace(' -p Linux', ''))</ModPostProcessorArgs>
 		</PropertyGroup>
+	</Target>
+
+	<!-- Release：Burst 原生 PDB 游戏不用，还带工具链缓存路径（含 Windows 用户名）。后处理之后、部署之前移到 obj，
+	     不进 Mods 目录与 PDX 上传包；本机性能取证从 obj\Release\net48\BurstPdb\ 取用。Debug 不受影响 -->
+	<Target Name="MoveBurstPdbOutOfDeploy"
+			AfterTargets="RunModPostProcessor"
+			BeforeTargets="DeployWIP"
+			Condition="'$(Configuration)' == 'Release' and Exists('$(OutDir)$(AssemblyName)_win_x86_64.pdb')">
+		<Move SourceFiles="$(OutDir)$(AssemblyName)_win_x86_64.pdb" DestinationFolder="$(IntermediateOutputPath)BurstPdb" />
 	</Target>
 
 	<!-- AfterBuild: 自动构建 UI 前端 (npm run build) -->
