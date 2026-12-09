@@ -172,6 +172,16 @@
 		</ItemGroup>
 	</Target>
 
+	<!-- 仅编译 Windows x86_64 Burst 原生库（当前游戏无原生 macOS / Linux 客户端，避免工具链更新重置 Mod.targets 后重复构建冗余产物） -->
+	<Target Name="CustomModPostProcessorConfig"
+			AfterTargets="ModPostProcessorConfig"
+			BeforeTargets="RunModPostProcessor"
+			Condition="'$(NeedBuild)' == 'true' and '$(ModPostProcessorArgs)' != ''">
+		<PropertyGroup>
+			<ModPostProcessorArgs>$(ModPostProcessorArgs.Replace(' -p macOS', '').Replace(' -p Linux', ''))</ModPostProcessorArgs>
+		</PropertyGroup>
+	</Target>
+
 	<!-- AfterBuild: 自动构建 UI 前端 (npm run build) -->
 	<Target Name="BuildUI" AfterTargets="AfterBuild">
 		<Message Importance="high" Text="[MapExt] Building UI frontend..." />
