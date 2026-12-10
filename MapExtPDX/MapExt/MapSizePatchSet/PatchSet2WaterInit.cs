@@ -210,7 +210,7 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
             DisposeHelper(traverse.Field("m_waterBackdropSimActiveTilesHelper").GetValue());
 
             // 获取 ActiveWaterTilesHelper 类型 (internal)
-            var helperType = AccessTools.TypeByName("Game.Simulation.ActiveWaterTilesHelper");
+            var helperType = ResolveGameType("Game.Simulation.ActiveWaterTilesHelper");
             if (helperType == null)
             {
                 ModLog.Error(Tag, "Could not find type 'Game.Simulation.ActiveWaterTilesHelper'!");
@@ -259,6 +259,13 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
         }
 
         /// <summary>
+        /// 优先在 Game.dll 内直查 internal 类型，未命中时回退 AccessTools.TypeByName 兼容类型迁移。
+        /// </summary>
+        private static Type ResolveGameType(string fullName) =>
+            typeof(WaterSystem).Assembly.GetType(fullName, throwOnError: false)
+            ?? AccessTools.TypeByName(fullName);
+
+        /// <summary>
         /// 反射重建 SurfaceDataReader / HeightDataReader (internal class)。
         /// InitTextures 创建的 reader 引用旧的 2048 纹理，需要用新纹理重建。
         /// 构造器签名: BaseDataReader(RenderTexture source, int mapSize, GraphicsFormat format)
@@ -274,7 +281,7 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
             var oldDepths = traverse.Field("m_depthsReader").GetValue();
             if (oldDepths != null) Traverse.Create(oldDepths).Method("Dispose").GetValue();
 
-            var surfaceReaderType = AccessTools.TypeByName("Game.Simulation.SurfaceDataReader");
+            var surfaceReaderType = ResolveGameType("Game.Simulation.SurfaceDataReader");
             if (surfaceReaderType != null)
             {
                 // 需要新的 WaterTexture (已重建为 targetTexSize)
@@ -306,7 +313,7 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
             var oldMaxHeight = traverse.Field("m_maxHeightReader").GetValue();
             if (oldMaxHeight != null) Traverse.Create(oldMaxHeight).Method("Dispose").GetValue();
 
-            var heightReaderType = AccessTools.TypeByName("Game.Simulation.HeightDataReader");
+            var heightReaderType = ResolveGameType("Game.Simulation.HeightDataReader");
             if (heightReaderType != null)
             {
                 // MaxHeightDownscaled 的尺寸 = targetTexSize / 2

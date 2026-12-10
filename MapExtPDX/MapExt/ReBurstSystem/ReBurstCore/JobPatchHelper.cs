@@ -2,9 +2,11 @@
 // Licensed under the MIT License.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Game;
 using HarmonyLib;
 using MapExtPDX.MapExt.Core;
 
@@ -13,6 +15,9 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
     public static class JobPatchHelper
     {
         private const string Tag = nameof(JobPatchHelper);
+        private static readonly Assembly GameAssembly = typeof(GameSystemBase).Assembly;
+        private static readonly Assembly SelfAssembly = typeof(JobPatchHelper).Assembly;
+        private static readonly ConcurrentDictionary<(Assembly, string), Type> TypeCache = new();
 
         private class ResolvedTargetContext
         {
@@ -140,7 +145,9 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
         // 解析逻辑
         private static ResolvedTargetContext ResolveTarget(JobPatchTarget t)
         {
-            Type targetType = ResolveTypeRobust(t.TargetTypeName);
+            Assembly hintAssembly = FindLoadedAssembly(t.TargetAssemblyName);
+            Assembly targetPrimary = hintAssembly ?? GameAssembly;
+            Type targetType = ResolveTypeRobust(t.TargetTypeName, targetPrimary);
             MethodInfo method = null;
 
             // 尝试解析方法
@@ -148,7 +155,7 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
             {
                 if (t.MethodParamTypes != null && t.MethodParamTypes.Length > 0)
                 {
-                    var paramTypes = t.MethodParamTypes.Select(ResolveTypeRobust).ToArray();
+                    var paramTypes = t.MethodParamTypes.Select(pt => ResolveTypeRobust(pt)).ToArray();
                     if (paramTypes.All(pt => pt != null))
                         method = AccessTools.Method(targetType, t.TargetMethodName, paramTypes);
                 }
@@ -160,8 +167,8 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
                 if (method == null) method = AccessTools.DeclaredMethod(targetType, t.TargetMethodName);
             }
 
-            Type oldJob = (method != null) ? ResolveTypeRobust(t.OriginalJobFullName) : null;
-            Type newJob = (oldJob != null) ? ResolveTypeRobust(t.ReplacementJobFullName) : null;
+            Type oldJob = (method != null) ? ResolveTypeRobust(t.OriginalJobFullName, targetPrimary) : null;
+            Type newJob = (oldJob != null) ? ResolveTypeRobust(t.ReplacementJobFullName, SelfAssembly) : null;
 
             bool valid = method != null && oldJob != null && newJob != null;
             string skipReason = null;
@@ -187,18 +194,58 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
             };
         }
 
-        private static Type ResolveTypeRobust(string typeName)
+        private static Assembly FindLoadedAssembly(string assemblyName)
+        {
+            if (string.IsNullOrEmpty(assemblyName)) return null;
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (string.Equals(asm.GetName().Name, assemblyName, StringComparison.OrdinalIgnoreCase))
+                    return asm;
+            }
+            return null;
+        }
+
+        private static Type ResolveTypeRobust(string typeName, Assembly primaryAssembly = null)
         {
             if (string.IsNullOrEmpty(typeName)) return null;
-            var t = AccessTools.TypeByName(typeName);
+
+            var cacheKey = (primaryAssembly, typeName);
+            if (TypeCache.TryGetValue(cacheKey, out var cached)) return cached;
+
+            string nestedStyle = null;
+            if (typeName.Contains('.') && !typeName.Contains('+'))
+            {
+                // 尝试自动修复嵌套类符号 (Namespace.Class.Inner -> Namespace.Class+Inner)
+                int lastDot = typeName.LastIndexOf('.');
+                nestedStyle = typeName.Substring(0, lastDot) + "+" + typeName.Substring(lastDot + 1);
+            }
+
+            // 先在已知程序集内 O(1) 查找（含嵌套类写法），避免 AccessTools.TypeByName 反复遍历全 AppDomain
+            Type t = TryGetFromKnownAssemblies(typeName, primaryAssembly)
+                     ?? (nestedStyle != null ? TryGetFromKnownAssemblies(nestedStyle, primaryAssembly) : null)
+                     // 兜底保留 Harmony 全域扫描，兼容未来类型迁移到其他程序集
+                     ?? AccessTools.TypeByName(typeName)
+                     ?? (nestedStyle != null ? AccessTools.TypeByName(nestedStyle) : null);
+
+            // 仅缓存解析成功的类型，避免固化潜在的瞬时未命中
+            if (t != null) TypeCache.TryAdd(cacheKey, t);
+            return t;
+        }
+
+        private static Type TryGetFromKnownAssemblies(string typeName, Assembly primaryAssembly)
+        {
+            Type t = primaryAssembly?.GetType(typeName, throwOnError: false);
             if (t != null) return t;
 
-            // 尝试自动修复嵌套类符号 (Namespace.Class.Inner -> Namespace.Class+Inner)
-            if (typeName.Contains(".") && !typeName.Contains("+"))
+            if (primaryAssembly != GameAssembly)
             {
-                int lastDot = typeName.LastIndexOf('.');
-                string nestedStyle = typeName.Substring(0, lastDot) + "+" + typeName.Substring(lastDot + 1);
-                t = AccessTools.TypeByName(nestedStyle);
+                t = GameAssembly.GetType(typeName, throwOnError: false);
+                if (t != null) return t;
+            }
+
+            if (primaryAssembly != SelfAssembly)
+            {
+                t = SelfAssembly.GetType(typeName, throwOnError: false);
                 if (t != null) return t;
             }
 

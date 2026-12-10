@@ -28,10 +28,13 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
         {
             ModLog.Patch(Tag, "Starting to patch BaseDataReader.GetReadbackBounds...");
 
-            // 1. 使用字符串名称反射获取 Internal 类型
+            // 1. 优先在 Game.dll 内直查 internal 类型，未命中时回退 AccessTools.TypeByName 兼容类型迁移
             // 注意：字符串必须包含完整的命名空间
-            Type surfaceType = AccessTools.TypeByName("Game.Simulation.SurfaceDataReader");
-            Type heightType = AccessTools.TypeByName("Game.Simulation.HeightDataReader");
+            Assembly gameAssembly = typeof(WaterSystem).Assembly;
+            Type surfaceType = gameAssembly.GetType("Game.Simulation.SurfaceDataReader", throwOnError: false)
+                               ?? AccessTools.TypeByName("Game.Simulation.SurfaceDataReader");
+            Type heightType = gameAssembly.GetType("Game.Simulation.HeightDataReader", throwOnError: false)
+                              ?? AccessTools.TypeByName("Game.Simulation.HeightDataReader");
 
             if (surfaceType == null)
                 throw new InvalidOperationException("Failed to find type: Game.Simulation.SurfaceDataReader. It might be renamed or moved.");
