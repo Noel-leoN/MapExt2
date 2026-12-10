@@ -79,6 +79,12 @@ namespace MapExtPDX.MapExt.Core
             updateSystem.UpdateAt<EcoShared.P2_EditorCollisionOverrideSystem>(SystemUpdatePhase.ToolUpdate);
             // P3 购车停车救援系统（修复原版 InitializeSystem.FindParkingSpace 失败后无兜底的Bug）
             updateSystem.UpdateAt<EcoShared.P3_VehiclePurchaseRescueSystem>(SystemUpdatePhase.GameSimulation);
+            // 扩展模式网络工具单点指引光标精度修正（须在 ToolReadyBarrier 回放后、GuideLinesSystem 绘制前执行）
+            if (config.CoreValue > 1)
+            {
+                updateSystem.UpdateBefore<MapExtPDX.MapExt.Tools.NetCourseZeroLengthFixSystem, Game.Rendering.GuideLinesSystem>(SystemUpdatePhase.Rendering);
+                ModLog.Patch(Tag, $"{nameof(MapExtPDX.MapExt.Tools.NetCourseZeroLengthFixSystem)} 已注册到 Rendering（GuideLinesSystem 之前）");
+            }
 
             // === UI 和监控系统（无条件注册，不受 isEnableEconomyFix 约束） ===
             updateSystem.UpdateAt<MapExtPDX.UI.MapExtUISystem>(SystemUpdatePhase.UIUpdate);
