@@ -607,13 +607,8 @@ public sealed class CommandLineRunner
         if (channel != LaunchChannel.RunOnce && RunOnceFile.ReadPending(_context.Launcher.RunOncePath) is { } pending)
             ErrorLine("Cli.RunOnceKept", pending);
 
-        // 直启 Steam 版要 Steam 在后台运行；没运行时按通道顺序改走 -applaunch（它会先打开 Steam）
-        if (_context.Launcher.Check(location, channel) == LaunchBlock.SteamNotRunning && location.SteamChannelsAvailable)
-        {
-            ErrorLine("Cli.SteamFallback");
-            channel = LaunchChannel.Steam;
-        }
-
+        // 直启模式下 Steam 未运行时不静默降级为 -applaunch，避免未配置 %command% 时意外调起 Paradox 启动器；
+        // 由 Launcher.Launch 返回 LaunchBlock.SteamNotRunning 并报错退出
         try
         {
             LaunchResult result = _context.Launcher.Launch(location, options, channel);

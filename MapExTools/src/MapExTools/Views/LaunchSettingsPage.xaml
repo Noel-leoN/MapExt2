@@ -65,6 +65,13 @@
                              BorderThickness="0" Background="Transparent" Padding="0" MinHeight="0" FontSize="12"
                              FontFamily="Cascadia Mono, Consolas, Courier New" />
 
+                    <TextBlock x:Name="SteamNotRunningText" TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"
+                               Foreground="{DynamicResource SystemFillColorCautionBrush}">
+                        <Run x:Name="SteamNotRunningRun" />
+                        <Hyperlink x:Name="StartSteamLink" Click="OnStartSteamClick">
+                            <Run Text="{Binding [Launch.StartSteam], Source={x:Static svc:Loc.Instance}, Mode=OneWay}" />
+                        </Hyperlink>
+                    </TextBlock>
                     <ItemsControl x:Name="LaunchStatusLines" Margin="0,2,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type views:ToneLine}">

@@ -264,14 +264,26 @@ public sealed class CommandLineRunnerTests : IDisposable
     }
 
     [Fact]
-    public void Launch_SteamNotRunning_FallsBackToApplaunch()
+    public void Launch_SteamNotRunning_DirectMode_DoesNotFallBackToApplaunch_Exit1()
     {
         _steamRunning = false;
 
         (int code, string output) = Run("--launch");
 
+        Assert.Equal(ExitCodes.Error, code);
+        Assert.Contains("没有启动游戏：" + Text("Launch.Block.SteamNotRunning"), output);
+        Assert.Empty(_started);
+    }
+
+    [Fact]
+    public void Launch_SteamNotRunning_ExplicitSteamChannel_UsesApplaunch()
+    {
+        _steamRunning = false;
+        _config.Launch.Channel = LaunchChannel.Steam;
+
+        (int code, string output) = Run("--launch");
+
         Assert.Equal(ExitCodes.Success, code);
-        Assert.Contains(Text("Cli.SteamFallback"), output);
         ProcessStartInfo start = Assert.Single(_started);
         Assert.Equal(@"D:\Games\Steam\steam.exe", start.FileName);
         Assert.Equal("-applaunch 949230", start.Arguments);

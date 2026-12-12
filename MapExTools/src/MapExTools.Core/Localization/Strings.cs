@@ -573,6 +573,23 @@ public static class Strings
             "Steam 没有运行：直接启动需要它在后台运行。",
             "Steam 沒有執行：直接啟動需要它在背景執行。",
         ],
+        ["Launch.Status.SteamNotReady"] = [
+            "Steam may still be starting or not signed in: wait until Steam finishes signing in before launching directly, otherwise the game may quit with an error.",
+            "Steam 可能正在启动或尚未登录：建议等 Steam 完成登录后再直接启动，否则游戏可能会报错退出。",
+            "Steam 可能正在啟動或尚未登入：建議等 Steam 完成登入後再直接啟動，否則遊戲可能會發生錯誤並結束。",
+        ],
+        ["Launch.Status.SteamStarted"] = [
+            "Opened Steam ({0}). Click \"Launch game\" again once Steam finishes signing in.",
+            "已打开 Steam（{0}）。请等 Steam 完成登录后，再点击“启动游戏”。",
+            "已開啟 Steam（{0}）。請等 Steam 完成登入後，再點擊「啟動遊戲」。",
+        ],
+        ["Launch.Status.SteamReady"] = [
+            "Steam is signed in. You can now click \"Launch game\".",
+            "Steam 已完成登录，现在可以点击“启动游戏”。",
+            "Steam 已完成登入，現在可以點擊「啟動遊戲」。",
+        ],
+        ["Launch.StartSteam"] = ["Open Steam", "打开 Steam", "開啟 Steam"],
+        ["Launch.StartSteamFailed"] = ["Could not open Steam: {0}", "无法打开 Steam：{0}", "無法開啟 Steam：{0}"],
         ["Launch.Status.RunOnce"] = [
             "runOnce.txt holds options for the next launch: {0}",
             "runOnce.txt 里有下次启动的一次性参数：{0}",
@@ -591,9 +608,9 @@ public static class Strings
             "這份遊戲不是 Steam 版。",
         ],
         ["Launch.Block.SteamNotRunning"] = [
-            "Steam is not running. Direct launch needs Steam in the background, otherwise the game reports an error and quits.",
-            "Steam 没有运行。直接启动需要 Steam 在后台运行，否则游戏会报错退出。",
-            "Steam 沒有執行。直接啟動需要 Steam 在背景執行，否則遊戲會發生錯誤並結束。",
+            "Steam is not running. Direct launch needs Steam in the background, otherwise the game reports an error and quits. Start Steam first and try again.",
+            "Steam 没有运行。直接启动需要 Steam 在后台运行，否则游戏会报错退出。请先打开 Steam 后再试。",
+            "Steam 沒有執行。直接啟動需要 Steam 在背景執行，否則遊戲會發生錯誤並結束。請先開啟 Steam 後再試。",
         ],
         ["Launch.ConfirmUnsaved"] = [
             "You have unsaved settings changes:\n{0}\n\nSave them before launching?\nYes: save, then launch\nNo: launch without saving\nCancel: do not launch",
@@ -610,10 +627,10 @@ public static class Strings
             "runOnce.txt 里有留给下次启动的参数：\n{0}\n\n这次启动时游戏也会读进去。先清除吗？\n是：清除后启动\n否：保留并启动\n取消：不启动",
             "runOnce.txt 裡有留給下次啟動的參數：\n{0}\n\n這次啟動時遊戲也會讀進去。先清除嗎？\n是：清除後啟動\n否：保留並啟動\n取消：不啟動",
         ],
-        ["Launch.ConfirmSteamFallback"] = [
-            "Steam is not running. Direct launch needs Steam in the background, otherwise the game reports an error and quits.\n\nStart through Steam (-applaunch) this time instead? Steam starts first; if your Steam launch options do not contain %command%, the Paradox launcher opens.\n\nChoose No to cancel; you can start Steam yourself and try again.",
-            "Steam 没有运行。直接启动需要 Steam 在后台运行，否则游戏会报错退出。\n\n这次改为经 Steam 启动（-applaunch）吗？会先打开 Steam；Steam 启动选项里没有 %command% 时会打开 Paradox 启动器。\n\n选“否”则取消，可先手动打开 Steam 再试。",
-            "Steam 沒有執行。直接啟動需要 Steam 在背景執行，否則遊戲會發生錯誤並結束。\n\n這次改為經 Steam 啟動（-applaunch）嗎？會先開啟 Steam；Steam 啟動選項裡沒有 %command% 時會開啟 Paradox 啟動器。\n\n選「否」則取消，可先手動開啟 Steam 再試。",
+        ["Launch.ConfirmStartSteam"] = [
+            "Steam is not running. Direct launch needs Steam in the background, otherwise the game reports an error and quits.\n\nOpen Steam now? MapExTools will only start Steam (not the game or the Paradox launcher); click \"Launch game\" again once Steam finishes signing in.\n\nIf you want Steam to launch the game automatically, switch the launch method to \"Start through Steam (-applaunch)\".",
+            "Steam 没有运行。直接启动需要 Steam 在后台运行，否则游戏会报错退出。\n\n现在先打开 Steam 吗？这只会打开 Steam，不会启动游戏或 Paradox 启动器；请等 Steam 完成登录后，再点击“启动游戏”。\n\n如果希望由 Steam 自动拉起游戏，可将启动方式切换为“经 Steam 启动（-applaunch）”。",
+            "Steam 沒有執行。直接啟動需要 Steam 在背景執行，否則遊戲會發生錯誤並結束。\n\n現在先開啟 Steam 嗎？這只會開啟 Steam，不會啟動遊戲或 Paradox 啟動器；請等 Steam 完成登入後，再點擊「啟動遊戲」。\n\n如果希望由 Steam 自動啟動遊戲，可將啟動方式切換為「經 Steam 啟動（-applaunch）」。",
         ],
         ["Launch.Failed"] = ["Could not launch the game: {0}", "无法启动游戏：{0}", "無法啟動遊戲：{0}"],
 
@@ -667,11 +684,6 @@ public static class Strings
         ],
         ["Cli.Launched"] = ["Launched ({0}): {1}", "已启动（{0}）：{1}", "已啟動（{0}）：{1}"],
         ["Cli.NotLaunched"] = ["The game was not launched: {0}", "没有启动游戏：{0}", "沒有啟動遊戲：{0}"],
-        ["Cli.SteamFallback"] = [
-            "Steam is not running, so the game is started through Steam (-applaunch) instead.",
-            "Steam 没有运行，改为经 Steam 启动（-applaunch）。",
-            "Steam 沒有執行，改為經 Steam 啟動（-applaunch）。",
-        ],
         ["Cli.RunOnceKept"] = [
             "runOnce.txt still holds options, and the game reads them at this launch too: {0}",
             "runOnce.txt 里还有参数，这次启动时游戏也会读进去：{0}",
