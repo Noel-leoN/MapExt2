@@ -129,6 +129,32 @@ public sealed class GameLauncherTests : IDisposable
     }
 
     [Fact]
+    public void CreateStartSteamRequest_StartsSteamExeWithoutApplaunch()
+    {
+        var steam = new SteamInfo(@"D:\Games\Steam", SteamExe);
+        ProcessStartInfo start = GameLauncher.CreateStartSteamRequest(steam);
+
+        Assert.Equal(SteamExe, start.FileName);
+        Assert.Equal(@"D:\Games\Steam", start.WorkingDirectory);
+        Assert.False(start.UseShellExecute);
+        Assert.Equal(string.Empty, start.Arguments);
+    }
+
+    [Fact]
+    public void StartSteamClient_StartsSteamProcessOnly()
+    {
+        _steamRunning = false;
+        var steam = new SteamInfo(@"D:\Games\Steam", SteamExe);
+
+        CreateLauncher().StartSteamClient(steam);
+
+        ProcessStartInfo start = Assert.Single(_started);
+        Assert.Equal(SteamExe, start.FileName);
+        Assert.Equal(string.Empty, start.Arguments);
+        Assert.False(File.Exists(RunOncePath));
+    }
+
+    [Fact]
     public void CreateRequest_WithoutGameOrSteam_Throws()
     {
         Assert.Throws<InvalidOperationException>(() =>

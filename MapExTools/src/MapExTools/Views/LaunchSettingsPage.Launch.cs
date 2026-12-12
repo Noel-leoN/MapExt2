@@ -15,8 +15,8 @@ namespace MapExTools.Views;
 
 /// <summary>
 /// 启动与设定页的"启动游戏"一栏：游戏位置、三条启动通道、启动参数与命令行预览。参数改了就存进
-/// MapExTools.json，命令行 <c>--launch</c> 用同一份。启动前处理三件事：MapExt 设定未保存或格式有误、
-/// runOnce.txt 有残留（不论哪条通道游戏都会读）、直启时 Steam 没运行（改走 -applaunch 或取消）。
+/// MapExTools.json，命令行 <c>--launch</c> 用同一份。启动前处理三件事：直启时 Steam 没运行（仅询问
+/// 是否先打开 Steam，不降级为 -applaunch）、MapExt 设置未保存或格式有误、runOnce.txt 有残留（不论哪条通道游戏都会读）。
 /// </summary>
 public partial class LaunchSettingsPage
 {
@@ -26,11 +26,13 @@ public partial class LaunchSettingsPage
     private readonly Dictionary<LaunchChannel, RadioButton> _channelButtons = [];
     private bool _populatingLaunch;
     private DateTime? _launchStartedUtc;
-    private bool? _steamRunning;
+    private SteamClientState _steamState = SteamClientState.NotRunning;
     private string? _runOncePending;
 
-    // 上次启动的结果，按界面语言生成
+    // 上次启动的结果（按界面语言生成），以及经本工具打开 Steam 后的状态跟踪
     private Func<string, string>? _launchNote;
+    private string? _steamOpenedTime;
+    private bool _steamSawReadyAfterOpen;
 
     private sealed record LevelChoice(string Level, string Display)
     {
@@ -52,7 +54,7 @@ public partial class LaunchSettingsPage
 
         PopulateLogLevels();
         LoadLaunchOptions();
-        _steamRunning = SteamRegistry.IsSteamRunning();
+        _steamState = SteamRegistry.GetSteamState();
         _runOncePending = RunOnceFile.ReadPending(App.Services.Paths.RunOnceFile);
     }
 
@@ -120,16 +122,16 @@ public partial class LaunchSettingsPage
             }
         }
 
-        _steamRunning = SteamRegistry.IsSteamRunning();
+        _steamState = SteamRegistry.GetSteamState();
         _runOncePending = RunOnceFile.ReadPending(App.Services.Paths.RunOnceFile);
         PopulateLogLevels();
         UpdateLaunchState();
     }
 
-    /// <summary>每 1.5 秒的检查：Steam 是否在运行、runOnce.txt 的内容；游戏进程出现后结束"正在启动"。</summary>
+    /// <summary>每 1.5 秒的检查：Steam 是否在运行及登录就绪、runOnce.txt 的内容；游戏进程出现后结束"正在启动"。</summary>
     private void RefreshLaunchPoll(bool gameRunning)
     {
-        _steamRunning = SteamRegistry.IsSteamRunning();
+        _steamState = SteamRegistry.GetSteamState();
         _runOncePending = RunOnceFile.ReadPending(App.Services.Paths.RunOnceFile);
         if (_launchStartedUtc is { } started && (gameRunning || DateTime.UtcNow - started > s_launchCooldown))
             _launchStartedUtc = null;
@@ -183,14 +185,28 @@ public partial class LaunchSettingsPage
         // 状态
         var lines = new List<ToneLine>();
         bool activeStale = App.Services.Conflicts.IsActiveStale;
+        bool showSteamNotRunningLink = false;
         if (running)
         {
             lines.Add(new ToneLine(Loc.Instance["Launch.Status.Running"], PackageTone.Warning));
         }
         else
         {
-            if (o.Channel == LaunchChannel.Direct && location.Game is { IsSteamBuild: true } && _steamRunning == false)
-                lines.Add(new ToneLine(Loc.Instance["Launch.Status.SteamNotRunning"], PackageTone.Warning));
+            if (o.Channel == LaunchChannel.Direct && location.Game is { IsSteamBuild: true })
+            {
+                if (_steamState == SteamClientState.NotRunning)
+                {
+                    if (location.Steam != null)
+                        showSteamNotRunningLink = true;
+                    else
+                        lines.Add(new ToneLine(Loc.Instance["Launch.Status.SteamNotRunning"], PackageTone.Warning));
+                }
+                else if (_steamState == SteamClientState.StartingOrLoggedOut)
+                {
+                    lines.Add(new ToneLine(Loc.Instance["Launch.Status.SteamNotReady"], PackageTone.Warning));
+                }
+            }
+
             if (activeStale)
             {
                 DetailLine rescanHint = ConflictText.BuildLaunchRescanningHint(lang);
@@ -207,8 +223,36 @@ public partial class LaunchSettingsPage
             }
         }
 
+        // 更新经本工具打开 Steam 后的提示状态：游戏启动或就绪后再次关闭 Steam 时清除
+        if (_steamOpenedTime != null)
+        {
+            if (running)
+            {
+                _steamOpenedTime = null;
+                _steamSawReadyAfterOpen = false;
+            }
+            else if (_steamState == SteamClientState.Ready)
+            {
+                _steamSawReadyAfterOpen = true;
+            }
+            else if (_steamState == SteamClientState.NotRunning && _steamSawReadyAfterOpen)
+            {
+                _steamOpenedTime = null;
+                _steamSawReadyAfterOpen = false;
+            }
+        }
+
+        if (_steamOpenedTime is { } openedAt && !running && o.Channel == LaunchChannel.Direct && location.Game is { IsSteamBuild: true })
+        {
+            lines.Add(_steamState == SteamClientState.Ready
+                ? new ToneLine(Loc.Instance["Launch.Status.SteamReady"], PackageTone.Good)
+                : new ToneLine(Loc.Instance.Format("Launch.Status.SteamStarted", openedAt), PackageTone.Muted));
+        }
+
         if (_launchNote != null)
             lines.Add(new ToneLine(_launchNote(lang), PackageTone.Good));
+        SteamNotRunningRun.Text = showSteamNotRunningLink ? Loc.Instance["Launch.Status.SteamNotRunning"] + "  " : string.Empty;
+        SteamNotRunningText.Visibility = showSteamNotRunningLink ? Visibility.Visible : Visibility.Collapsed;
         LaunchStatusLines.ItemsSource = lines;
 
         RunOncePendingRun.Text = _runOncePending != null ? Loc.Instance.Format("Launch.Status.RunOnce", _runOncePending) + "  " : string.Empty;
@@ -306,6 +350,36 @@ public partial class LaunchSettingsPage
         UpdateLaunchState();
     }
 
+    private void OnStartSteamClick(object sender, RoutedEventArgs e)
+    {
+        GameLocateResult location = App.Services.RefreshGameLocation();
+        _steamState = SteamRegistry.GetSteamState();
+        if (location.Steam == null || _steamState != SteamClientState.NotRunning)
+        {
+            UpdateLaunchState();
+            return;
+        }
+
+        TryStartSteamClient(location.Steam);
+        _steamState = SteamRegistry.GetSteamState();
+        UpdateLaunchState();
+    }
+
+    private void TryStartSteamClient(SteamInfo steam)
+    {
+        try
+        {
+            App.Services.Launcher.StartSteamClient(steam);
+            _launchNote = null;
+            _steamOpenedTime = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+            _steamSawReadyAfterOpen = false;
+        }
+        catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            ShowMessage(Loc.Instance.Format("Launch.StartSteamFailed", ex.Message), MessageBoxImage.Warning);
+        }
+    }
+
     private void OnClearRunOnceClick(object sender, RoutedEventArgs e)
     {
         TryClearRunOnce();
@@ -341,6 +415,26 @@ public partial class LaunchSettingsPage
         GameLocateResult location = App.Services.RefreshGameLocation();
         LaunchChannel channel = Options.Channel;
         GameLauncher launcher = App.Services.Launcher;
+
+        // 直启 Steam 版时 Steam 没开：游戏会报错退出。不再降级为 -applaunch（会触发 Paradox 启动器），
+        // 改为询问是否先打开 Steam，待登录完成后再由玩家点击启动
+        if (launcher.Check(location, channel) == LaunchBlock.SteamNotRunning)
+        {
+            if (location.Steam == null)
+            {
+                ShowMessage(LaunchText.Block(LaunchBlock.SteamNotRunning, CurrentLanguage), MessageBoxImage.Warning);
+                return;
+            }
+
+            if (Ask(Loc.Instance["Launch.ConfirmStartSteam"], MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            {
+                TryStartSteamClient(location.Steam);
+                _steamState = SteamRegistry.GetSteamState();
+                UpdateLaunchState();
+            }
+
+            return;
+        }
 
         if (!ConfirmStartupSettingsBeforeLaunch())
         {
@@ -380,20 +474,6 @@ public partial class LaunchSettingsPage
             }
         }
 
-        // 直启 Steam 版时 Steam 没开：游戏会报错退出。可以这一次改走 -applaunch（它会先打开 Steam）
-        if (launcher.Check(location, channel) == LaunchBlock.SteamNotRunning)
-        {
-            if (!location.SteamChannelsAvailable)
-            {
-                ShowMessage(LaunchText.Block(LaunchBlock.SteamNotRunning, CurrentLanguage), MessageBoxImage.Warning);
-                return;
-            }
-
-            if (Ask(Loc.Instance["Launch.ConfirmSteamFallback"], MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-                return;
-            channel = LaunchChannel.Steam;
-        }
-
         try
         {
             LaunchResult result = launcher.Launch(location, Options, channel);
@@ -403,6 +483,8 @@ public partial class LaunchSettingsPage
             }
             else
             {
+                _steamOpenedTime = null;
+                _steamSawReadyAfterOpen = false;
                 string time = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
                 string arguments = result.Request!.Arguments;
                 LaunchChannel used = channel;

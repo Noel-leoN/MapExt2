@@ -144,6 +144,24 @@ public sealed class GameLauncher
         }
     }
 
+    /// <summary>生成仅打开 Steam 客户端的启动参数（不传 <c>-applaunch</c>，避免触发 Paradox 启动器）。</summary>
+    public static ProcessStartInfo CreateStartSteamRequest(SteamInfo steam)
+    {
+        ArgumentNullException.ThrowIfNull(steam);
+        return new ProcessStartInfo(steam.Exe)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = steam.Dir,
+        };
+    }
+
+    /// <summary>仅启动 Steam 客户端本身，不启动游戏，也不触发 Paradox 启动器。</summary>
+    /// <exception cref="System.ComponentModel.Win32Exception">进程启动失败。</exception>
+    public void StartSteamClient(SteamInfo steam)
+    {
+        _startProcess(CreateStartSteamRequest(steam));
+    }
+
     /// <summary>检查通过就启动；runOnce 通道先写文件。不能启动时返回原因，不抛出。</summary>
     /// <exception cref="System.ComponentModel.Win32Exception">进程启动失败。</exception>
     /// <exception cref="IOException">写 runOnce.txt 失败。</exception>
