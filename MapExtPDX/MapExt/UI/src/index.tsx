@@ -2,6 +2,7 @@ import { ModRegistrar } from "cs2/modding";
 import { preloadImages } from "cs2/utils";
 import { MapExtButton } from "components/MapExtButton";
 import { registerSaveMapMenuGateUI } from "components/SaveMapMenuGateUI";
+import { registerOptionUICompactUI } from "components/OptionUICompact";
 import mapIcon from "./assets/map-icon.svg";
 
 try {
@@ -25,6 +26,13 @@ const register: ModRegistrar = (moduleRegistry) => {
         registerSaveMapMenuGateUI(moduleRegistry);
     } catch (err) {
         console.error("[MapExt2] Failed to register menu gate UI:", String(err));
+    }
+
+    try {
+        // #MAPEXT 设置页紧凑行距：与局内按钮和存读档菜单提示隔离，任一原版模块改名仅静默退回原版间距
+        registerOptionUICompactUI(moduleRegistry);
+    } catch (err) {
+        console.error("[MapExt2] Failed to register option UI compact spacing:", String(err));
     }
 };
 

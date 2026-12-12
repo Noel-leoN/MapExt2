@@ -1,0 +1,24 @@
+/* OptionUICompact — 仅对 #MAPEXT 设置页（非搜索态）收紧行高与组间留白 */
+/* 本地类名一律加 mapext- 前缀：CSS Modules 的 3 位哈希只按路径与类名算，前缀防止与原版或其他 Mod 撞名 */
+/* 绝不写死 height，只调低 min-height 与纯垂直 padding-top/bottom（不碰水平 padding，避免覆盖 .breadcrumbs_xcd 对齐契约） */
+/* Cohtml 约束：全部采用纯 rem 数值长写，避免简写混用 var()；后代选择器权重 (0,2,0) > 原版 (0,1,0)，无需 !important */
+
+/* 普通选项行（原版 .field_MBO: min-height 64rem; padding 8rem 16rem） */
+.mapext-compact-page .mapext-opt-field {
+    min-height: 48rem;
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+}
+
+/* 分组标题行（原版 .container_R_O: min-height 64rem; padding 8rem 16rem；嵌于 .breadcrumbs_xcd > *） */
+.mapext-compact-page .mapext-opt-label {
+    min-height: 44rem;
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+}
+
+/* 按钮行容器（原版 .buttons_hd7: padding 12rem） */
+.mapext-compact-page .mapext-opt-buttons {
+    padding-top: 6rem;
+    padding-bottom: 6rem;
+}
