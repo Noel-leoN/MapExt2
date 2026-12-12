@@ -280,6 +280,16 @@ namespace MapExtPDX.MapExt.Core
                 return this;
             }
 
+            /// <summary>
+            /// <c>UpdateBefore&lt;TMod, TOther&gt;(phase)</c>：插入到目标系统之前；同 interval 且未显式指定 offset 时继承对方偏移，
+            /// 用于在替换原版系统时保持原版槽位与调度节拍，避免通过 <c>UpdateAt</c> 落到下游系统之后引发同帧竞态。
+            /// </summary>
+            public Declaration<TMod> Before<TOther>(SystemUpdatePhase phase) where TOther : ComponentSystemBase
+            {
+                AddStep((u, h) => u.UpdateBefore<TMod, TOther>(phase));
+                return this;
+            }
+
             /// <summary><c>UpdateAfter&lt;TActions, TMod&gt;(phase)</c>：Actions 子系统紧跟替换系统更新。</summary>
             public Declaration<TMod> WithActions<TActions>(SystemUpdatePhase phase) where TActions : ComponentSystemBase
             {

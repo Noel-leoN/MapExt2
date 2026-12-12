@@ -765,9 +765,12 @@ namespace MapExtPDX.EcoShared
 					      animalTargetInfo.m_Source) && nativeParallelHashSet.Add(animalTargetInfo.m_Animal))
 					{
 						// 1.5.7f: 传送模式直接设置 CurrentBuilding，否则发起寻路
+						// 防御性改用 AddComponent（与原版 HouseholdPetBehaviorSystem 一致）：
+						// 组件已存在时无结构变更开销；若同帧其他系统先在 EndFrameBarrier 移除 CurrentBuilding，
+						// 避免 Release 下 ECB.SetComponent 因 indexInTypeArray==-1 越界覆写 Archetype.Chunks.ChunkIndices
 						if (animalTargetInfo.m_Teleport)
 						{
-							m_CommandBuffer.SetComponent(animalTargetInfo.m_Animal, new CurrentBuilding
+							m_CommandBuffer.AddComponent(animalTargetInfo.m_Animal, new CurrentBuilding
 							{
 								m_CurrentBuilding = animalTargetInfo.m_Target
 							});
