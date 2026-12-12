@@ -27,7 +27,8 @@ namespace MapExtPDX
                 // ============================================================
                 // Mod Title
                 // ============================================================
-                { m_Setting.GetSettingsLocaleID(), "#MapExt" },
+                // 前导半角空格 (U+0020) 用于在游戏无 ICU 的 V8 localeCompare 下置顶（Cohtml nowrap 自动折叠不占宽）
+                { m_Setting.GetSettingsLocaleID(), " 🅼 MapExt" },
 
                 // ============================================================
                 // Tab 1: MapSize

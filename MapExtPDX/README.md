@@ -18,7 +18,7 @@ The normal way to play is to start a new city on a map built for your chosen siz
 
 **Switching to another size** (28km, 43km, 114km, or vanilla 14km):
 
-1. In the **Main Menu**, open Options -> #MapExt -> **MapSize** tab, and pick the size under **"► Map Size Mode"**.
+1. In the **Main Menu**, open Options -> 🅼 MapExt -> **MapSize** tab, and pick the size under **"► Map Size Mode"**.
 2. Click **"► Apply Changes"**.
 3. **Completely restart the game.** MapExt applies the map size only once, at startup — until you restart, this session keeps running in the current mode, and saves made for the new mode cannot be loaded.
 4. After restarting, load a map built for that size and start your city.
@@ -41,7 +41,7 @@ Converted saves unlock all 529 tiles; converted vanilla maps start with the cent
 
 ### 🛠️ Steps
 
-1. In the **Main Menu**, open Options -> #MapExt -> **MapSize**, choose 28km or 57km, click **"► Apply Changes"**, and **restart**.
+1. In the **Main Menu**, open Options -> 🅼 MapExt -> **MapSize**, choose 28km or 57km, click **"► Apply Changes"**, and **restart**.
 2. Enable **"⚠ Map Extension Conversion (Experimental)"** in **MapSize**.
 3. **Load** the save or start a new city on a vanilla map.
 4. Click **"Extend and Load"** (**"Extend and Start"** for a new city). The mod builds the terrain above (flat periphery if a vanilla source lacks a worldmap), keeps central resources and groundwater (plus ground/air pollution and soil water for 28km saves), clears vehicles and residents from saves, resets water to sea level, and saves a copy.
@@ -166,7 +166,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 **改用其他尺寸**（28km / 43km / 114km / 原版 14km）：
 
-1. 在**主菜单**打开 选项 -> #大地图 -> **地图尺寸** 标签页，用 **“► 地图尺寸模式”** 选择目标尺寸。
+1. 在**主菜单**打开 选项 -> 🅜 大地图 -> **地图尺寸** 标签页，用 **“► 地图尺寸模式”** 选择目标尺寸。
 2. 点击 **“► 应用设置”** 应用。
 3. **完全重启游戏。** MapExt 只在启动时应用一次地图尺寸——重启之前，本次游戏仍按当前模式运行，为新模式制作的存档也无法加载。
 4. 重启后载入一张**与所选尺寸相符**的地图，即可开始建城。
@@ -189,7 +189,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 ### 🛠️ 操作步骤
 
-1. 在**主菜单**打开 选项 -> #大地图 -> **地图尺寸** 标签页，选择目标模式（28km 或 57km），点击 **“► 应用设置”**，然后**完全重启游戏**。
+1. 在**主菜单**打开 选项 -> 🅜 大地图 -> **地图尺寸** 标签页，选择目标模式（28km 或 57km），点击 **“► 应用设置”**，然后**完全重启游戏**。
 2. 在“地图尺寸”标签页开启 **“⚠ 地图扩展转换（实验性）”**。
 3. **加载**存档，或用原版地图开新城。
 4. 点击 **“扩展并加载”**（开新城为 **“扩展并开始”**）。模组按上述规则合成扩展地形（原版来源若无背景世界地图则以平地填充），在中央保留自然资源与地下水（28km 存档另保留地面与空气污染及土壤水），清除存档中的车辆与居民，将水体重置到海平面，并另存新档。

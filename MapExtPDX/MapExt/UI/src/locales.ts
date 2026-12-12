@@ -111,7 +111,7 @@ export const locales = {
         findJobMax: "Max pathfind cost for citizens seeking employment.\nHigher values allow longer commutes. Default: 200000",
         findHomeMax: "Max pathfind cost for all home-searching households (moving and homeless). With the related pathing groups enabled, it also applies to essential trips (home/work/school) and moving away.\nDefault: 200000",
         findSchoolMax: "Max pathfind cost for children finding an elementary school.\nDefault: 10000",
-        pathfindingOptionHint: "More pathfinding options (Company Delivery, High School, College, University) are available in Options > #MapExt > EconomyEX > Pathfinding Cost Limits.",
+        pathfindingOptionHint: "More pathfinding options (Company Delivery, High School, College, University) are available in Options > 🅼 MapExt > EconomyEX > Pathfinding Cost Limits.",
 
         // === 读档与开新城界面的模式提示 ===
         // 占位符：{SIZE} 尺寸标、{CURRENT} 本会话尺寸、{CONFIGURED} 设置里选的尺寸
@@ -238,7 +238,7 @@ export const locales = {
         findJobMax: "市民找工作的最大寻路成本上限。值越高允许更远的通勤距离。\n默认值：200000",
         findHomeMax: "全部找房家庭（含常规搬家与流浪家庭）的最大寻路成本上限；启用相关寻路系统组后，也用于回家、上班、上学等刚需出行与搬离城市。\n默认值：200000",
         findSchoolMax: "孩子找小学的最大寻路成本。\n默认值：10000",
-        pathfindingOptionHint: "更多寻路参数（公司货运、高中、学院(大专)、大学）请前往 选项 > #大地图 > 经济修复与优化 > 寻路成本上限 调节。",
+        pathfindingOptionHint: "更多寻路参数（公司货运、高中、学院(大专)、大学）请前往 选项 > 🅜 大地图 > 经济修复与优化 > 寻路成本上限 调节。",
 
         // === 读档与开新城界面的模式提示 ===
         menuVanillaSaveTag: "{SIZE}（原版）",
@@ -364,7 +364,7 @@ export const locales = {
         findJobMax: "市民找工作的最大尋路成本上限。值越高允許更遠的通勤距離。\n預設值：200000",
         findHomeMax: "全部找房家庭（含常規搬家與流浪家庭）的最大尋路成本上限；啟用相關尋路系統組後，也用於回家、上班、上學等剛需出行與搬離城市。\n預設值：200000",
         findSchoolMax: "孩子找小學的最大尋路成本。\n預設值：10000",
-        pathfindingOptionHint: "更多尋路參數（公司貨運、高中、學院(大專)、大學）請前往 選項 > #大地圖 > 經濟修復與最佳化 > 尋路成本上限 調節。",
+        pathfindingOptionHint: "更多尋路參數（公司貨運、高中、學院(大專)、大學）請前往 選項 > 🄼 大地圖 > 經濟修復與最佳化 > 尋路成本上限 調節。",
 
         // === 读档与开新城界面的模式提示 ===
         menuVanillaSaveTag: "{SIZE}（原版）",

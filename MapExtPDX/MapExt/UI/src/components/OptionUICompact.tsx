@@ -30,7 +30,7 @@ function tryRegister(name: string, action: () => boolean): boolean {
 }
 
 /**
- * 仅对 #MAPEXT 设置页的非搜索态追加祖先作用域类。
+ * 仅对 🅼 MAPEXT 设置页的非搜索态追加祖先作用域类。
  * 原版 registry.extend 对非 .scss 模块不检查导出 s[t] 是否存在，改名时会传入 undefined 且不抛错；
  * 因此通过回调内 ok 标志判定成功与否（同时不限死 typeof === "function"，兼容未来 React.memo 包装）。
  */
@@ -77,7 +77,7 @@ function extendClassToken(
     return ok;
 }
 
-/** 注册 #MAPEXT 设置页紧凑行距；先注册 OptionPage，失败即跳过 SCSS 修改 */
+/** 注册 🅼 MAPEXT 设置页紧凑行距；先注册 OptionPage，失败即跳过 SCSS 修改 */
 export function registerOptionUICompactUI(registry: ModuleRegistry): void {
     const pageReady = tryRegister("OptionPage", () =>
         extendOptionPage(registry, styles.mapextCompactPage)

@@ -29,7 +29,7 @@ const register: ModRegistrar = (moduleRegistry) => {
     }
 
     try {
-        // #MAPEXT 设置页紧凑行距：与局内按钮和存读档菜单提示隔离，任一原版模块改名仅静默退回原版间距
+        // 🅼 MAPEXT 设置页紧凑行距：与局内按钮和存读档菜单提示隔离，任一原版模块改名仅静默退回原版间距
         registerOptionUICompactUI(moduleRegistry);
     } catch (err) {
         console.error("[MapExt2] Failed to register option UI compact spacing:", String(err));
