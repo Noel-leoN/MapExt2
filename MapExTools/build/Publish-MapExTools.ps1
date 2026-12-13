@@ -345,4 +345,4 @@ foreach ($r in $results) {
         $r.ZipName, ($r.ZipBytes / 1MB), ($r.ExeBytes / 1MB), $r.Sha256)
 }
 Write-Host "  校验文件: $sumsPath"
-Write-Host "  GitHub Release 提示: tag 使用 mapextools-v$Version，请勿勾选 Set as the latest release（避免覆盖 Mod 主版本入口）。"
+Write-Host "  GitHub Release 提示: tag 使用 mapextools-v$Version，并勾选 Set as the latest release（本仓 GitHub Releases 只发布 MapExTools，首位须保持为 Latest）。"

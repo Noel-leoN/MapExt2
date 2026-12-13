@@ -14,7 +14,7 @@
 5. **Saves & maps (`.cok`):** Scan local `.cok` saves and maps with ZSTD preview rendering, unescaped save names, localized map titles and descriptions, compatibility status (`Match` / `Convertible` / `Stretched` / `Mismatch`, etc.), and one-click mode switching. While the game is closed, also rename local saves, add or update `[XXkm]` mode tags, and edit local map `.loc` text (see details below).
 6. **Heightmaps:** Inspect 16-bit unsigned grayscale/RGBA `.png` and `.tif`/`.tiff` heightmaps before importing into the Map Editor — checking native `4096x4096` files and sizes up to `8192x8192` that MapExt automatically bilinearly resamples (noting possible detail softening) — with raw grayscale, 0.5%–99.5% auto-stretch, sea-level hypsometric tinting, zoom/pan, and per-pixel elevation readout.
 
-> **Compatible Mod Version:** MapExTools v1.2.1 is built for **MapExt v4.12.0 and later** (setting names, descriptions, and CS2 `1.7.0f` conflict rules are synced with **MapExt v4.14.0**). Features introduced in v4.12.0 require MapExt v4.12.0+.
+> **Compatible Mod Version:** MapExTools v1.2.1 is built for **MapExt v4.12.0 and later** (setting names and CS2 `1.7.0f` conflict rules are synced with **MapExt v4.14.0**). Features introduced in v4.12.0 require MapExt v4.12.0+.
 
 ---
 
@@ -194,7 +194,7 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 5. **存档与地图（`.cok`）**：扫描本地存档与地图，解码 ZSTD 预览图、反转义存档显示名与多语言 `.loc` 地图标题及描述摘要，显示与当前模式的兼容状态（`匹配` / `可转换` / `会拉伸` / `不符` 等），并支持一键切到对应模式；游戏关闭时还可重命名本地存档、添加或更新 `[XXkm]` 模式前缀，以及离线编辑本地地图 `.loc` 文案（规则见下文）。
 6. **高度图**：在导入地图编辑器前检视 16 位无符号灰度 / RGBA `.png`、`.tif`/`.tiff` 高度图，校验原生 `4096x4096` 与 `1..8192` 自动双线性重采样尺寸（超 `8192x8192` 不可导入，重采样会提示可能损失细节），提供原始灰度、0.5%–99.5% 自动拉伸与海平面分层着色三种视图，支持缩放平移与悬停坐标/海拔读数。
 
-> **配套的模组版本**：MapExTools v1.2.1 适用于 **MapExt v4.12.0 及以上版本**（设置名称、说明与 CS2 `1.7.0f` 冲突规则已同步至 **MapExt v4.14.0**）。
+> **配套的模组版本**：MapExTools v1.2.1 适用于 **MapExt v4.12.0 及以上版本**（设置名称与 CS2 `1.7.0f` 冲突规则已同步至 **MapExt v4.14.0**）。
 
 ---
 
