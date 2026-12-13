@@ -1,6 +1,6 @@
 # MapExTools — Companion Desktop Utility for MapExt (Cities: Skylines II)
 
-**English** | **[简体中文](#-mapextools--mapext都市天际线-2桌面配套工具)**
+**English** | **[简体中文](#-mapextools--mapext都市天际线-2桌面配套工具)** | **[ChangeLog](ChangeLog.md)**
 
 `MapExTools` is a standalone Windows desktop app (`WPF`, `.NET 11`) distributed exclusively via GitHub Releases (not bundled inside the Paradox Mods package). It combines six tools for **Map Extended (MapExt)** players and map creators:
 
@@ -14,7 +14,7 @@
 5. **Saves & maps (`.cok`):** Scan local `.cok` saves and maps with ZSTD preview rendering, unescaped save names, localized map titles and descriptions, compatibility status (`Match` / `Convertible` / `Stretched` / `Mismatch`, etc.), and one-click mode switching. While the game is closed, also rename local saves, add or update `[XXkm]` mode tags, and edit local map `.loc` text (see details below).
 6. **Heightmaps:** Inspect 16-bit unsigned grayscale/RGBA `.png` and `.tif`/`.tiff` heightmaps before importing into the Map Editor — checking native `4096x4096` files and sizes up to `8192x8192` that MapExt automatically bilinearly resamples (noting possible detail softening) — with raw grayscale, 0.5%–99.5% auto-stretch, sea-level hypsometric tinting, zoom/pan, and per-pixel elevation readout.
 
-> **Compatible Mod Version:** MapExTools v1.2 is built for **MapExt v4.12.0 and later** (setting names and CS2 `1.7.0f` conflict rules are synced with **MapExt v4.13.0**). Features introduced in v4.12.0 require MapExt v4.12.0+.
+> **Compatible Mod Version:** MapExTools v1.2.1 is built for **MapExt v4.12.0 and later** (setting names, descriptions, and CS2 `1.7.0f` conflict rules are synced with **MapExt v4.14.0**). Features introduced in v4.12.0 require MapExt v4.12.0+.
 
 ---
 
@@ -24,8 +24,8 @@ Download from [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases) (
 
 | Package | Who Should Pick It | Requirements |
 |:---|:---|:---|
-| **`MapExTools-v1.2.0-win-x64-portable.zip` (Recommended)** | Most players — works out of the box with zero runtime installation | Windows 10 / 11 (64-bit) |
-| **`MapExTools-v1.2.0-win-x64-lite.zip`** | Smaller download if you already have the .NET 11 Desktop Runtime installed | Windows 10 / 11 (64-bit) + [.NET 11 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| **`MapExTools-v1.2.1-win-x64-portable.zip` (Recommended)** | Most players — works out of the box with zero runtime installation | Windows 10 / 11 (64-bit) |
+| **`MapExTools-v1.2.1-win-x64-lite.zip`** | Smaller download if you already have the .NET 11 Desktop Runtime installed | Windows 10 / 11 (64-bit) + [.NET 11 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/11.0) |
 
 Both archives contain a **single `MapExTools.exe` file** — no installer, no registry entries, no background services, and no administrator privileges required. On first launch the portable package unpacks its bundled runtime to `%TEMP%\.net\MapExTools\` (about 120 MB); the lite package does not.
 
@@ -162,10 +162,10 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 ## 🔒 Source Code, Building from Source, and SHA-256
 
-* **Source directory:** [`MapExTools/`](https://github.com/Noel-leoN/MapExt2/tree/mapextools-v1.2.0/MapExTools) in the [Noel-leoN/MapExt2](https://github.com/Noel-leoN/MapExt2) repository (tag `mapextools-v1.2.0`).
-* **Verify SHA-256:** Compare your downloaded `.zip` against `MapExTools-v1.2.0-SHA256SUMS.txt` attached to the GitHub Release:
+* **Source directory:** [`MapExTools/`](https://github.com/Noel-leoN/MapExt2/tree/mapextools-v1.2.1/MapExTools) in the [Noel-leoN/MapExt2](https://github.com/Noel-leoN/MapExt2) repository (tag `mapextools-v1.2.1`).
+* **Verify SHA-256:** Compare your downloaded `.zip` against `MapExTools-v1.2.1-SHA256SUMS.txt` attached to the GitHub Release:
   ```powershell
-  Get-FileHash .\MapExTools-v1.2.0-win-x64-portable.zip -Algorithm SHA256
+  Get-FileHash .\MapExTools-v1.2.1-win-x64-portable.zip -Algorithm SHA256
   ```
 * **Build from source** (requires .NET 11 SDK on Windows):
   ```powershell
@@ -194,7 +194,7 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 5. **存档与地图（`.cok`）**：扫描本地存档与地图，解码 ZSTD 预览图、反转义存档显示名与多语言 `.loc` 地图标题及描述摘要，显示与当前模式的兼容状态（`匹配` / `可转换` / `会拉伸` / `不符` 等），并支持一键切到对应模式；游戏关闭时还可重命名本地存档、添加或更新 `[XXkm]` 模式前缀，以及离线编辑本地地图 `.loc` 文案（规则见下文）。
 6. **高度图**：在导入地图编辑器前检视 16 位无符号灰度 / RGBA `.png`、`.tif`/`.tiff` 高度图，校验原生 `4096x4096` 与 `1..8192` 自动双线性重采样尺寸（超 `8192x8192` 不可导入，重采样会提示可能损失细节），提供原始灰度、0.5%–99.5% 自动拉伸与海平面分层着色三种视图，支持缩放平移与悬停坐标/海拔读数。
 
-> **配套的模组版本**：MapExTools v1.2 适用于 **MapExt v4.12.0 及以上版本**（设置名称与 CS2 `1.7.0f` 冲突规则已同步至 **MapExt v4.13.0**）。
+> **配套的模组版本**：MapExTools v1.2.1 适用于 **MapExt v4.12.0 及以上版本**（设置名称、说明与 CS2 `1.7.0f` 冲突规则已同步至 **MapExt v4.14.0**）。
 
 ---
 
@@ -204,8 +204,8 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 | 发布包 | 适用场景 | 运行环境要求 |
 |:---|:---|:---|
-| **`MapExTools-v1.2.0-win-x64-portable.zip`（推荐）** | 开箱即用，自带运行时，无需额外安装任何组件 | Windows 10 / 11（64 位） |
-| **`MapExTools-v1.2.0-win-x64-lite.zip`** | 体积更小，适合本机已安装 .NET 11 桌面运行时的玩家 | Windows 10 / 11（64 位）+ [.NET 11 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| **`MapExTools-v1.2.1-win-x64-portable.zip`（推荐）** | 开箱即用，自带运行时，无需额外安装任何组件 | Windows 10 / 11（64 位） |
+| **`MapExTools-v1.2.1-win-x64-lite.zip`** | 体积更小，适合本机已安装 .NET 11 桌面运行时的玩家 | Windows 10 / 11（64 位）+ [.NET 11 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/11.0) |
 
 两个压缩包解压后都**只有一个 `MapExTools.exe` 单文件**——绿色免安装、不写注册表、不装后台服务、不需要管理员权限。portable 包首次运行时会把自带的运行时解压到 `%TEMP%\.net\MapExTools\`（约 120 MB）；lite 包不会。
 
@@ -342,10 +342,10 @@ MapExt 启动设置（写入 MapExtPDX.coc；游戏运行时拒绝）：
 
 ## 🔒 源码位置、从源码构建与 SHA-256 校验
 
-* **源码目录**：位于公开仓库 [Noel-leoN/MapExt2](https://github.com/Noel-leoN/MapExt2) 的 [`MapExTools/`](https://github.com/Noel-leoN/MapExt2/tree/mapextools-v1.2.0/MapExTools) 目录（标签 `mapextools-v1.2.0`）。
-* **核对 SHA-256**：下载后可与 Release 附件中的 `MapExTools-v1.2.0-SHA256SUMS.txt` 比对哈希：
+* **源码目录**：位于公开仓库 [Noel-leoN/MapExt2](https://github.com/Noel-leoN/MapExt2) 的 [`MapExTools/`](https://github.com/Noel-leoN/MapExt2/tree/mapextools-v1.2.1/MapExTools) 目录（标签 `mapextools-v1.2.1`）。
+* **核对 SHA-256**：下载后可与 Release 附件中的 `MapExTools-v1.2.1-SHA256SUMS.txt` 比对哈希：
   ```powershell
-  Get-FileHash .\MapExTools-v1.2.0-win-x64-portable.zip -Algorithm SHA256
+  Get-FileHash .\MapExTools-v1.2.1-win-x64-portable.zip -Algorithm SHA256
   ```
 * **从源码构建发布包**（需 Windows 与 .NET 11 SDK）：
   ```powershell

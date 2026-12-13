@@ -1784,9 +1784,9 @@ public static class Strings
             "不再產生從外部連接進入、又從外部連接離開的過境車流，減輕尋路負載與高速公路壅塞（關閉 TrafficSpawnerAISystem 與 RandomTrafficDispatchSystem）。",
         ],
         ["Startup.Tip.EditorCollisionSkip"] = [
-            "Skips object collision checks when placing trees or props in the Map Editor. In-game, change it from the main menu; it applies in the Map Editor.",
-            "在地图编辑器中放置物件时跳过碰撞校验；“仅跳过树木”适合大面积快速造林。游戏内只能在主菜单修改，进入地图编辑器后生效。",
-            "在地圖編輯器中放置物件時跳過碰撞驗證；「僅跳過樹木」適合大面積快速造林。遊戲內只能在主選單修改，進入地圖編輯器後生效。",
+            "Skips object collision checks when placing objects in the Map Editor; \"Trees only\" applies only to single-tree placement (the tree brush still uses vanilla avoidance). In-game, change it from the main menu; it applies in the Map Editor.",
+            "在地图编辑器中放置物件时跳过碰撞检查；“仅跳过树木”只对单棵放置的树木生效，树木笔刷仍按原版自动避让。游戏内只能在主菜单修改，进入地图编辑器后生效。",
+            "在地圖編輯器中放置物件時跳過碰撞檢查；「僅跳過樹木」只對單棵放置的樹木生效，樹木筆刷仍按原版自動避讓。遊戲內只能在主選單修改，進入地圖編輯器後生效。",
         ],
         ["Startup.Tip.TerrainBrushRoadBlock"] = [
             "Prevents terrain brushes (raise/level/slope/smooth) from propagating across roads.",

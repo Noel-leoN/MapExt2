@@ -570,6 +570,9 @@ namespace MapExtPDX.ModeA
 						2 * this.m_PollutionParameters.m_AirPollutionNotificationLimit;
 					bool hasHousehold = !isUnderConstruction && noiseBonuses.x + noiseBonuses.y <
 						2 * this.m_PollutionParameters.m_NoisePollutionNotificationLimit;
+					// 防御缺失 BuildingNotifications 的异常住宅区资产，避免无守卫写回触发 Burst Archetype 内存越界
+					if (!this.m_BuildingNotifications.HasComponent(buildingEntity))
+						return;
 					BuildingNotifications notifications = this.m_BuildingNotifications[buildingEntity];
 					if (groundPollutionWarning && !notifications.HasNotification(BuildingNotification.GroundPollution))
 					{

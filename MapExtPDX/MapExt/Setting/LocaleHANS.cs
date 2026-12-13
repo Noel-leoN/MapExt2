@@ -693,7 +693,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EditorCollisionSkip)), "跳过碰撞检测（编辑器）" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EditorCollisionSkip)),
-                    "允许在地编放置对象时跳过碰撞验证检查。'仅跳过树木'可极大提升种植大量树木时的性能，'跳过所有对象'则对所有物件生效。"
+                    "允许在地图编辑器放置对象时跳过碰撞验证检查。“仅跳过树木”只对单棵放置的树木生效（树木笔刷仍按原版自动避让），“跳过所有对象”则对所有物件生效。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainBrushRoadBlock)), "地形笔刷道路阻挡（测试）" },
                 {

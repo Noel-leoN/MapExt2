@@ -643,6 +643,10 @@ namespace MapExtPDX.ModeA
 					bool isNoisePollutionBad = !isUnderConstruction && noiseBonuses.x + noiseBonuses.y <
 						2 * m_PollutionParameters.m_NoisePollutionNotificationLimit;
 
+					// 防御缺失 BuildingNotifications 的异常住宅区资产，避免无守卫写回触发 Burst Archetype 内存越界
+					if (!m_BuildingNotifications.HasComponent(buildingEntity))
+						return;
+
 					BuildingNotifications notifications = m_BuildingNotifications[buildingEntity];
 
 					// --- 地面污染 ---
