@@ -21,6 +21,8 @@ namespace SimpleFastLoad.Core
 
         private const BindingFlags AllNestedFlags = BindingFlags.Public | BindingFlags.NonPublic;
         private const BindingFlags AllInstanceFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        private const BindingFlags AllDeclaredMethodFlags =
+            BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
         #endregion
 
@@ -105,6 +107,46 @@ namespace SimpleFastLoad.Core
 
             matchCount = matches.Count;
             return matchCount == 1 ? matches[0] : null;
+        }
+
+        /// <summary>
+        /// 在根类型及其任意层级嵌套类型中，按方法名前缀收集编译器生成的方法
+        /// （如 lambda <c>&lt;SortEntries&gt;b__1</c>、本地函数 <c>&lt;SortEntries&gt;g__GetOrderForType|0_0</c>），
+        /// 按完整签名序数排序，保证同一游戏版本下输出顺序确定。
+        /// </summary>
+        public static List<MethodInfo> FindCompilerGeneratedMethods(Type rootType, string namePrefix)
+        {
+            List<MethodInfo> results = new List<MethodInfo>();
+            if (rootType == null || string.IsNullOrEmpty(namePrefix))
+            {
+                return results;
+            }
+
+            List<Type> types = FindNestedTypesRecursive(rootType, _ => true);
+            types.Insert(0, rootType);
+            for (int i = 0; i < types.Count; i++)
+            {
+                MethodInfo[] methods;
+                try
+                {
+                    methods = types[i].GetMethods(AllDeclaredMethodFlags);
+                }
+                catch
+                {
+                    continue;
+                }
+
+                for (int j = 0; j < methods.Length; j++)
+                {
+                    if (methods[j].Name.StartsWith(namePrefix, StringComparison.Ordinal))
+                    {
+                        results.Add(methods[j]);
+                    }
+                }
+            }
+
+            results.Sort((a, b) => string.CompareOrdinal(FormatMethodSignature(a), FormatMethodSignature(b)));
+            return results;
         }
 
         // === IL 指纹序列化与校验 ===
@@ -593,6 +635,21 @@ namespace SimpleFastLoad.Core
 
             string decl = method.DeclaringType != null ? FormatType(method.DeclaringType) : "<nullDeclType>";
             return decl + "." + method.Name;
+        }
+
+        /// <summary>
+        /// 格式化方法完整签名（声明类型、名称、泛型实参、参数与返回类型），用于确定性排序与区分重载。
+        /// </summary>
+        public static string FormatMethodSignature(MethodBase method)
+        {
+            if (method == null)
+            {
+                return "<null>";
+            }
+
+            StringBuilder sb = new StringBuilder(128);
+            AppendMethodSignature(sb, method);
+            return sb.ToString();
         }
 
         #endregion

@@ -47,6 +47,7 @@ namespace SimpleFastLoad.Instrumentation
         private const BindingFlags StaticNonPublic = BindingFlags.Static | BindingFlags.NonPublic;
         private const BindingFlags StaticPublic = BindingFlags.Static | BindingFlags.Public;
         private const int MaxFrameSamples = 4096;
+        private const int MaxLoadingTransitions = 16;
         private const double IdleFrameOutlierMs = 100.0;
 
         private static readonly double TicksToMs = 1000.0 / Stopwatch.Frequency;
@@ -81,6 +82,7 @@ namespace SimpleFastLoad.Instrumentation
         private static FieldInfo s_LmLocaleInfosField;
         private static FieldInfo s_LocaleInfoSourcesField;
         private static FieldInfo s_PrefabSystemPrefabsField;
+        private static FieldInfo s_PrefabSystemIndicesField;
         private static MethodInfo s_PdxUpdateEntryMethod;
         private static MethodInfo s_WaitXFramesMethod;
         private static Type s_LoadPrefabsStateMachineType;
@@ -168,6 +170,12 @@ namespace SimpleFastLoad.Instrumentation
         private static readonly FrameDurationTracker s_LoadingFrames = new FrameDurationTracker();
         private static readonly FrameDurationTracker s_MenuIdleFrames = new FrameDurationTracker();
         private static readonly FrameDurationTracker s_MenuBusyFrames = new FrameDurationTracker();
+
+        // 按次过渡（State.Loading）分别计帧，仅保留前 MaxLoadingTransitions 次明细（汇总行仍含全部过渡）
+        private static GameMode s_LastGameMode = GameMode.Other;
+        private static int s_LoadingTransitionCount;
+        private static LoadingTransitionRecord s_CurrentLoadingTransition;
+        private static readonly List<LoadingTransitionRecord> s_LoadingTransitions = new List<LoadingTransitionRecord>();
 
         // DoD 注册顺序条目跟踪（ParadoxModsDataSource：LinkedList + Dictionary 实现 O(1) 增删）
         private static readonly object s_RegOrderLock = new object();
@@ -731,6 +739,10 @@ namespace SimpleFastLoad.Instrumentation
                 s_LoadingFrames.Reset();
                 s_MenuIdleFrames.Reset();
                 s_MenuBusyFrames.Reset();
+                s_LastGameMode = GameMode.Other;
+                s_LoadingTransitionCount = 0;
+                s_CurrentLoadingTransition = null;
+                s_LoadingTransitions.Clear();
             }
 
             lock (s_RegOrderLock)
@@ -766,6 +778,7 @@ namespace SimpleFastLoad.Instrumentation
             s_LocaleInfoSourcesField = localeInfoType?.GetField("m_Sources", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
             s_PrefabSystemPrefabsField = typeof(PrefabSystem).GetField("m_Prefabs", InstanceNonPublic);
+            s_PrefabSystemIndicesField = typeof(PrefabSystem).GetField("m_PrefabIndices", InstanceNonPublic);
 
             s_PdxUpdateEntryMethod = typeof(AssetDatabase<ParadoxMods>).GetMethod(
                 "UpdateEntry",
@@ -1729,26 +1742,18 @@ namespace SimpleFastLoad.Instrumentation
         }
 
         /// <summary>
-        /// 无副作用读取 <see cref="FileSystemDataSource.EntryInfo"/> 的原始 <c>m_Size</c> 字段，
-        /// 避免调用 <c>EntryInfo.size</c> getter 触发 <c>CalculateSize()</c> 磁盘 stat 与字段回写。
+        /// 条目摘要用的大小：包内条目（<c>isPackaged</c>）无副作用读取原始 <c>m_Size</c>（登记时即由 ZIP 条目写入）；
+        /// 散装条目一律记 -1——其大小登记时为 -1，游戏首次读取 <c>size</c> 时才惰性写回，同一局内会使摘要漂移。
+        /// 不调用 <c>EntryInfo.size</c> getter，避免触发 <c>CalculateSize()</c> 磁盘 stat 与字段回写。
         /// </summary>
         private static long GetRawEntrySize(FileSystemDataSource.EntryInfo info)
         {
-            if (info == null)
+            if (info == null || !info.isPackaged || s_EntryInfoSizeField == null)
             {
                 return -1L;
             }
 
-            if (s_EntryInfoSizeField != null)
-            {
-                object val = s_EntryInfoSizeField.GetValue(info);
-                if (val is long size)
-                {
-                    return size;
-                }
-            }
-
-            return info.isPackaged ? info.size : -1L;
+            return s_EntryInfoSizeField.GetValue(info) is long size ? size : -1L;
         }
 
         private static void RecordPdxRegistrationOrder(Colossal.Hash128 guid)
@@ -1874,6 +1879,78 @@ namespace SimpleFastLoad.Instrumentation
             }
         }
 
+        /// <summary>
+        /// PDX 资产预制体摘要（DoD 判据）：统计 <c>PrefabSystem.m_Prefabs</c> 中 <see cref="PrefabBase.isSubscribedMod"/> 为真
+        /// （<c>asset?.database is AssetDatabase&lt;ParadoxMods&gt;</c>）的预制体数；摘要取 <c>m_PrefabIndices</c> 中指向这些预制体的全部
+        /// <see cref="PrefabID"/>（含旧版与废弃别名）文本，按序数排序后算 SHA-256，与加载顺序无关。代码 Mod 自建的预制体 <c>asset</c> 为空，不计入。
+        /// 直接读游戏登记时算好的键，不逐个调用 <c>GetPrefabID()</c>（其 <c>GetMeta</c> 每次都对文件做一次存在性检查），也不调用 Unity API；
+        /// 两个集合只在主线程增删，故仅限主线程读取。
+        /// </summary>
+        /// <param name="prefabCount">PDX 资产预制体数；不可用时为 -1，此时返回值为原因说明。</param>
+        /// <param name="idCount">计入摘要的 <see cref="PrefabID"/> 数。</param>
+        private static string ComputeSubscribedPrefabDigest(out int prefabCount, out int idCount)
+        {
+            prefabCount = -1;
+            idCount = -1;
+            if (!MainThreadDispatcher.isMainThread)
+            {
+                return "N/A(non-main-thread)";
+            }
+
+            PrefabSystem prefabSystem = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<PrefabSystem>();
+            if (prefabSystem == null || s_PrefabSystemPrefabsField == null || s_PrefabSystemIndicesField == null)
+            {
+                return "N/A(unavailable)";
+            }
+
+            List<PrefabBase> prefabs = s_PrefabSystemPrefabsField.GetValue(prefabSystem) as List<PrefabBase>;
+            Dictionary<PrefabID, int> indices = s_PrefabSystemIndicesField.GetValue(prefabSystem) as Dictionary<PrefabID, int>;
+            if (prefabs == null || indices == null)
+            {
+                return "N/A(unavailable)";
+            }
+
+            int subscribed = 0;
+            for (int i = 0; i < prefabs.Count; i++)
+            {
+                PrefabBase prefab = prefabs[i];
+                if (!object.ReferenceEquals(prefab, null) && prefab.isSubscribedMod)
+                {
+                    subscribed++;
+                }
+            }
+
+            List<string> keys = new List<string>(subscribed + 64);
+            foreach (KeyValuePair<PrefabID, int> kv in indices)
+            {
+                int index = kv.Value;
+                if (index < 0 || index >= prefabs.Count)
+                {
+                    continue;
+                }
+
+                PrefabBase prefab = prefabs[index];
+                if (object.ReferenceEquals(prefab, null) || !prefab.isSubscribedMod)
+                {
+                    continue;
+                }
+
+                keys.Add(kv.Key.ToString());
+            }
+
+            keys.Sort(string.CompareOrdinal);
+            prefabCount = subscribed;
+            idCount = keys.Count;
+
+            StringBuilder sb = new StringBuilder(keys.Count * 64);
+            for (int i = 0; i < keys.Count; i++)
+            {
+                sb.Append(keys[i]).Append('\n');
+            }
+
+            return ComputeStringSha256(sb.ToString());
+        }
+
         private static string ComputeStringSha256(string text)
         {
             byte[] bytes = Encoding.UTF8.GetBytes(text);
@@ -1924,6 +2001,8 @@ namespace SimpleFastLoad.Instrumentation
             string loadingFramesStr;
             string menuIdleStr;
             string menuBusyStr;
+            int loadingTransitionTotal;
+            List<string> loadingTransitionLines = new List<string>(MaxLoadingTransitions);
             lock (s_FrameStatsLock)
             {
                 vsync = s_ObservedVSync;
@@ -1937,6 +2016,14 @@ namespace SimpleFastLoad.Instrumentation
                 loadingFramesStr = s_LoadingFrames.Format();
                 menuIdleStr = s_MenuIdleFrames.Format();
                 menuBusyStr = s_MenuBusyFrames.Format();
+
+                loadingTransitionTotal = s_LoadingTransitionCount;
+                long snapshotTicks = Stopwatch.GetTimestamp();
+                for (int i = 0; i < s_LoadingTransitions.Count; i++)
+                {
+                    LoadingTransitionRecord record = s_LoadingTransitions[i];
+                    loadingTransitionLines.Add($"    |- {record.FormatLabel(),-31}: {record.FormatStats(snapshotTicks)}");
+                }
             }
 
             string gmState = "<unknown>";
@@ -2033,6 +2120,15 @@ namespace SimpleFastLoad.Instrumentation
             sb.AppendLine($"  FrameDuration Booting (Idle)        : {bootingIdleStr}");
             sb.AppendLine($"  FrameDuration Booting (Busy)        : {bootingBusyStr}");
             sb.AppendLine($"  FrameDuration Loading (Transition)  : {loadingFramesStr}");
+            for (int i = 0; i < loadingTransitionLines.Count; i++)
+            {
+                sb.AppendLine(loadingTransitionLines[i]);
+            }
+            if (loadingTransitionTotal > loadingTransitionLines.Count)
+            {
+                sb.AppendLine(
+                    $"    |- (仅列前 {loadingTransitionLines.Count} 次，共 {loadingTransitionTotal} 次过渡；汇总行含全部)");
+            }
             sb.AppendLine($"  FrameDuration MainMenu (Idle)       : {menuIdleStr}");
             sb.AppendLine($"  FrameDuration MainMenu (Busy)       : {menuBusyStr}");
             sb.AppendLine($"  WaitXFrames NonMainThread Calls     : {Interlocked.Read(ref s_WaitNonMainThreadCount)}");
@@ -2104,6 +2200,21 @@ namespace SimpleFastLoad.Instrumentation
 
             int prefabCount = TryGetPrefabSystemCount();
             sb.AppendLine($"  PrefabSystem Count  : {(prefabCount >= 0 ? prefabCount.ToString(CultureInfo.InvariantCulture) : "N/A(non-main-thread or unavailable)")}");
+
+            try
+            {
+                long digestStart = Stopwatch.GetTimestamp();
+                string pdxPrefabSha = ComputeSubscribedPrefabDigest(out int pdxPrefabCount, out int pdxPrefabIdCount);
+                double digestMs = (Stopwatch.GetTimestamp() - digestStart) * TicksToMs;
+                sb.AppendLine(
+                    pdxPrefabCount >= 0
+                        ? $"  PDX Asset Prefabs   : prefabs={pdxPrefabCount}, ids={pdxPrefabIdCount}, sha256={pdxPrefabSha}, took={FormatMs(digestMs)}"
+                        : $"  PDX Asset Prefabs   : {pdxPrefabSha}");
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine($"  PDX Asset Prefabs   : ERROR({ex.Message})");
+            }
 
             try
             {
@@ -3555,6 +3666,12 @@ namespace SimpleFastLoad.Instrumentation
                     s_LoadingTargetFps = curTargetFps;
                 }
 
+                // 进入过渡：开启新的按次记录（GameManager.Load L1104-L1105 先写 gameMode 再置 State.Loading，此刻 gameMode 即目标模式）
+                if (currentPhase == FramePhase.Loading && s_LastFramePhase != FramePhase.Loading)
+                {
+                    BeginLoadingTransition(frame, nowTicks, gameMode);
+                }
+
                 if (s_LastFrameCount >= 0 && frame - s_LastFrameCount == 1)
                 {
                     double deltaMs = (nowTicks - s_LastFrameTs) * TicksToMs;
@@ -3573,6 +3690,7 @@ namespace SimpleFastLoad.Instrumentation
                     else if (s_LastFramePhase == FramePhase.Loading || currentPhase == FramePhase.Loading)
                     {
                         s_LoadingFrames.Add(deltaMs);
+                        s_CurrentLoadingTransition?.Frames.Add(deltaMs);
                     }
                     else if (s_LastFramePhase == FramePhase.MainMenu && currentPhase == FramePhase.MainMenu)
                     {
@@ -3595,10 +3713,43 @@ namespace SimpleFastLoad.Instrumentation
                     s_LastWorkFrameCount = -1;
                 }
 
+                // 离开过渡：关闭当前按次记录（离开后的首个间隔已按汇总口径计入上方 Loading）
+                if (currentPhase != FramePhase.Loading && s_LastFramePhase == FramePhase.Loading)
+                {
+                    s_CurrentLoadingTransition?.Close(frame, nowTicks, gameMode);
+                    s_CurrentLoadingTransition = null;
+                }
+
                 s_LastFrameCount = frame;
                 s_LastFrameTs = nowTicks;
                 s_LastFramePhase = currentPhase;
+                s_LastGameMode = gameMode;
             }
+        }
+
+        /// <summary>
+        /// 开启一次过渡的按次帧统计（须在 <c>s_FrameStatsLock</c> 内调用）。
+        /// 起点取进入前最后一次 Tick，使按次帧数与耗时和汇总行的边界口径一致；
+        /// 来源为 <c>GameMode.Other</c>（首次 <c>Load</c> 之前）时记为 <c>Boot</c>，与原版 L1190 判定启动过渡的条件一致。
+        /// </summary>
+        private static void BeginLoadingTransition(int frame, long nowTicks, GameMode targetMode)
+        {
+            s_LoadingTransitionCount++;
+            s_CurrentLoadingTransition = null;
+            if (s_LoadingTransitions.Count >= MaxLoadingTransitions)
+            {
+                return;
+            }
+
+            bool hasPreviousTick = s_LastFrameCount >= 0;
+            LoadingTransitionRecord record = new LoadingTransitionRecord(
+                s_LoadingTransitionCount,
+                s_LastGameMode == GameMode.Other ? "Boot" : s_LastGameMode.ToString(),
+                targetMode,
+                hasPreviousTick ? s_LastFrameCount : frame,
+                hasPreviousTick ? s_LastFrameTs : nowTicks);
+            s_LoadingTransitions.Add(record);
+            s_CurrentLoadingTransition = record;
         }
 
         // --- 26. ModManager.RegisterMods ---
@@ -3863,7 +4014,11 @@ namespace SimpleFastLoad.Instrumentation
         {
             private long _count;
             private double _sumMs;
+            private double _maxMs;
             private readonly List<double> _samples = new List<double>(512);
+
+            public double SumMs => _sumMs;
+            public double MaxMs => _maxMs;
 
             public void Add(double ms)
             {
@@ -3874,6 +4029,10 @@ namespace SimpleFastLoad.Instrumentation
 
                 _count++;
                 _sumMs += ms;
+                if (ms > _maxMs)
+                {
+                    _maxMs = ms;
+                }
                 if (_samples.Count < MaxFrameSamples)
                 {
                     _samples.Add(ms);
@@ -3884,6 +4043,7 @@ namespace SimpleFastLoad.Instrumentation
             {
                 _count = 0;
                 _sumMs = 0.0;
+                _maxMs = 0.0;
                 _samples.Clear();
             }
 
@@ -3904,6 +4064,68 @@ namespace SimpleFastLoad.Instrumentation
                 }
 
                 return $"{_count} frames, mean={mean.ToString("F2", CultureInfo.InvariantCulture)} ms, p50={p50.ToString("F2", CultureInfo.InvariantCulture)} ms";
+            }
+        }
+
+        /// <summary>
+        /// 单次过渡（<c>State.Loading</c>）的帧统计：进入 Loading 的首个 Tick 开启、离开后的首个 Tick 关闭；
+        /// 起点取进入前最后一次 Tick，边界间隔与汇总行 <c>FrameDuration Loading (Transition)</c> 同口径计入。
+        /// 只在 <c>s_FrameStatsLock</c> 内读写。
+        /// </summary>
+        private sealed class LoadingTransitionRecord
+        {
+            public readonly FrameDurationTracker Frames = new FrameDurationTracker();
+
+            private readonly int _sequence;
+            private readonly string _from;
+            private readonly GameMode _targetMode;
+            private readonly int _startFrame;
+            private readonly long _startTicks;
+            private int _endFrame = -1;
+            private long _endTicks;
+            private GameMode _endMode;
+
+            public LoadingTransitionRecord(int sequence, string from, GameMode targetMode, int startFrame, long startTicks)
+            {
+                _sequence = sequence;
+                _from = from;
+                _targetMode = targetMode;
+                _startFrame = startFrame;
+                _startTicks = startTicks;
+            }
+
+            private bool IsClosed => _endFrame >= 0;
+
+            public void Close(int endFrame, long endTicks, GameMode endMode)
+            {
+                _endFrame = endFrame;
+                _endTicks = endTicks;
+                _endMode = endMode;
+            }
+
+            /// <summary>
+            /// 形如 <c>#2 MainMenu-&gt;Game</c>；落地模式与目标不符时追加 <c>landed=</c>，尚未结束时追加 <c>(open)</c>。
+            /// </summary>
+            public string FormatLabel()
+            {
+                string label = $"#{_sequence} {_from}->{_targetMode}";
+                if (!IsClosed)
+                {
+                    return label + " (open)";
+                }
+                return _endMode != _targetMode ? $"{label} (landed={_endMode})" : label;
+            }
+
+            /// <summary>
+            /// 帧数、均值、中位数、最大帧、帧耗时合计、墙钟跨度与帧号区间；未结束的过渡以快照时刻为终点。
+            /// </summary>
+            public string FormatStats(long snapshotTicks)
+            {
+                long endTicks = IsClosed ? _endTicks : snapshotTicks;
+                double spanMs = Math.Max(0L, endTicks - _startTicks) * TicksToMs;
+                string endFrame = IsClosed ? _endFrame.ToString(CultureInfo.InvariantCulture) : "?";
+                return $"{Frames.Format()}, max={FormatMs(Frames.MaxMs)}, sum={FormatMs(Frames.SumMs)}, "
+                    + $"span={FormatMs(spanMs)}, frames {_startFrame.ToString(CultureInfo.InvariantCulture)}->{endFrame}";
             }
         }
 
