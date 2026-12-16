@@ -25,6 +25,7 @@ using Game.SceneFlow;
 using HarmonyLib;
 using ICSharpCode.SharpZipLib.Zip;
 using SimpleFastLoad.Core;
+using SimpleFastLoad.Patches;
 using Unity.Entities;
 using UnityEngine;
 using PdxMod = Colossal.PSI.Common.Mod;
@@ -52,7 +53,6 @@ namespace SimpleFastLoad.Instrumentation
 
         private static readonly double TicksToMs = 1000.0 / Stopwatch.Frequency;
         private static readonly Assembly SelfAssembly = typeof(LoadTimingProbe).Assembly;
-        private static readonly FileSystemDataSource.PathEscapePolicy PathEscapePolicy = new FileSystemDataSource.PathEscapePolicy();
 
         #endregion
 
@@ -183,14 +183,7 @@ namespace SimpleFastLoad.Instrumentation
         private static readonly Dictionary<Colossal.Hash128, LinkedListNode<Colossal.Hash128>> s_PdxRegisteredNodes
             = new Dictionary<Colossal.Hash128, LinkedListNode<Colossal.Hash128>>();
 
-        // --- 影子校验统计 ---
-        // M3
-        private static readonly ConditionalWeakTable<FileSystemDataSource, ExistsWriteState> s_ExistsWriteStates
-            = new ConditionalWeakTable<FileSystemDataSource, ExistsWriteState>();
-        private static long s_ShadowM3Checked;
-        private static long s_ShadowM3InFlightSkips;
-        private static long s_ShadowM3Mismatches;
-
+        // --- 影子校验统计（M3 的影子比对随 M3 模块运行，见 ExistsIndexPatch） ---
         // M2c
         private static long s_ShadowM2cChecked;
         private static long s_ShadowM2cMismatches;
@@ -338,7 +331,7 @@ namespace SimpleFastLoad.Instrumentation
                     postfix: nameof(PopulateFromDirectory_Postfix),
                     finalizer: nameof(PopulateFromDirectory_Finalizer));
 
-                // 5. FileSystemDataSource.Exists(3p)
+                // 5. FileSystemDataSource.Exists(3p)（只计时；M3 的索引与影子比对见 ExistsIndexPatch）
                 PatchTarget(
                     harmony,
                     "FileSystemDataSource.Exists",
@@ -351,7 +344,6 @@ namespace SimpleFastLoad.Instrumentation
                     ref patched,
                     ref failed,
                     prefix: nameof(Exists_Prefix),
-                    postfix: nameof(Exists_Postfix),
                     finalizer: nameof(Exists_Finalizer));
 
                 // 6. FileSystemDataSource.Delete(4p private)
@@ -366,8 +358,7 @@ namespace SimpleFastLoad.Instrumentation
                         null),
                     ref patched,
                     ref failed,
-                    prefix: nameof(Delete4_Prefix),
-                    finalizer: nameof(Delete4_Finalizer));
+                    prefix: nameof(Delete4_Prefix));
 
                 // 7. FileSystemDataSource.DeleteCache()
                 PatchTarget(
@@ -376,8 +367,7 @@ namespace SimpleFastLoad.Instrumentation
                     typeof(FileSystemDataSource).GetMethod("DeleteCache", InstancePublic, null, Type.EmptyTypes, null),
                     ref patched,
                     ref failed,
-                    prefix: nameof(DeleteCache_Prefix),
-                    finalizer: nameof(DeleteCache_Finalizer));
+                    prefix: nameof(DeleteCache_Prefix));
 
                 // 8. FileSystemDataSource.Dispose()
                 PatchTarget(
@@ -386,8 +376,7 @@ namespace SimpleFastLoad.Instrumentation
                     typeof(FileSystemDataSource).GetMethod("Dispose", InstancePublic, null, Type.EmptyTypes, null),
                     ref patched,
                     ref failed,
-                    prefix: nameof(DisposeDs_Prefix),
-                    finalizer: nameof(DisposeDs_Finalizer));
+                    prefix: nameof(DisposeDs_Prefix));
 
                 // 9. FileSystemDataSource.DeleteEntry(3p protected，M2c 移除作用域目标命中确认)
                 PatchTarget(
@@ -751,9 +740,6 @@ namespace SimpleFastLoad.Instrumentation
                 s_PdxRegisteredNodes.Clear();
             }
 
-            s_ShadowM3Checked = 0;
-            s_ShadowM3InFlightSkips = 0;
-            s_ShadowM3Mismatches = 0;
             s_ShadowM2cChecked = 0;
             s_ShadowM2cMismatches = 0;
             s_ShadowM2MatchedPackages = 0;
@@ -1248,187 +1234,6 @@ namespace SimpleFastLoad.Instrumentation
                 return null;
             }
             return s_FsGuidMapField.GetValue(ds) as ConcurrentDictionary<Colossal.Hash128, FileSystemDataSource.EntryInfo>;
-        }
-
-        // === M3 影子索引求解（严格遵循红线 5 遍历顺序与并发写计数） ===
-
-        private static void VerifyExistsShadow(
-            FileSystemDataSource ds,
-            AssetDataPath path,
-            Type type,
-            bool vanillaFound,
-            Colossal.Hash128 vanillaGuid,
-            long expectedVersion)
-        {
-            if (ds == null || type != typeof(ExecutableAsset))
-            {
-                return;
-            }
-
-            if (!ds.assetFactory.GetAssetExtensions(type, out IReadOnlyList<string> outExtensions)
-                || outExtensions == null
-                || outExtensions.Count == 0)
-            {
-                return;
-            }
-
-            ExistsWriteState writeState = s_ExistsWriteStates.GetOrCreateValue(ds);
-            if (Volatile.Read(ref writeState.InFlightWrites) > 0
-                || Volatile.Read(ref writeState.Version) != expectedVersion)
-            {
-                Interlocked.Increment(ref s_ShadowM3InFlightSkips);
-                return;
-            }
-
-            string ext = outExtensions[0];
-            ExistsIndexSnapshot snapshot = GetOrRebuildExistsSnapshot(ds, writeState, ext);
-            if (snapshot == null
-                || snapshot.Version != expectedVersion
-                || Volatile.Read(ref writeState.InFlightWrites) > 0
-                || Volatile.Read(ref writeState.Version) != expectedVersion)
-            {
-                Interlocked.Increment(ref s_ShadowM3InFlightSkips);
-                return;
-            }
-
-            string basePath = path.ToPath(PathEscapePolicy);
-            string looseKey = basePath + ext;
-            string pkgPathKey = basePath + ".cok";
-            string pkgFileKey = path.ToFilename(PathEscapePolicy) + ext;
-
-            bool foundLoose = snapshot.LooseMap.TryGetValue(looseKey, out ExistsEntry looseHit);
-            bool foundPkg = snapshot.PackagedMap.TryGetValue(new PackagedEntryKey(pkgPathKey, pkgFileKey), out ExistsEntry pkgHit);
-
-            bool shadowFound;
-            Colossal.Hash128 shadowGuid;
-            if (foundLoose && foundPkg)
-            {
-                shadowFound = true;
-                shadowGuid = looseHit.Ordinal < pkgHit.Ordinal ? looseHit.Guid : pkgHit.Guid;
-            }
-            else if (foundLoose)
-            {
-                shadowFound = true;
-                shadowGuid = looseHit.Guid;
-            }
-            else if (foundPkg)
-            {
-                shadowFound = true;
-                shadowGuid = pkgHit.Guid;
-            }
-            else
-            {
-                shadowFound = false;
-                shadowGuid = default(Colossal.Hash128);
-            }
-
-            Interlocked.Increment(ref s_ShadowM3Checked);
-
-            if (shadowFound != vanillaFound || (shadowFound && shadowGuid != vanillaGuid))
-            {
-                Interlocked.Increment(ref s_ShadowM3Mismatches);
-                Mod.Logger.Warn(
-                    $"[M0][Shadow:M3] Exists 不一致! ds={ds.GetType().Name}, looseKey='{looseKey}', pkgKey=('{pkgPathKey}','{pkgFileKey}'), "
-                    + $"vanilla=({vanillaFound},{vanillaGuid}), shadow=({shadowFound},{shadowGuid})");
-            }
-        }
-
-        private static ExistsIndexSnapshot GetOrRebuildExistsSnapshot(
-            FileSystemDataSource ds,
-            ExistsWriteState writeState,
-            string ext)
-        {
-            // 与写入端顺序（InFlight++ → 改表 → Version++ → InFlight--）配对：
-            // 读端必须先读 InFlightWrites 再读 Version，避免写端在 W3→W4 之间造成脏快照漏检
-            if (Volatile.Read(ref writeState.InFlightWrites) > 0)
-            {
-                return null;
-            }
-
-            long versionBefore = Volatile.Read(ref writeState.Version);
-            ExistsIndexSnapshot cached = Volatile.Read(ref writeState.Snapshot);
-            if (cached != null
-                && cached.Version == versionBefore
-                && string.Equals(cached.Extension, ext, StringComparison.OrdinalIgnoreCase))
-            {
-                return cached;
-            }
-
-            ConcurrentDictionary<Colossal.Hash128, FileSystemDataSource.EntryInfo> map = GetGuidMap(ds);
-            if (map == null)
-            {
-                return null;
-            }
-
-            Dictionary<string, ExistsEntry> looseMap = new Dictionary<string, ExistsEntry>(StringComparer.OrdinalIgnoreCase);
-            Dictionary<PackagedEntryKey, ExistsEntry> pkgMap = new Dictionary<PackagedEntryKey, ExistsEntry>();
-
-            int ordinal = 0;
-            foreach (KeyValuePair<Colossal.Hash128, FileSystemDataSource.EntryInfo> kvp in map)
-            {
-                FileSystemDataSource.EntryInfo info = kvp.Value;
-                if (info == null)
-                {
-                    ordinal++;
-                    continue;
-                }
-
-                string relPath = info.relativePath;
-                if (relPath != null)
-                {
-                    if (relPath.EndsWith(".cok", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string fwe = info.fileNameWithExtension;
-                        if (fwe != null && fwe.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
-                        {
-                            PackagedEntryKey pk = new PackagedEntryKey(relPath, fwe);
-                            if (!pkgMap.ContainsKey(pk))
-                            {
-                                pkgMap.Add(pk, new ExistsEntry(kvp.Key, ordinal));
-                            }
-                        }
-                    }
-                    else if (relPath.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (!looseMap.ContainsKey(relPath))
-                        {
-                            looseMap.Add(relPath, new ExistsEntry(kvp.Key, ordinal));
-                        }
-                    }
-                }
-
-                ordinal++;
-            }
-
-            // 严格先读 InFlightWrites、再读 Version（与写端 Version++ 先于 InFlight-- 形成无窗口屏障）：
-            // 若 InFlightWrites == 0，则要么在 W1 之前（表未改），要么在 W4 之后（此时 W3 已可见，Version != versionBefore）
-            if (Volatile.Read(ref writeState.InFlightWrites) > 0
-                || Volatile.Read(ref writeState.Version) != versionBefore)
-            {
-                // 写窗口发生并发修改：绝不发布可能脏读的快照
-                return null;
-            }
-
-            ExistsIndexSnapshot rebuilt = new ExistsIndexSnapshot(versionBefore, ext, looseMap, pkgMap);
-            while (true)
-            {
-                ExistsIndexSnapshot current = Volatile.Read(ref writeState.Snapshot);
-                if (current != null && current.Version > rebuilt.Version)
-                {
-                    break;
-                }
-                if (current != null
-                    && current.Version == rebuilt.Version
-                    && string.Equals(current.Extension, rebuilt.Extension, StringComparison.OrdinalIgnoreCase))
-                {
-                    break;
-                }
-                if (Interlocked.CompareExchange(ref writeState.Snapshot, rebuilt, current) == current)
-                {
-                    break;
-                }
-            }
-            return rebuilt;
         }
 
         // === M2 影子校验（严格遵循红线 4 纯 IO 预解析 + 回放参数比对） ===
@@ -2100,6 +1905,7 @@ namespace SimpleFastLoad.Instrumentation
             sb.AppendLine($"  ModManager.RegisterMods Total       : {s_RegisterModsTotalStat.Format()}");
             sb.AppendLine($"  Exists<ExecutableAsset> Total       : {s_ExistsExecTotalStat.Format()}");
             sb.AppendLine($"  Exists<Other> Total                 : {s_ExistsOtherStat.Format()}");
+            sb.AppendLine($"  M3 ExistsIndex                      : {ExistsIndexPatch.FormatSummary()}");
             lock (s_RegisterModsLock)
             {
                 for (int i = 0; i < s_RegisterModsCalls.Count; i++)
@@ -2156,9 +1962,7 @@ namespace SimpleFastLoad.Instrumentation
 
             // 7. 影子校验结果
             sb.AppendLine($"--- 7. Shadow Validation (enabled={s_ShadowValidation}) ---");
-            sb.AppendLine(
-                $"  M3  (Exists)     : checked={Interlocked.Read(ref s_ShadowM3Checked)}, "
-                + $"inFlightSkips={Interlocked.Read(ref s_ShadowM3InFlightSkips)}, mismatches={Interlocked.Read(ref s_ShadowM3Mismatches)}");
+            sb.AppendLine($"  M3  (Exists)     : {ExistsIndexPatch.FormatShadowSummary()}");
             sb.AppendLine(
                 $"  M2c (LocMerge)   : checked={Interlocked.Read(ref s_ShadowM2cChecked)}, "
                 + $"mismatches={Interlocked.Read(ref s_ShadowM2cMismatches)}");
@@ -2428,13 +2232,6 @@ namespace SimpleFastLoad.Instrumentation
         {
             Hit("FileSystemDataSource.AddEntry(13p)");
 
-            ExistsWriteState writeState = null;
-            if (s_ShadowValidation && __instance != null)
-            {
-                writeState = s_ExistsWriteStates.GetOrCreateValue(__instance);
-                Interlocked.Increment(ref writeState.InFlightWrites);
-            }
-
             PackageScope parentPkg = (t_PackageStack != null && t_PackageStack.Count > 0) ? t_PackageStack[t_PackageStack.Count - 1] : null;
             bool isDirectChild = false;
             if (parentPkg != null)
@@ -2477,7 +2274,6 @@ namespace SimpleFastLoad.Instrumentation
                 StartTimestamp = Stopwatch.GetTimestamp(),
                 ParentPackage = parentPkg,
                 IsDirectPackageChild = isDirectChild,
-                WriteState = writeState,
                 InputGuid = guid
             };
         }
@@ -2523,12 +2319,6 @@ namespace SimpleFastLoad.Instrumentation
                     }
                     __state.ParentPackage.ActiveAddEntryDepth--;
                 }
-            }
-
-            if (__state.WriteState != null)
-            {
-                Interlocked.Increment(ref __state.WriteState.Version);
-                Interlocked.Decrement(ref __state.WriteState.InFlightWrites);
             }
 
             if (__exception != null && __instance is ParadoxModsDataSource pdxDs)
@@ -2694,66 +2484,20 @@ namespace SimpleFastLoad.Instrumentation
             return __exception;
         }
 
-        // --- 5. FileSystemDataSource.Exists ---
+        // --- 5. FileSystemDataSource.Exists（只计时；M3 的索引与影子比对见 ExistsIndexPatch） ---
 
-        private static void Exists_Prefix(
-            FileSystemDataSource __instance,
-            Type type,
-            out ExistsCallState __state)
+        // 只取 __state：Harmony 不把它算作影响原方法的前缀，M3 等前缀跳过原方法时也照常执行，计时不丢
+        private static void Exists_Prefix(out long __state)
         {
             Hit("FileSystemDataSource.Exists");
-            ExistsWriteState writeState = null;
-            long versionBefore = 0;
-            bool hadInFlight = false;
-            if (s_ShadowValidation && __instance != null && type == typeof(ExecutableAsset))
-            {
-                writeState = s_ExistsWriteStates.GetOrCreateValue(__instance);
-                hadInFlight = Volatile.Read(ref writeState.InFlightWrites) > 0;
-                versionBefore = Volatile.Read(ref writeState.Version);
-            }
-
-            __state = new ExistsCallState
-            {
-                StartTimestamp = Stopwatch.GetTimestamp(),
-                WriteState = writeState,
-                VersionBefore = versionBefore,
-                HadInFlightBefore = hadInFlight
-            };
+            __state = Stopwatch.GetTimestamp();
         }
 
-        private static void Exists_Postfix(
-            FileSystemDataSource __instance,
-            AssetDataPath path,
-            Type type,
-            ref Colossal.Hash128 guid,
-            bool __result,
-            ExistsCallState __state)
+        private static Exception Exists_Finalizer(Type type, long __state, Exception __exception)
         {
-            if (s_ShadowValidation && type == typeof(ExecutableAsset))
+            if (__state != 0)
             {
-                if (__state.WriteState == null)
-                {
-                    return;
-                }
-
-                if (__state.HadInFlightBefore
-                    || Volatile.Read(ref __state.WriteState.InFlightWrites) > 0
-                    || Volatile.Read(ref __state.WriteState.Version) != __state.VersionBefore)
-                {
-                    // 原版 Exists 执行期间发生并发写：跳过本轮影子比对防误报
-                    Interlocked.Increment(ref s_ShadowM3InFlightSkips);
-                    return;
-                }
-
-                VerifyExistsShadow(__instance, path, type, __result, guid, __state.VersionBefore);
-            }
-        }
-
-        private static Exception Exists_Finalizer(Type type, ExistsCallState __state, Exception __exception)
-        {
-            if (__state.StartTimestamp != 0)
-            {
-                long elapsed = Math.Max(0, Stopwatch.GetTimestamp() - __state.StartTimestamp);
+                long elapsed = Math.Max(0, Stopwatch.GetTimestamp() - __state);
                 if (type == typeof(ExecutableAsset))
                 {
                     s_ExistsExecTotalStat.Add(elapsed);
@@ -2771,18 +2515,11 @@ namespace SimpleFastLoad.Instrumentation
             return __exception;
         }
 
-        // --- 6–8. FileSystemDataSource 写入失效点（Delete / DeleteCache / Dispose） ---
+        // --- 6–8. FileSystemDataSource 写入点（Delete / DeleteCache / Dispose）：同步 DoD 注册序 ---
 
-        private static void Delete4_Prefix(FileSystemDataSource __instance, Colossal.Hash128 guid, out ExistsWriteState __state)
+        private static void Delete4_Prefix(FileSystemDataSource __instance, Colossal.Hash128 guid)
         {
             Hit("FileSystemDataSource.Delete(4p)");
-            __state = null;
-            if (s_ShadowValidation && __instance != null)
-            {
-                __state = s_ExistsWriteStates.GetOrCreateValue(__instance);
-                Interlocked.Increment(ref __state.InFlightWrites);
-            }
-
             if (__instance is ParadoxModsDataSource)
             {
                 lock (s_RegOrderLock)
@@ -2796,26 +2533,9 @@ namespace SimpleFastLoad.Instrumentation
             }
         }
 
-        private static Exception Delete4_Finalizer(ExistsWriteState __state, Exception __exception)
-        {
-            if (__state != null)
-            {
-                Interlocked.Increment(ref __state.Version);
-                Interlocked.Decrement(ref __state.InFlightWrites);
-            }
-            return __exception;
-        }
-
-        private static void DeleteCache_Prefix(FileSystemDataSource __instance, out ExistsWriteState __state)
+        private static void DeleteCache_Prefix(FileSystemDataSource __instance)
         {
             Hit("FileSystemDataSource.DeleteCache");
-            __state = null;
-            if (s_ShadowValidation && __instance != null)
-            {
-                __state = s_ExistsWriteStates.GetOrCreateValue(__instance);
-                Interlocked.Increment(ref __state.InFlightWrites);
-            }
-
             if (__instance is ParadoxModsDataSource)
             {
                 lock (s_RegOrderLock)
@@ -2826,26 +2546,9 @@ namespace SimpleFastLoad.Instrumentation
             }
         }
 
-        private static Exception DeleteCache_Finalizer(ExistsWriteState __state, Exception __exception)
-        {
-            if (__state != null)
-            {
-                Interlocked.Increment(ref __state.Version);
-                Interlocked.Decrement(ref __state.InFlightWrites);
-            }
-            return __exception;
-        }
-
-        private static void DisposeDs_Prefix(FileSystemDataSource __instance, out ExistsWriteState __state)
+        private static void DisposeDs_Prefix(FileSystemDataSource __instance)
         {
             Hit("FileSystemDataSource.Dispose");
-            __state = null;
-            if (s_ShadowValidation && __instance != null)
-            {
-                __state = s_ExistsWriteStates.GetOrCreateValue(__instance);
-                Interlocked.Increment(ref __state.InFlightWrites);
-            }
-
             if (__instance is ParadoxModsDataSource)
             {
                 lock (s_RegOrderLock)
@@ -2854,16 +2557,6 @@ namespace SimpleFastLoad.Instrumentation
                     s_PdxRegistrationOrder.Clear();
                 }
             }
-        }
-
-        private static Exception DisposeDs_Finalizer(ExistsWriteState __state, Exception __exception)
-        {
-            if (__state != null)
-            {
-                Interlocked.Increment(ref __state.Version);
-                Interlocked.Decrement(ref __state.InFlightWrites);
-            }
-            return __exception;
         }
 
         // --- 9. FileSystemDataSource.DeleteEntry (3p) ---
@@ -3898,16 +3591,7 @@ namespace SimpleFastLoad.Instrumentation
             public long StartTimestamp;
             public PackageScope ParentPackage;
             public bool IsDirectPackageChild;
-            public ExistsWriteState WriteState;
             public Colossal.Hash128 InputGuid;
-        }
-
-        private struct ExistsCallState
-        {
-            public long StartTimestamp;
-            public ExistsWriteState WriteState;
-            public long VersionBefore;
-            public bool HadInFlightBefore;
         }
 
         private struct PdxUpdateEntryState
@@ -4126,78 +3810,6 @@ namespace SimpleFastLoad.Instrumentation
                 string endFrame = IsClosed ? _endFrame.ToString(CultureInfo.InvariantCulture) : "?";
                 return $"{Frames.Format()}, max={FormatMs(Frames.MaxMs)}, sum={FormatMs(Frames.SumMs)}, "
                     + $"span={FormatMs(spanMs)}, frames {_startFrame.ToString(CultureInfo.InvariantCulture)}->{endFrame}";
-            }
-        }
-
-        private sealed class ExistsWriteState
-        {
-            public int InFlightWrites;
-            public long Version;
-            public ExistsIndexSnapshot Snapshot;
-        }
-
-        private sealed class ExistsIndexSnapshot
-        {
-            public readonly long Version;
-            public readonly string Extension;
-            public readonly Dictionary<string, ExistsEntry> LooseMap;
-            public readonly Dictionary<PackagedEntryKey, ExistsEntry> PackagedMap;
-
-            public ExistsIndexSnapshot(
-                long version,
-                string extension,
-                Dictionary<string, ExistsEntry> looseMap,
-                Dictionary<PackagedEntryKey, ExistsEntry> packagedMap)
-            {
-                Version = version;
-                Extension = extension;
-                LooseMap = looseMap;
-                PackagedMap = packagedMap;
-            }
-        }
-
-        private readonly struct ExistsEntry
-        {
-            public readonly Colossal.Hash128 Guid;
-            public readonly int Ordinal;
-
-            public ExistsEntry(Colossal.Hash128 guid, int ordinal)
-            {
-                Guid = guid;
-                Ordinal = ordinal;
-            }
-        }
-
-        private readonly struct PackagedEntryKey : IEquatable<PackagedEntryKey>
-        {
-            public readonly string RelativePath;
-            public readonly string FileNameWithExtension;
-
-            public PackagedEntryKey(string relativePath, string fileNameWithExtension)
-            {
-                RelativePath = relativePath ?? string.Empty;
-                FileNameWithExtension = fileNameWithExtension ?? string.Empty;
-            }
-
-            public bool Equals(PackagedEntryKey other)
-            {
-                return string.Equals(RelativePath, other.RelativePath, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(FileNameWithExtension, other.FileNameWithExtension, StringComparison.OrdinalIgnoreCase);
-            }
-
-            public override bool Equals(object obj)
-            {
-                return obj is PackagedEntryKey other && Equals(other);
-            }
-
-            public override int GetHashCode()
-            {
-                unchecked
-                {
-                    int h1 = StringComparer.OrdinalIgnoreCase.GetHashCode(RelativePath);
-                    int h2 = StringComparer.OrdinalIgnoreCase.GetHashCode(FileNameWithExtension);
-                    return (h1 * 397) ^ h2;
-                }
             }
         }
 

@@ -11,6 +11,7 @@ using Game.SceneFlow;
 using HarmonyLib;
 using ICSharpCode.SharpZipLib.Zip;
 using SimpleFastLoad.Instrumentation;
+using SimpleFastLoad.Patches;
 using PdxMod = Colossal.PSI.Common.Mod;
 
 namespace SimpleFastLoad.Core
@@ -84,7 +85,11 @@ namespace SimpleFastLoad.Core
                     s_Config.EnableProbe,
                     (h, cfg) => LoadTimingProbe.Install(h, cfg));
 
-                // Phase 1 模块将在通过 M0 实测门槛后按 D7 顺序（M3→M1→M4→M2c→M2→M2b→Cache）接入
+                // Phase 1 模块按 D7 顺序（M3→M1→M4→M2c→M2→M2b→Cache）逐个接入
+                RegisterModule(
+                    ExistsIndexPatch.ModuleName,
+                    s_Config.EnableM3ExistsIndex,
+                    (h, cfg) => ExistsIndexPatch.Install(h, cfg));
 
                 AppDomain.CurrentDomain.SetData(InstalledAppDomainKey, normalizedCaller);
                 s_InstalledByThisAssembly = true;
@@ -161,6 +166,7 @@ namespace SimpleFastLoad.Core
         /// <para>
         /// 约定：Phase 1 模块任一补丁挂载失败即抛出异常（不得吞掉后继续），抛出前自行撤销事件订阅等非 Harmony 副作用；
         /// 本方法在安装前拍下本 <see cref="HarmonyId"/> 已挂补丁的快照，失败时只撤下该模块新挂的补丁，再停用该模块。
+        /// 预期内的停用（IL 指纹不符、目标缺失）抛 <see cref="ModuleGuardException"/>，只记一行 WARN、不打印调用栈（红线 7）。
         /// M0 探针按钩子逐个容错（单钩子失败只计数、不抛出），是此约定的例外。
         /// </para>
         /// </summary>
@@ -200,7 +206,14 @@ namespace SimpleFastLoad.Core
             catch (Exception ex)
             {
                 string rollback = RollbackNewPatches(before);
-                Mod.Logger.Warn($"模块 [{moduleName}] 注册失败并已自动停用（{rollback}；其余模块不受影响）: {ex}");
+                if (ex is ModuleGuardException)
+                {
+                    Mod.Logger.Warn($"模块 [{moduleName}] 已停用：{ex.Message}（{rollback}；其余模块不受影响）");
+                }
+                else
+                {
+                    Mod.Logger.Warn($"模块 [{moduleName}] 注册失败并已自动停用（{rollback}；其余模块不受影响）: {ex}");
+                }
             }
         }
 
@@ -219,7 +232,8 @@ namespace SimpleFastLoad.Core
 
             foreach (MethodBase original in s_Harmony.GetPatchedMethods())
             {
-                Patches info = Harmony.GetPatchInfo(original);
+                // 写全名：SimpleFastLoad.Patches 命名空间会遮蔽 HarmonyLib.Patches 类型
+                HarmonyLib.Patches info = Harmony.GetPatchInfo(original);
                 if (info == null)
                 {
                     continue;
