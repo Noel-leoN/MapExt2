@@ -780,11 +780,10 @@ namespace SimpleFastLoad.Instrumentation
                 new[] { typeof(int) },
                 null);
 
-            MethodInfo loadPrefabs = typeof(GameManager).GetMethod("LoadPrefabs", InstancePublic, null, new[] { typeof(IAssetDatabase) }, null);
-            s_LoadPrefabsStateMachineType = IlFingerprint.ResolveAsyncStateMachineType(loadPrefabs);
-            s_ActivatePlaysetStateMachineType = IlFingerprint.FindUniqueNestedAsyncStateMachine(
-                typeof(GameManager),
-                "OnEntryIsInActivePlaysetChanged",
+            // 与 M1 共用同一解析，第 5 节按调用方的统计与 M1 的识别口径一致
+            FrameBudgetPatch.ResolveWhitelistTypes(
+                out s_LoadPrefabsStateMachineType,
+                out s_ActivatePlaysetStateMachineType,
                 out _);
         }
 
@@ -1937,6 +1936,7 @@ namespace SimpleFastLoad.Instrumentation
             }
             sb.AppendLine($"  FrameDuration MainMenu (Idle)       : {menuIdleStr}");
             sb.AppendLine($"  FrameDuration MainMenu (Busy)       : {menuBusyStr}");
+            sb.AppendLine($"  M1 FrameBudget                      : {FrameBudgetPatch.FormatSummary()}");
             sb.AppendLine($"  WaitXFrames NonMainThread Calls     : {Interlocked.Read(ref s_WaitNonMainThreadCount)}");
             foreach (KeyValuePair<string, WaitCallerStat> kvp in s_WaitCallerStats.OrderByDescending(k => k.Value.CompletedTicks))
             {

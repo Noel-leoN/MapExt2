@@ -91,6 +91,11 @@ namespace SimpleFastLoad.Core
                     s_Config.EnableM3ExistsIndex,
                     (h, cfg) => ExistsIndexPatch.Install(h, cfg));
 
+                RegisterModule(
+                    FrameBudgetPatch.ModuleName,
+                    s_Config.EnableM1FrameBudget,
+                    (h, cfg) => FrameBudgetPatch.Install(h, cfg));
+
                 AppDomain.CurrentDomain.SetData(InstalledAppDomainKey, normalizedCaller);
                 s_InstalledByThisAssembly = true;
 
@@ -445,17 +450,20 @@ namespace SimpleFastLoad.Core
                         new[] { typeof(string), typeof(Colossal.IDictionarySource) },
                         null));
 
-                // M1 白名单状态机类型唯一性核验（递归扫描 GameManager 嵌套类型）
-                MethodInfo loadPrefabs = typeof(GameManager).GetMethod("LoadPrefabs", AllInstance, null, new[] { typeof(IAssetDatabase) }, null);
-                Type loadPrefabsSm = IlFingerprint.ResolveAsyncStateMachineType(loadPrefabs);
-                Type activateSm = IlFingerprint.FindUniqueNestedAsyncStateMachine(
-                    typeof(GameManager),
-                    "OnEntryIsInActivePlaysetChanged",
-                    out int activateMatches);
+                // M1 白名单状态机类型唯一性核验（与 M1、M0 探针共用同一解析，递归扫描 GameManager 嵌套类型）
+                FrameBudgetPatch.ResolveWhitelistTypes(out Type loadPrefabsSm, out Type activateSm, out int activateMatches);
 
                 Mod.Logger.Info(
                     $"[Diagnostics] M1 白名单状态机解析: LoadPrefabs={IlFingerprint.FormatType(loadPrefabsSm)}, "
                     + $"OnEntryIsInActivePlaysetChanged={IlFingerprint.FormatType(activateSm)} (matches={activateMatches})");
+
+                // M1 两个调用方的 MoveNext 指纹只记录、供升级时核对；M1 的守卫是其中 WaitXFrames 的位置数（见 FrameBudgetPatch）
+                LogMethodFingerprint(
+                    "M1:GameManager.LoadPrefabs.MoveNext",
+                    loadPrefabsSm?.GetMethod("MoveNext", AllInstance, null, Type.EmptyTypes, null));
+                LogMethodFingerprint(
+                    "M1:GameManager.OnEntryIsInActivePlaysetChanged.MoveNext",
+                    activateSm?.GetMethod("MoveNext", AllInstance, null, Type.EmptyTypes, null));
             }
             catch (Exception ex)
             {
