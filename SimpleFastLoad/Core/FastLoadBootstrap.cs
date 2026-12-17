@@ -101,6 +101,11 @@ namespace SimpleFastLoad.Core
                     s_Config.EnableM4LoadingScreen,
                     (h, cfg) => LoadingScreenPatch.Install(h, cfg));
 
+                RegisterModule(
+                    LocalizationBatchPatch.ModuleName,
+                    s_Config.EnableM2cLocalizationBatch,
+                    (h, cfg) => LocalizationBatchPatch.Install(h, cfg));
+
                 AppDomain.CurrentDomain.SetData(InstalledAppDomainKey, normalizedCaller);
                 s_InstalledByThisAssembly = true;
 

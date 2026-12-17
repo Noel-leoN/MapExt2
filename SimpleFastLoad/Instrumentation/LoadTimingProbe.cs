@@ -1889,6 +1889,7 @@ namespace SimpleFastLoad.Instrumentation
                 + $"postCreate={Interlocked.Read(ref s_ExistingLocalePostCreateHits)}, "
                 + $"readHeader={Interlocked.Read(ref s_ExistingLocaleReadHeaderHits)}, "
                 + $"skipped={Interlocked.Read(ref s_ExistingLocalePostCreateSkipped)}");
+            sb.AppendLine($"  M2c LocalizationBatch               : {LocalizationBatchPatch.FormatSummary()}");
 
             // 3. IsPersistent 探针
             sb.AppendLine("--- 3. FileSystemDataSource.IsPersistent (包短路门槛≥0.5s) ---");
