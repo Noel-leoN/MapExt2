@@ -44,6 +44,8 @@ namespace SimpleFastLoad.Core
         // --- Phase 1: 参数配置 ---
         public int FrameBudgetMsLoading { get; }
         public int FrameBudgetMsMenu { get; }
+
+        // M4：启动与主菜单的加载画面在调用方开始等待后再留的帧数（0–30，原版固定 30 帧），以及这两种加载画面的进度轮询间隔
         public int LoadingScreenTailFrames { get; }
         public int LoadingScreenPollIntervalMs { get; }
         public int PreparseMaxConcurrency { get; }
@@ -263,7 +265,7 @@ namespace SimpleFastLoad.Core
 
             public int FrameBudgetMsLoading { get; set; } = 150;
             public int FrameBudgetMsMenu { get; set; } = 50;
-            public int LoadingScreenTailFrames { get; set; } = 1;
+            public int LoadingScreenTailFrames { get; set; } = 3;
             public int LoadingScreenPollIntervalMs { get; set; } = 33;
             public int PreparseMaxConcurrency { get; set; } = 4;
             public int PreparseWaitTimeoutMs { get; set; } = 10000;

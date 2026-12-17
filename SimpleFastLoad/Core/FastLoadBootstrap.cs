@@ -96,6 +96,11 @@ namespace SimpleFastLoad.Core
                     s_Config.EnableM1FrameBudget,
                     (h, cfg) => FrameBudgetPatch.Install(h, cfg));
 
+                RegisterModule(
+                    LoadingScreenPatch.ModuleName,
+                    s_Config.EnableM4LoadingScreen,
+                    (h, cfg) => LoadingScreenPatch.Install(h, cfg));
+
                 AppDomain.CurrentDomain.SetData(InstalledAppDomainKey, normalizedCaller);
                 s_InstalledByThisAssembly = true;
 

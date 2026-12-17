@@ -1937,6 +1937,7 @@ namespace SimpleFastLoad.Instrumentation
             sb.AppendLine($"  FrameDuration MainMenu (Idle)       : {menuIdleStr}");
             sb.AppendLine($"  FrameDuration MainMenu (Busy)       : {menuBusyStr}");
             sb.AppendLine($"  M1 FrameBudget                      : {FrameBudgetPatch.FormatSummary()}");
+            sb.AppendLine($"  M4 LoadingScreen                    : {LoadingScreenPatch.FormatSummary()}");
             sb.AppendLine($"  WaitXFrames NonMainThread Calls     : {Interlocked.Read(ref s_WaitNonMainThreadCount)}");
             foreach (KeyValuePair<string, WaitCallerStat> kvp in s_WaitCallerStats.OrderByDescending(k => k.Value.CompletedTicks))
             {
