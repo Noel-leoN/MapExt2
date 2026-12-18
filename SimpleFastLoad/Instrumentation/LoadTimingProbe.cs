@@ -81,6 +81,7 @@ namespace SimpleFastLoad.Instrumentation
         private static FieldInfo s_LmFallbackDictField;
         private static FieldInfo s_LmLocaleInfosField;
         private static FieldInfo s_LocaleInfoSourcesField;
+        private static Action<LocalizationManager, IDictionarySource, LocalizationDictionary> s_LmLoadLocaleSource;
         private static FieldInfo s_PrefabSystemPrefabsField;
         private static FieldInfo s_PrefabSystemIndicesField;
         private static MethodInfo s_PdxUpdateEntryMethod;
@@ -763,6 +764,18 @@ namespace SimpleFastLoad.Instrumentation
             Type localeInfoType = typeof(LocalizationManager).GetNestedType("LocaleInfo", BindingFlags.NonPublic);
             s_LocaleInfoSourcesField = localeInfoType?.GetField("m_Sources", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
+            // 第 8 节"按最终语言源重新构建"基准用：逐源调原版 LoadLocaleSource 写入新建的词典
+            MethodInfo loadLocaleSource = typeof(LocalizationManager).GetMethod(
+                "LoadLocaleSource",
+                InstanceNonPublic,
+                null,
+                new[] { typeof(IDictionarySource), typeof(LocalizationDictionary) },
+                null);
+            s_LmLoadLocaleSource = loadLocaleSource != null
+                ? (Action<LocalizationManager, IDictionarySource, LocalizationDictionary>)Delegate.CreateDelegate(
+                    typeof(Action<LocalizationManager, IDictionarySource, LocalizationDictionary>), loadLocaleSource)
+                : null;
+
             s_PrefabSystemPrefabsField = typeof(PrefabSystem).GetField("m_Prefabs", InstanceNonPublic);
             s_PrefabSystemIndicesField = typeof(PrefabSystem).GetField("m_PrefabIndices", InstanceNonPublic);
 
@@ -1056,6 +1069,13 @@ namespace SimpleFastLoad.Instrumentation
 
                     // 报告与反射自检在主线程执行大量遍历与 SHA-256，标记为忙碌帧防污染 MainMenu/Booting Idle 基线
                     MarkActiveWorkFrame();
+
+                    // M2c 移除延迟重建与本回调同在下一帧、先后不定：先做掉，词典摘要与重建基准才是最终状态
+                    if (LocalizationBatchPatch.IsInstalled)
+                    {
+                        LocalizationBatchPatch.FlushPendingNow("ProbeReport");
+                    }
+
                     TryTriggerExistingLocaleSelfTest();
 
                     ParadoxModsDataSource targetDs = null;
@@ -1659,6 +1679,168 @@ namespace SimpleFastLoad.Instrumentation
             return ComputeStringSha256(sb.ToString());
         }
 
+        /// <summary>
+        /// "按最终语言源重新构建"基准（计划 DoD 移除场景）：照原版 <c>LoadLocale</c> 的顺序，在新建的词典上逐源载入回退语言，
+        /// 再逐源载入活跃语言、末尾整表并入回退词典，与实际词典逐键比较。新增与启动场景原版本身就可能不同
+        /// （回退值被后登记的源改写时，活跃词典里先前合并进去的旧值不跟着变），只作参考。
+        /// </summary>
+        private static string DescribeRebuildBaseline(
+            LocalizationManager lm,
+            LocalizationDictionary active,
+            LocalizationDictionary fallback)
+        {
+            if (s_LmLoadLocaleSource == null || s_LmLocaleInfosField == null || s_LocaleInfoSourcesField == null
+                || active == null || fallback == null)
+            {
+                return "N/A(reflection)";
+            }
+
+            long start = Stopwatch.GetTimestamp();
+            IDictionary infos = s_LmLocaleInfosField.GetValue(lm) as IDictionary;
+            LocalizationDictionary rebuiltFallback = BuildFromLocaleSources(lm, infos, fallback.localeID);
+            string fallbackResult = CompareLocalization(fallback, rebuiltFallback);
+            string activeResult;
+            if (object.ReferenceEquals(active, fallback))
+            {
+                activeResult = "same-as-fallback";
+            }
+            else
+            {
+                LocalizationDictionary rebuiltActive = BuildFromLocaleSources(lm, infos, active.localeID);
+
+                // 抑制本探针的 MergeFrom 计时，免得算进第 2 节
+                t_SuppressProbeMergeFrom++;
+                try
+                {
+                    rebuiltActive.MergeFrom(rebuiltFallback, fallback: true);
+                }
+                finally
+                {
+                    t_SuppressProbeMergeFrom--;
+                }
+
+                activeResult = CompareLocalization(active, rebuiltActive);
+            }
+
+            double tookMs = (Stopwatch.GetTimestamp() - start) * TicksToMs;
+            return $"active={activeResult}, fallback={fallbackResult}, took={FormatMs(tookMs)}";
+        }
+
+        /// <summary>
+        /// 别的 Mod 对本地化的介入：<c>LocalizationManager</c>／<c>LocalizationDictionary</c> 上不属于本 Mod 的 Harmony 补丁，
+        /// 以及 <c>onActiveDictionaryChanged</c> 的订阅方（程序集:类型.方法）。用来解释重建基准里不来自语言源的词条。
+        /// </summary>
+        private static string DescribeLocalizationHooks(LocalizationManager lm)
+        {
+            List<string> foreign = new List<string>();
+            foreach (MethodBase method in Harmony.GetAllPatchedMethods())
+            {
+                Type type = method?.DeclaringType;
+                if (type != typeof(LocalizationManager) && type != typeof(LocalizationDictionary))
+                {
+                    continue;
+                }
+
+                HarmonyLib.Patches info = Harmony.GetPatchInfo(method);
+                if (info == null)
+                {
+                    continue;
+                }
+
+                AddForeignPatches(foreign, method, "prefix", info.Prefixes);
+                AddForeignPatches(foreign, method, "postfix", info.Postfixes);
+                AddForeignPatches(foreign, method, "transpiler", info.Transpilers);
+                AddForeignPatches(foreign, method, "finalizer", info.Finalizers);
+            }
+
+            List<string> subscribers = new List<string>();
+            FieldInfo eventField = typeof(LocalizationManager).GetField("onActiveDictionaryChanged", InstanceNonPublic);
+            if (eventField?.GetValue(lm) is Delegate handlers)
+            {
+                foreach (Delegate handler in handlers.GetInvocationList())
+                {
+                    Type owner = handler.Method.DeclaringType;
+                    subscribers.Add($"{owner?.Assembly.GetName().Name ?? "?"}:{owner?.Name ?? "?"}.{handler.Method.Name}");
+                }
+            }
+
+            foreign.Sort(StringComparer.Ordinal);
+            return $"foreignPatches={foreign.Count} [{string.Join(" | ", foreign)}], "
+                + $"activeChangedSubscribers={subscribers.Count} [{string.Join(" | ", subscribers)}]";
+        }
+
+        private static void AddForeignPatches(List<string> output, MethodBase method, string kind, IEnumerable<HarmonyLib.Patch> patches)
+        {
+            foreach (HarmonyLib.Patch patch in patches)
+            {
+                if (patch?.owner == null || patch.owner.StartsWith("SimpleFastLoad", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                output.Add($"{method.DeclaringType?.Name}.{method.Name}:{kind}({patch.owner})");
+            }
+        }
+
+        private static LocalizationDictionary BuildFromLocaleSources(LocalizationManager lm, IDictionary infos, string localeId)
+        {
+            LocalizationDictionary dict = new LocalizationDictionary(localeId);
+            object info = infos != null && infos.Contains(localeId) ? infos[localeId] : null;
+            if (info != null && s_LocaleInfoSourcesField.GetValue(info) is List<IDictionarySource> sources)
+            {
+                foreach (IDictionarySource source in sources.ToArray())
+                {
+                    s_LmLoadLocaleSource(lm, source, dict);
+                }
+            }
+
+            return dict;
+        }
+
+        private static string CompareLocalization(LocalizationDictionary actual, LocalizationDictionary rebuilt)
+        {
+            const int MaxListedKeys = 20;
+            int onlyActual = 0;
+            int onlyRebuilt = 0;
+            int valueDiff = 0;
+
+            // 列出前若干个不一致的键（按键排序）：+ 只在实际词典里，- 只在重建结果里，~ 值不同
+            List<string> listed = new List<string>();
+            foreach (KeyValuePair<string, string> entry in actual.entries)
+            {
+                if (!rebuilt.TryGetValue(entry.Key, out string value))
+                {
+                    onlyActual++;
+                    listed.Add("+" + entry.Key);
+                }
+                else if (!string.Equals(value, entry.Value, StringComparison.Ordinal))
+                {
+                    valueDiff++;
+                    listed.Add("~" + entry.Key);
+                }
+            }
+
+            foreach (string key in rebuilt.entryIDs)
+            {
+                if (!actual.ContainsID(key))
+                {
+                    onlyRebuilt++;
+                    listed.Add("-" + key);
+                }
+            }
+
+            if (onlyActual == 0 && onlyRebuilt == 0 && valueDiff == 0)
+            {
+                return $"match({actual.entryCount})";
+            }
+
+            listed.Sort((a, b) => string.CompareOrdinal(a.Substring(1), b.Substring(1)));
+            string keys = string.Join(" | ", listed.Take(MaxListedKeys))
+                + (listed.Count > MaxListedKeys ? $" | …共 {listed.Count} 个" : string.Empty);
+            return $"DIFF(actual={actual.entryCount}, rebuilt={rebuilt.entryCount}, onlyActual={onlyActual}, "
+                + $"onlyRebuilt={onlyRebuilt}, valueDiff={valueDiff}, keys=[{keys}])";
+        }
+
         private static int TryGetPrefabSystemCount()
         {
             if (!MainThreadDispatcher.isMainThread)
@@ -2032,6 +2214,28 @@ namespace SimpleFastLoad.Instrumentation
             catch (Exception ex)
             {
                 sb.AppendLine($"  Localization Digests : ERROR({ex.Message})");
+            }
+
+            // 移除场景的验收基准（计划 DoD）：按当前各语言源列表从头重建一份再逐键比；退出时不算
+            if (isMain && lm != null && !string.Equals(trigger, "Uninstall", StringComparison.Ordinal))
+            {
+                try
+                {
+                    sb.AppendLine("  Localization Rebuild : " + DescribeRebuildBaseline(lm, activeDict, fallbackDict));
+                }
+                catch (Exception ex)
+                {
+                    sb.AppendLine($"  Localization Rebuild : ERROR({ex.GetType().Name}: {ex.Message})");
+                }
+
+                try
+                {
+                    sb.AppendLine("  Localization Hooks   : " + DescribeLocalizationHooks(lm));
+                }
+                catch (Exception ex)
+                {
+                    sb.AppendLine($"  Localization Hooks   : ERROR({ex.GetType().Name}: {ex.Message})");
+                }
             }
 
             // 9. 补丁命中计数确认（防内联静默失效）

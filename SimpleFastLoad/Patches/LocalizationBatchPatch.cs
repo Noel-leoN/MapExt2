@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -9,6 +10,7 @@ using System.Reflection.Emit;
 using System.Text;
 using System.Threading;
 using Colossal;
+using Colossal.Core;
 using Colossal.IO.AssetDatabase;
 using Colossal.Localization;
 using HarmonyLib;
@@ -17,7 +19,8 @@ using SimpleFastLoad.Core;
 namespace SimpleFastLoad.Patches
 {
     /// <summary>
-    /// M2c：PDX Mod 语言文件登记加速（计划 §4 1.4、红线 9、D9 ①）。三项改动都不改变词典内容。
+    /// M2c：PDX Mod 语言文件登记与移除加速（计划 §4 1.4、1.4b，红线 9、D9 ①）。
+    /// 新增与启动场景不改变词典内容；移除场景的词典与"按最终语言源重新构建"一致。
     /// <para>
     /// ① 回退语言源增量合并：界面语言不是回退语言（en-US）时，原版每登记一个回退语言源，都把整个回退词典 <c>MergeFrom</c>
     /// 进活跃词典（<c>TryAdd</c>，已有的键不覆盖），9 个地区包约 2,100 次、每次遍历十余万个键。回退词典原有的键此前都已合并进活跃词典，
@@ -26,16 +29,22 @@ namespace SimpleFastLoad.Patches
     /// </para>
     /// <para>
     /// ② 活跃词典变更通知合并：在 <c>ParadoxModsDataSource</c> 的 <c>PopulateFromDirectory</c>（同步方法）里，
-    /// 活跃语言源登记后的通知先记下，退出时补发 1 次；订阅方（界面绑定、PDX 模组界面语言等）只看到最终状态。
+    /// 活跃语言源登记后的通知先记下，与移除后的重建通知一起在下一帧补发 1 次；订阅方（界面绑定、PDX 模组界面语言等）只看到最终状态。
     /// </para>
     /// <para>
     /// ③ 新建语言资产跳过重复读头：工厂新建资产时先 <c>AddAsset</c>（通知链里取 <c>localeId</c> 已读过一次表头），
     /// 紧接着 <c>PostCreate</c> 又无条件重读。只在同一次 PDX 13 参 <c>AddEntry</c> 内、首次读头成功后紧跟的那次 <c>PostCreate</c> 跳过。
     /// </para>
     /// <para>
+    /// ④ 移除语言源延迟重建（1.4b）：停用地区包时原版每移除一个活跃或回退语言源，都清空并重建整本词典（活跃分支还发通知），
+    /// 切回轻播放集约 2,600 次、二三十秒。改为在 PDX 删除条目（3 参 <c>DeleteEntry</c>，<c>Deleted</c>、不删盘）的作用域里
+    /// 只把源移出列表并记下哪本词典脏了，到下一帧，或在登记新源、扫描目录、启用条目、切换或重载语言、作用域外移除之前，
+    /// 统一按"先回退词典、后活跃词典"重建 1 次并补发 1 次通知。
+    /// </para>
+    /// <para>
     /// 实现：转译 <c>AddSourceInternal</c>，只换掉回退分支的 <c>LoadLocaleSource</c>、<c>AddMissingEntriesFromFallback</c>
     /// 与活跃分支的 <c>NotifyActiveDictionaryChanged</c> 三处调用，其余照原版执行；回退源写入的键由 <c>LocalizationDictionary.Add</c>
-    /// 后缀记下。移除语言源的延迟重建（计划 1.4 第三项）不在本模块。
+    /// 后缀记下。移除由 <c>RemoveSource</c> 前缀在删除作用域内接管，重建调用原版 <c>LoadLocale</c>。
     /// </para>
     /// </summary>
     public static class LocalizationBatchPatch
@@ -50,6 +59,9 @@ namespace SimpleFastLoad.Patches
         // 1.7.0f 基线：0.3 起每局启动诊断一致（SimpleFastLoad.log 的 [IlFingerprint] M2c 行）
         private const string ExpectedAddSourceInternalSha256 = "c837aa5fd1195ecc57885f855c312bc96b29a83f1d2dd81b37befc47dbbba51a";
         private const string ExpectedPostCreateSha256 = "19d3223849bcd13defbb8d8b7c82076404cb3e8070784c7bbddd0df003d21b4b";
+
+        // 1.4b：删除作用域内由前缀接管 RemoveSource 的移除与分支判断，原方法有改动即停用（基线同为 0.3 起的 [IlFingerprint] 行）
+        private const string ExpectedRemoveSourceSha256 = "fc327f4ab0ca1e97f80f5de5ab9faab93727fc41daba76022c6c5d38459787f5";
 
         private const BindingFlags InstancePublic = BindingFlags.Instance | BindingFlags.Public;
         private const BindingFlags InstanceNonPublic = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -75,6 +87,9 @@ namespace SimpleFastLoad.Patches
         private static Action<LocalizationManager, IDictionarySource, LocalizationDictionary> s_LoadLocaleSource;
         private static Action<LocalizationManager, LocalizationDictionary> s_AddMissingEntriesFromFallback;
         private static Action<LocalizationManager> s_NotifyActiveDictionaryChanged;
+        private static FieldInfo s_LocaleInfosField;
+        private static FieldInfo s_LocaleInfoSourcesField;
+        private static MethodInfo s_LoadLocaleMethod;
 
         // --- 增量合并的前提：回退词典的键都已在活跃词典里（锁内读写；原版本身同一时刻只在一个线程上改词典） ---
         private static readonly object s_SyncLock = new object();
@@ -90,9 +105,22 @@ namespace SimpleFastLoad.Patches
         [ThreadStatic] private static LocalizationDictionary t_PendingMergeFallback;
         [ThreadStatic] private static List<string> t_PendingMergeKeys;
 
-        // 通知合并：本线程上 PDX PopulateFromDirectory 的嵌套深度，以及待补发通知的管理器
+        // 通知合并：本线程上 PDX PopulateFromDirectory 的嵌套深度；各线程合计（下一帧重建据此避开别的线程正在登记的词典）
         [ThreadStatic] private static int t_NotifyScopeDepth;
-        [ThreadStatic] private static LocalizationManager t_PendingNotify;
+        private static int s_PdxScopesActive;
+
+        // 下一帧统一补发：待补发通知的管理器、下一帧回调是否已登记
+        private static LocalizationManager s_PendingNotify;
+        private static int s_NextFrameScheduled;
+        private static readonly Func<bool> s_NextFrameUpdater = OnNextFrame;
+
+        // 移除延迟重建（1.4b）：本线程上 PDX 删除作用域的嵌套深度；脏标志锁内读写，s_DirtyFlag 供无锁快速判断
+        [ThreadStatic] private static int t_DeleteScopeDepth;
+        private static readonly object s_DirtyLock = new object();
+        private static LocalizationManager s_DirtyManager;
+        private static bool s_FallbackDirty;
+        private static bool s_ActiveDirty;
+        private static int s_DirtyFlag;
 
         // 读头去重：本线程上 PDX 13 参 AddEntry 的嵌套深度，以及首次读头成功、等待紧跟的 PostCreate 的资产
         [ThreadStatic] private static int t_PdxAddEntryDepth;
@@ -113,8 +141,19 @@ namespace SimpleFastLoad.Patches
         private static long s_NotifyErrors;
         private static long s_HeaderSlots;
         private static long s_PostCreateSkipped;
+        private static long s_RemoveDeferredActive;
+        private static long s_RemoveDeferredFallback;
+        private static long s_Flushes;
+        private static long s_FlushRebuildsFallback;
+        private static long s_FlushRebuildsActive;
+        private static long s_FlushTicks;
+        private static long s_FlushPostponed;
+        private static long s_NextFrameRuns;
+        private static long s_DirtyClearedByReload;
         private static long s_Errors;
         private static readonly ConcurrentDictionary<string, long> s_FullMergeReasons
+            = new ConcurrentDictionary<string, long>(StringComparer.Ordinal);
+        private static readonly ConcurrentDictionary<string, long> s_FlushReasons
             = new ConcurrentDictionary<string, long>(StringComparer.Ordinal);
 
         /// <summary>
@@ -128,8 +167,9 @@ namespace SimpleFastLoad.Patches
 
         /// <summary>
         /// 安装 M2c 补丁并返回卸载清理委托。
-        /// 补丁目标或私有成员缺失、<c>AddSourceInternal</c>／<c>LocaleAsset.PostCreate</c> 的 IL 指纹不符、转译点布局与 1.7.0f 不同时
-        /// 抛出 <see cref="ModuleGuardException"/>（引导器只记一行 WARN 并停用本模块）；其余挂载失败照常抛出，由引导器撤下已挂上的补丁。
+        /// 补丁目标或私有成员缺失、<c>AddSourceInternal</c>／<c>RemoveSource</c>／<c>LocaleAsset.PostCreate</c> 的 IL 指纹不符、
+        /// 转译点布局与 1.7.0f 不同时抛出 <see cref="ModuleGuardException"/>（引导器只记一行 WARN 并停用本模块）；
+        /// 其余挂载失败照常抛出，由引导器撤下已挂上的补丁。
         /// </summary>
         public static Action Install(Harmony harmony, FastLoadConfig config)
         {
@@ -173,6 +213,30 @@ namespace SimpleFastLoad.Patches
             FieldInfo fallbackField = typeof(LocalizationManager).GetField("m_FallbackDictionary", InstanceNonPublic);
             FieldInfo suppressField = typeof(LocalizationManager).GetField("m_SuppressEvents", InstanceNonPublic);
 
+            // 1.4b 移除延迟重建：删除作用域（3 参 DeleteEntry，避开 1 参重载与 IL 很短的 RemoveEntry）、接管点与各刷新点
+            MethodInfo deleteEntry = typeof(FileSystemDataSource).GetMethod(
+                "DeleteEntry",
+                InstanceNonPublic,
+                null,
+                new[] { typeof(DataSourceModification), typeof(Colossal.Hash128), typeof(bool) },
+                null);
+            MethodInfo removeSource = typeof(LocalizationManager).GetMethod(
+                "RemoveSource", InstancePublic, null, new[] { typeof(string), typeof(IDictionarySource) }, null);
+            MethodInfo clear = typeof(LocalizationManager).GetMethod("Clear", InstanceNonPublic, null, Type.EmptyTypes, null);
+            MethodInfo setActiveLocale = typeof(LocalizationManager).GetMethod(
+                "SetActiveLocale", InstancePublic, null, new[] { typeof(string) }, null);
+            MethodInfo reloadActiveLocale = typeof(LocalizationManager).GetMethod(
+                "ReloadActiveLocale", InstancePublic, null, Type.EmptyTypes, null);
+            MethodInfo removeLocale = typeof(LocalizationManager).GetMethod(
+                "RemoveLocale", InstancePublic, null, new[] { typeof(string) }, null);
+            MethodInfo activateEntries = typeof(ParadoxModsDataSource).GetMethod(
+                "InvokeOnEntryIsInActivePlaysetChanged",
+                InstancePublic,
+                null,
+                new[] { typeof(IReadOnlyCollection<Colossal.Hash128>), typeof(bool) },
+                null);
+            FieldInfo localeInfosField = typeof(LocalizationManager).GetField("m_LocaleInfos", InstanceNonPublic);
+
             RequireTarget(addSourceInternal, "LocalizationManager.AddSourceInternal(string, IDictionarySource)");
             RequireTarget(loadLocaleSource, "LocalizationManager.LoadLocaleSource(IDictionarySource, LocalizationDictionary)");
             RequireTarget(addMissing, "LocalizationManager.AddMissingEntriesFromFallback(LocalizationDictionary)");
@@ -183,6 +247,13 @@ namespace SimpleFastLoad.Patches
             RequireTarget(addEntry, "FileSystemDataSource.AddEntry(13p)");
             RequireTarget(readHeader, "LocaleAsset.ReadHeader()");
             RequireTarget(postCreate, "LocaleAsset.PostCreate()");
+            RequireTarget(deleteEntry, "FileSystemDataSource.DeleteEntry(DataSourceModification, Hash128, bool)");
+            RequireTarget(removeSource, "LocalizationManager.RemoveSource(string, IDictionarySource)");
+            RequireTarget(clear, "LocalizationManager.Clear()");
+            RequireTarget(setActiveLocale, "LocalizationManager.SetActiveLocale(string)");
+            RequireTarget(reloadActiveLocale, "LocalizationManager.ReloadActiveLocale()");
+            RequireTarget(removeLocale, "LocalizationManager.RemoveLocale(string)");
+            RequireTarget(activateEntries, "ParadoxModsDataSource.InvokeOnEntryIsInActivePlaysetChanged(IReadOnlyCollection<Hash128>, bool)");
             if (postCreate.DeclaringType != typeof(LocaleAsset))
             {
                 throw new ModuleGuardException("LocaleAsset 不再重写 PostCreate，M2c 不启用");
@@ -198,9 +269,24 @@ namespace SimpleFastLoad.Patches
                 throw new ModuleGuardException("私有字段 LocalizationManager.m_SuppressEvents 缺失或类型不符，M2c 不启用");
             }
 
-            // === IL 指纹（D12）：AddSourceInternal 被转译、PostCreate 会被跳过，原方法有改动即停用 ===
+            // LocaleInfo 是私有嵌套类型：以 LoadLocale 的第一个参数为准，m_LocaleInfos 与 m_Sources 的类型都要对得上
+            Type localeInfoType = loadLocale.GetParameters()[0].ParameterType;
+            FieldInfo sourcesField = localeInfoType.GetField("m_Sources", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (localeInfosField == null
+                || localeInfosField.FieldType != typeof(Dictionary<,>).MakeGenericType(typeof(string), localeInfoType))
+            {
+                throw new ModuleGuardException("私有字段 LocalizationManager.m_LocaleInfos 缺失或类型不符，M2c 不启用");
+            }
+
+            if (sourcesField == null || sourcesField.FieldType != typeof(List<IDictionarySource>))
+            {
+                throw new ModuleGuardException("LocaleInfo.m_Sources 缺失或类型不符，M2c 不启用");
+            }
+
+            // === IL 指纹（D12）：AddSourceInternal 被转译、PostCreate 会被跳过、RemoveSource 在删除作用域内被接管，原方法有改动即停用 ===
             RequireFingerprint(addSourceInternal, ExpectedAddSourceInternalSha256, "LocalizationManager.AddSourceInternal");
             RequireFingerprint(postCreate, ExpectedPostCreateSha256, "LocaleAsset.PostCreate");
+            RequireFingerprint(removeSource, ExpectedRemoveSourceSha256, "LocalizationManager.RemoveSource");
 
             // === 转译点：活跃分支载入、通知，回退分支载入、合并，依次各一处 ===
             List<CodeInstruction> original;
@@ -238,8 +324,11 @@ namespace SimpleFastLoad.Patches
             s_LoadLocaleSource = loadLocaleSourceCall;
             s_AddMissingEntriesFromFallback = addMissingCall;
             s_NotifyActiveDictionaryChanged = notifyCall;
+            s_LocaleInfosField = localeInfosField;
+            s_LocaleInfoSourcesField = sourcesField;
+            s_LoadLocaleMethod = loadLocale;
 
-            // === 挂载：先挂只观察的补丁，最后挂改变行为的 PostCreate 前缀与 AddSourceInternal 转译 ===
+            // === 挂载：先挂只观察或没有脏标志时不动作的补丁，最后挂改变行为的 PostCreate 前缀、AddSourceInternal 转译与 RemoveSource 接管 ===
             harmony.Patch(
                 dictionaryAdd,
                 postfix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(DictionaryAdd_Postfix)));
@@ -259,6 +348,27 @@ namespace SimpleFastLoad.Patches
                 readHeader,
                 prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(ReadHeader_Prefix)),
                 postfix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(ReadHeader_Postfix)));
+            harmony.Patch(
+                deleteEntry,
+                prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(DeleteEntry_Prefix)),
+                finalizer: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(DeleteEntry_Finalizer)));
+            harmony.Patch(
+                clear,
+                prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(Clear_Prefix)));
+
+            // 刷新点：优先级最高，后面的前缀（含探针的影子校验）看到的已是重建后的词典
+            harmony.Patch(
+                setActiveLocale,
+                prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(SetActiveLocale_Prefix)) { priority = Priority.First });
+            harmony.Patch(
+                reloadActiveLocale,
+                prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(ReloadActiveLocale_Prefix)) { priority = Priority.First });
+            harmony.Patch(
+                removeLocale,
+                prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(RemoveLocale_Prefix)) { priority = Priority.First });
+            harmony.Patch(
+                activateEntries,
+                prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(ActivateEntries_Prefix)) { priority = Priority.First });
 
             // 优先级最低：探针的计时前缀先执行；别的前缀若已决定跳过原方法，本前缀也随之不执行（Harmony 2.2.2 PrefixAffectsOriginal）
             harmony.Patch(
@@ -266,11 +376,13 @@ namespace SimpleFastLoad.Patches
                 prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(PostCreate_Prefix)) { priority = Priority.Last },
                 finalizer: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(PostCreate_Finalizer)));
 
+            // 刷新点前缀与转译同一次挂载，免得重新转译一遍
             s_InstallingTranspiler = true;
             try
             {
                 harmony.Patch(
                     addSourceInternal,
+                    prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(AddSourceInternal_Prefix)) { priority = Priority.First },
                     transpiler: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(AddSourceInternal_Transpiler)));
             }
             finally
@@ -278,12 +390,17 @@ namespace SimpleFastLoad.Patches
                 s_InstallingTranspiler = false;
             }
 
+            // 接管放在最后、优先级最低：别的 Mod 的前缀先执行，它们若已跳过原方法，本前缀也不执行
+            harmony.Patch(
+                removeSource,
+                prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(RemoveSource_Prefix)) { priority = Priority.Last });
+
             s_Active = true;
             s_Installed = true;
 
             Mod.Logger.Info(
-                "[M2c] 已安装：回退语言源改为增量合并、PDX PopulateFromDirectory 内活跃词典变更通知合并为至多 1 次、"
-                + "新建语言资产跳过 PostCreate 的重复读头；移除语言源仍走原版");
+                "[M2c] 已安装：回退语言源改为增量合并、PDX 目录扫描内的活跃词典变更通知并到下一帧补发、"
+                + "新建语言资产跳过 PostCreate 的重复读头、PDX 删除条目时移除的语言源推迟到下一帧统一重建 1 次");
 
             return () =>
             {
@@ -299,7 +416,8 @@ namespace SimpleFastLoad.Patches
         // === 报告输出（供 M0 报告第 2 节与卸载汇总） ===
 
         /// <summary>
-        /// 一行统计摘要：回退源登记与两种合并的次数、记录与补入的键数、合并耗时、通知的推迟／补发／直发次数、跳过的读头次数与异常。
+        /// 一行统计摘要：回退源登记与两种合并的次数、记录与补入的键数、合并耗时、通知的推迟／补发／直发次数、跳过的读头次数、
+        /// 推迟的移除（按活跃／回退分支）、统一重建的次数与触发点、重建耗时、下一帧回调与异常。
         /// </summary>
         public static string FormatSummary()
         {
@@ -309,26 +427,34 @@ namespace SimpleFastLoad.Patches
             }
 
             double mergeMs = Interlocked.Read(ref s_MergeTicks) * TicksToMs;
+            double flushMs = Interlocked.Read(ref s_FlushTicks) * TicksToMs;
+            string pendingDirty = Volatile.Read(ref s_DirtyFlag) != 0 ? ", pendingDirty=True" : string.Empty;
             return $"fallbackLoads={Interlocked.Read(ref s_FallbackLoads)}, "
-                + $"merges={Interlocked.Read(ref s_IncrementalMerges)}/{Interlocked.Read(ref s_FullMerges)}{FormatFullMergeReasons()}, "
+                + $"merges={Interlocked.Read(ref s_IncrementalMerges)}/{Interlocked.Read(ref s_FullMerges)}{FormatReasons(s_FullMergeReasons)}, "
                 + $"keys={Interlocked.Read(ref s_KeysRecorded)}/{Interlocked.Read(ref s_KeysAdded)}, "
                 + $"mergeMs={mergeMs.ToString("F2", CultureInfo.InvariantCulture)}, "
                 + $"notify=deferred {Interlocked.Read(ref s_NotifyDeferred)}/emitted {Interlocked.Read(ref s_NotifyEmitted)}/direct {Interlocked.Read(ref s_NotifyDirect)}"
                 + $" (vanillaSuppressed={Interlocked.Read(ref s_NotifyVanillaSuppressed)}, errors={Interlocked.Read(ref s_NotifyErrors)}), "
                 + $"postCreateSkipped={Interlocked.Read(ref s_PostCreateSkipped)}/{Interlocked.Read(ref s_HeaderSlots)}, "
                 + $"fallbackRebuilds={Interlocked.Read(ref s_FallbackRebuilds)}, "
+                + $"removeDeferred=active {Interlocked.Read(ref s_RemoveDeferredActive)}/fallback {Interlocked.Read(ref s_RemoveDeferredFallback)}, "
+                + $"flushes={Interlocked.Read(ref s_Flushes)}{FormatReasons(s_FlushReasons)}"
+                + $" (rebuilds F {Interlocked.Read(ref s_FlushRebuildsFallback)}/active {Interlocked.Read(ref s_FlushRebuildsActive)}, "
+                + $"flushMs={flushMs.ToString("F2", CultureInfo.InvariantCulture)}), "
+                + $"nextFrame={Interlocked.Read(ref s_NextFrameRuns)} (postponed={Interlocked.Read(ref s_FlushPostponed)}), "
+                + $"reloadCleared={Interlocked.Read(ref s_DirtyClearedByReload)}{pendingDirty}, "
                 + $"errors={Interlocked.Read(ref s_Errors)}, disabled={Volatile.Read(ref s_Disabled) != 0}";
         }
 
-        private static string FormatFullMergeReasons()
+        private static string FormatReasons(ConcurrentDictionary<string, long> reasons)
         {
-            if (s_FullMergeReasons.IsEmpty)
+            if (reasons.IsEmpty)
             {
                 return string.Empty;
             }
 
             StringBuilder sb = new StringBuilder(64);
-            foreach (KeyValuePair<string, long> kvp in s_FullMergeReasons
+            foreach (KeyValuePair<string, long> kvp in reasons
                 .OrderByDescending(k => k.Value)
                 .ThenBy(k => k.Key, StringComparer.Ordinal))
             {
@@ -550,10 +676,263 @@ namespace SimpleFastLoad.Patches
 
         private static void DisableForSession(Exception ex)
         {
+            // 反射调用 LoadLocale 的异常包在 TargetInvocationException 里
+            Exception root = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
             Interlocked.Increment(ref s_Errors);
             if (Interlocked.CompareExchange(ref s_Disabled, 1, 0) == 0)
             {
-                Mod.Logger.Warn($"[M2c] 运行期异常，本会话停用 M2c、交回原版：{ex.GetType().Name}: {ex.Message}");
+                Mod.Logger.Warn($"[M2c] 运行期异常，本会话停用 M2c、交回原版：{root.GetType().Name}: {root.Message}");
+            }
+        }
+
+        // === 移除延迟重建与下一帧统一补发（1.4b） ===
+
+        /// <summary>
+        /// 立即做掉推迟的重建（重建后的通知仍在下一帧补发）。探针出报告、算词典摘要前调用，免得与下一帧回调的先后不定。
+        /// </summary>
+        public static void FlushPendingNow(string reason)
+        {
+            FlushIfDirty(reason);
+        }
+
+        private static bool HasDirty()
+        {
+            return Volatile.Read(ref s_DirtyFlag) != 0;
+        }
+
+        /// <summary>
+        /// 刷新点：有推迟的移除时按最终语言源重建 1 次，通知留到下一帧补发。不论本模块是否已停用都要做（脏标志只会由本模块产生）。
+        /// </summary>
+        private static void FlushIfDirty(string reason)
+        {
+            if (!HasDirty())
+            {
+                return;
+            }
+
+            LocalizationManager rebuilt = FlushCore(reason);
+            if (rebuilt != null)
+            {
+                RequestNotify(rebuilt);
+            }
+        }
+
+        /// <summary>
+        /// 取走并清除脏标志后重建：回退词典脏时先重建回退词典，活跃词典另有对象时连带重建（只重建回退词典会让活跃词典
+        /// 残留被删源的回退词条，不符移除基准）；只有活跃词典脏时只重建活跃词典（英文界面二者同一对象，也只重建 1 次）。
+        /// 先清标志再重建：订阅方在通知回调里同步调用 <c>RemoveSource</c>／<c>AddSource</c> 时不会重入同一次刷新。
+        /// 重建调用原版 <c>LoadLocale</c>，增量合并的前提随其前后缀更新。返回重建过词典的管理器，没有可做的返回 <c>null</c>。
+        /// </summary>
+        private static LocalizationManager FlushCore(string reason)
+        {
+            LocalizationManager manager;
+            bool fallbackDirty;
+            bool activeDirty;
+            lock (s_DirtyLock)
+            {
+                manager = s_DirtyManager;
+                fallbackDirty = s_FallbackDirty;
+                activeDirty = s_ActiveDirty;
+                s_DirtyManager = null;
+                s_FallbackDirty = false;
+                s_ActiveDirty = false;
+                Volatile.Write(ref s_DirtyFlag, 0);
+            }
+
+            if (manager == null || (!fallbackDirty && !activeDirty))
+            {
+                return null;
+            }
+
+            long start = Stopwatch.GetTimestamp();
+            try
+            {
+                LocalizationDictionary fallback = (LocalizationDictionary)s_FallbackField.GetValue(manager);
+                LocalizationDictionary active = manager.activeDictionary;
+                bool activeIsFallback = object.ReferenceEquals(active, fallback);
+                IDictionary infos = (IDictionary)s_LocaleInfosField.GetValue(manager);
+
+                if ((fallbackDirty || activeIsFallback) && Rebuild(manager, infos, fallback))
+                {
+                    Interlocked.Increment(ref s_FlushRebuildsFallback);
+                }
+
+                if (!activeIsFallback && Rebuild(manager, infos, active))
+                {
+                    Interlocked.Increment(ref s_FlushRebuildsActive);
+                }
+
+                Interlocked.Increment(ref s_Flushes);
+                s_FlushReasons.AddOrUpdate(reason, 1, (_, count) => count + 1);
+            }
+            catch (Exception ex)
+            {
+                // 重建中途出错：后续移除交回原版；词典可能只重建了一部分，照样补发通知让订阅方重读
+                DisableForSession(ex);
+            }
+            finally
+            {
+                Interlocked.Add(ref s_FlushTicks, Stopwatch.GetTimestamp() - start);
+            }
+
+            return manager;
+        }
+
+        /// <summary>
+        /// 照原版 <c>RemoveSource</c> 的做法整本重建：<c>Clear()</c> 后 <c>LoadLocale(info, target)</c>。该语言已不在列表中时不动。
+        /// </summary>
+        private static bool Rebuild(LocalizationManager manager, IDictionary infos, LocalizationDictionary target)
+        {
+            // Dictionary<string, LocaleInfo> 的非泛型索引器缺键时返回 null
+            object info = target != null ? infos[target.localeID] : null;
+            if (info == null)
+            {
+                return false;
+            }
+
+            target.Clear();
+            s_LoadLocaleMethod.Invoke(manager, new object[] { info, target });
+            return true;
+        }
+
+        /// <summary>
+        /// 删除作用域内接管的移除：记下哪本词典脏了，登记下一帧回调。
+        /// </summary>
+        private static void MarkDirty(LocalizationManager manager, bool fallbackBranch)
+        {
+            LocalizationManager other = Volatile.Read(ref s_DirtyManager);
+            if (other != null && !object.ReferenceEquals(other, manager))
+            {
+                // 另一个管理器的先做掉（实际只有 GameManager 的一个）
+                FlushIfDirty("OtherManager");
+            }
+
+            lock (s_DirtyLock)
+            {
+                s_DirtyManager = manager;
+                if (fallbackBranch)
+                {
+                    s_FallbackDirty = true;
+                }
+                else
+                {
+                    s_ActiveDirty = true;
+                }
+
+                Volatile.Write(ref s_DirtyFlag, 1);
+            }
+
+            ScheduleNextFrame();
+        }
+
+        /// <summary>
+        /// 记下待补发的通知并登记下一帧回调。原版批量重载中（<c>m_SuppressEvents</c>）照原版不发也不记，返回 <c>false</c>。
+        /// </summary>
+        private static bool RequestNotify(LocalizationManager manager)
+        {
+            if ((bool)s_SuppressEventsField.GetValue(manager))
+            {
+                Interlocked.Increment(ref s_NotifyVanillaSuppressed);
+                return false;
+            }
+
+            LocalizationManager previous = Interlocked.Exchange(ref s_PendingNotify, manager);
+            if (previous != null && !object.ReferenceEquals(previous, manager))
+            {
+                // 不同的管理器各自补发（实际只有 GameManager 的一个）
+                EmitNotify(previous);
+            }
+
+            ScheduleNextFrame();
+            return true;
+        }
+
+        private static void ScheduleNextFrame()
+        {
+            if (Interlocked.CompareExchange(ref s_NextFrameScheduled, 1, 0) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                // RunOnMainThread 在主线程上同步执行，等于逐条重建，只能用 RegisterUpdater（ConcurrentDictionary，任意线程可登记）
+                MainThreadDispatcher.RegisterUpdater(s_NextFrameUpdater);
+            }
+            catch (Exception ex)
+            {
+                // 登记失败：脏标志与待补发通知留给下一个刷新点
+                Interlocked.Exchange(ref s_NextFrameScheduled, 0);
+                DisableForSession(ex);
+            }
+        }
+
+        /// <summary>
+        /// 下一帧回调（主线程，<c>GameManager.Update</c> 末尾的 <c>UpdateUpdaters</c>）：重建推迟的移除并补发 1 次通知。
+        /// 别的线程正在 PDX 目录扫描里登记语言源时本帧不动词典（只发已记下的通知），留着下一帧再试。
+        /// 不向外抛异常（<c>UpdateUpdaters</c> 遇异常会中断本帧其余回调），返回 <c>true</c> 即注销。
+        /// </summary>
+        private static bool OnNextFrame()
+        {
+            try
+            {
+                Interlocked.Increment(ref s_NextFrameRuns);
+                if (HasDirty() && Volatile.Read(ref s_PdxScopesActive) > 0)
+                {
+                    Interlocked.Increment(ref s_FlushPostponed);
+                    EmitPendingNotify(null);
+                    return false;
+                }
+
+                // 先清登记标志：重建与补发途中新来的请求另行登记，不会漏
+                Interlocked.Exchange(ref s_NextFrameScheduled, 0);
+                EmitPendingNotify(FlushCore("NextFrame"));
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Exchange(ref s_NextFrameScheduled, 0);
+                DisableForSession(ex);
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 补发待补发的通知；<paramref name="rebuilt"/> 为本回调刚重建过词典的管理器，与待补发的是同一个时只发 1 次。
+        /// </summary>
+        private static void EmitPendingNotify(LocalizationManager rebuilt)
+        {
+            LocalizationManager pending = Interlocked.Exchange(ref s_PendingNotify, null);
+            if (rebuilt != null && !object.ReferenceEquals(rebuilt, pending))
+            {
+                EmitNotify(rebuilt);
+            }
+
+            if (pending != null)
+            {
+                EmitNotify(pending);
+            }
+        }
+
+        private static void EmitNotify(LocalizationManager manager)
+        {
+            try
+            {
+                if ((bool)s_SuppressEventsField.GetValue(manager))
+                {
+                    // 原版批量重载中：重载结束时原版自己会发
+                    Interlocked.Increment(ref s_NotifyVanillaSuppressed);
+                    return;
+                }
+
+                s_NotifyActiveDictionaryChanged(manager);
+                Interlocked.Increment(ref s_NotifyEmitted);
+            }
+            catch (Exception ex)
+            {
+                // 订阅方的异常只记录，不影响别的回调
+                Interlocked.Increment(ref s_NotifyErrors);
+                Mod.Logger.Warn($"[M2c] 补发活跃词典变更通知时订阅方出错：{ex}");
             }
         }
 
@@ -573,16 +952,37 @@ namespace SimpleFastLoad.Patches
             Interlocked.Exchange(ref s_NotifyErrors, 0);
             Interlocked.Exchange(ref s_HeaderSlots, 0);
             Interlocked.Exchange(ref s_PostCreateSkipped, 0);
+            Interlocked.Exchange(ref s_RemoveDeferredActive, 0);
+            Interlocked.Exchange(ref s_RemoveDeferredFallback, 0);
+            Interlocked.Exchange(ref s_Flushes, 0);
+            Interlocked.Exchange(ref s_FlushRebuildsFallback, 0);
+            Interlocked.Exchange(ref s_FlushRebuildsActive, 0);
+            Interlocked.Exchange(ref s_FlushTicks, 0);
+            Interlocked.Exchange(ref s_FlushPostponed, 0);
+            Interlocked.Exchange(ref s_NextFrameRuns, 0);
+            Interlocked.Exchange(ref s_DirtyClearedByReload, 0);
             Interlocked.Exchange(ref s_Errors, 0);
             Interlocked.Exchange(ref s_Disabled, 0);
             Interlocked.Exchange(ref s_RecordingDepth, 0);
+            Interlocked.Exchange(ref s_PdxScopesActive, 0);
+            Interlocked.Exchange(ref s_NextFrameScheduled, 0);
+            Interlocked.Exchange(ref s_PendingNotify, null);
             s_FullMergeReasons.Clear();
+            s_FlushReasons.Clear();
 
             lock (s_SyncLock)
             {
                 s_SyncedActive = null;
                 s_SyncedActiveCount = 0;
                 s_FallbackRebuilt = false;
+            }
+
+            lock (s_DirtyLock)
+            {
+                s_DirtyManager = null;
+                s_FallbackDirty = false;
+                s_ActiveDirty = false;
+                Volatile.Write(ref s_DirtyFlag, 0);
             }
         }
 
@@ -737,8 +1137,8 @@ namespace SimpleFastLoad.Patches
         }
 
         /// <summary>
-        /// 替代活跃分支的 <c>NotifyActiveDictionaryChanged()</c>：在 PDX <c>PopulateFromDirectory</c> 内只记下、退出时补发 1 次，
-        /// 其余情形照原版立即调用。由补丁后的 IL 直接调用，须为 public。
+        /// 替代活跃分支的 <c>NotifyActiveDictionaryChanged()</c>：在 PDX <c>PopulateFromDirectory</c> 内只记下、在下一帧补发 1 次
+        /// （原版批量重载期间照原版不发也不记），其余情形照原版立即调用。由补丁后的 IL 直接调用，须为 public。
         /// </summary>
         public static void NotifyActiveOrDefer(LocalizationManager manager)
         {
@@ -755,22 +1155,10 @@ namespace SimpleFastLoad.Patches
 
             try
             {
-                if ((bool)s_SuppressEventsField.GetValue(manager))
+                if (RequestNotify(manager))
                 {
-                    // 原版批量重载期间不发通知，这里同样不记
-                    Interlocked.Increment(ref s_NotifyVanillaSuppressed);
-                    return;
+                    Interlocked.Increment(ref s_NotifyDeferred);
                 }
-
-                LocalizationManager previous = t_PendingNotify;
-                if (previous != null && !object.ReferenceEquals(previous, manager))
-                {
-                    // 不同的管理器各自补发（实际只有 GameManager 的一个）
-                    s_NotifyActiveDictionaryChanged(previous);
-                }
-
-                t_PendingNotify = manager;
-                Interlocked.Increment(ref s_NotifyDeferred);
             }
             catch (Exception ex)
             {
@@ -846,7 +1234,7 @@ namespace SimpleFastLoad.Patches
             }
         }
 
-        // --- FileSystemDataSource.PopulateFromDirectory：通知合并作用域 ---
+        // --- FileSystemDataSource.PopulateFromDirectory：通知合并作用域，兼作刷新点 ---
 
         private static void PopulateFromDirectory_Prefix(FileSystemDataSource __instance, out bool __state)
         {
@@ -857,41 +1245,165 @@ namespace SimpleFastLoad.Patches
             }
 
             t_NotifyScopeDepth++;
+            Interlocked.Increment(ref s_PdxScopesActive);
             __state = true;
+
+            // 先进作用域再刷新（红线 9）：切播放集先删后加，重建的通知与本次扫描的通知一起在下一帧补发
+            FlushIfDirty("PopulateFromDirectory");
         }
 
         private static Exception PopulateFromDirectory_Finalizer(bool __state, Exception __exception)
         {
-            if (!__state)
+            // 推迟的通知已交给下一帧回调（本 Mod 停用后照样补发），这里只退出作用域
+            if (__state)
             {
-                return __exception;
-            }
-
-            t_NotifyScopeDepth--;
-            if (t_NotifyScopeDepth > 0)
-            {
-                return __exception;
-            }
-
-            // 本 Mod 停用后也要补发：通知已被推迟
-            LocalizationManager pending = t_PendingNotify;
-            t_PendingNotify = null;
-            if (pending != null)
-            {
-                try
-                {
-                    s_NotifyActiveDictionaryChanged(pending);
-                    Interlocked.Increment(ref s_NotifyEmitted);
-                }
-                catch (Exception ex)
-                {
-                    // 订阅方的异常原版会落在对应条目的登记错误里；这里只记录，不打断目录扫描
-                    Interlocked.Increment(ref s_NotifyErrors);
-                    Mod.Logger.Warn($"[M2c] 补发活跃词典变更通知时订阅方出错：{ex}");
-                }
+                t_NotifyScopeDepth--;
+                Interlocked.Decrement(ref s_PdxScopesActive);
             }
 
             return __exception;
+        }
+
+        // --- FileSystemDataSource.DeleteEntry(3p)：PDX 删除作用域（1.4b） ---
+
+        private static void DeleteEntry_Prefix(
+            FileSystemDataSource __instance,
+            DataSourceModification modification,
+            bool removeFromDisk,
+            out bool __state)
+        {
+            // 只认 RemoveEntry 的转调（Deleted、不删盘）。DeleteAsset 会在通知 RemoveSource 之前同步重入
+            // DeleteEntry(DeletedFromDatabase, guid, true)，那一层不计入，深度只随本层命中增减，内层退出不会提前清零
+            __state = false;
+            if (s_Active
+                && modification == DataSourceModification.Deleted
+                && !removeFromDisk
+                && __instance is ParadoxModsDataSource)
+            {
+                t_DeleteScopeDepth++;
+                __state = true;
+            }
+        }
+
+        private static Exception DeleteEntry_Finalizer(bool __state, Exception __exception)
+        {
+            if (__state)
+            {
+                t_DeleteScopeDepth--;
+            }
+
+            return __exception;
+        }
+
+        // --- LocalizationManager.RemoveSource：删除作用域内只移出列表并标脏（1.4b） ---
+
+        private static bool RemoveSource_Prefix(LocalizationManager __instance, string localeId, IDictionarySource source)
+        {
+            if (t_DeleteScopeDepth <= 0 || !IsEnabled() || __instance == null || localeId == null || source == null)
+            {
+                // 作用域外照原版；先做掉推迟的重建，免得原版拿陈旧的回退词典重建活跃词典
+                FlushIfDirty("RemoveSource");
+                return true;
+            }
+
+            try
+            {
+                // 与原版同样先判活跃分支、再判回退分支（英文界面二者同名，只走活跃分支）
+                bool activeBranch = localeId == __instance.activeDictionary.localeID;
+                bool fallbackBranch = !activeBranch
+                    && localeId == ((LocalizationDictionary)s_FallbackField.GetValue(__instance)).localeID;
+                if (!activeBranch && !fallbackBranch)
+                {
+                    // 其他语言：原版只从列表移除、不重建
+                    return true;
+                }
+
+                object info = ((IDictionary)s_LocaleInfosField.GetValue(__instance))[localeId];
+                if (info == null)
+                {
+                    // 原版同样什么也不做
+                    return true;
+                }
+
+                if (!((List<IDictionarySource>)s_LocaleInfoSourcesField.GetValue(info)).Remove(source))
+                {
+                    // 不在列表中：原版同样什么也不做，省一次列表扫描
+                    return false;
+                }
+
+                MarkDirty(__instance, fallbackBranch);
+                if (fallbackBranch)
+                {
+                    Interlocked.Increment(ref s_RemoveDeferredFallback);
+                }
+                else
+                {
+                    Interlocked.Increment(ref s_RemoveDeferredActive);
+                }
+
+                return false;
+            }
+            catch (Exception ex)
+            {
+                DisableForSession(ex);
+                FlushIfDirty("RemoveSource");
+                return true;
+            }
+        }
+
+        // --- LocalizationManager.Clear：批量重载先清空一切，推迟的重建随之作废（1.4b） ---
+
+        private static void Clear_Prefix(LocalizationManager __instance)
+        {
+            if (!HasDirty())
+            {
+                return;
+            }
+
+            lock (s_DirtyLock)
+            {
+                if (s_DirtyManager == null || !object.ReferenceEquals(s_DirtyManager, __instance))
+                {
+                    return;
+                }
+
+                s_DirtyManager = null;
+                s_FallbackDirty = false;
+                s_ActiveDirty = false;
+                Volatile.Write(ref s_DirtyFlag, 0);
+            }
+
+            Interlocked.Increment(ref s_DirtyClearedByReload);
+        }
+
+        // --- 刷新点：登记新源、切换／重载／移除语言、启用条目之前做掉推迟的重建（1.4b） ---
+
+        private static void AddSourceInternal_Prefix()
+        {
+            FlushIfDirty("AddSourceInternal");
+        }
+
+        private static void SetActiveLocale_Prefix()
+        {
+            FlushIfDirty("SetActiveLocale");
+        }
+
+        private static void ReloadActiveLocale_Prefix()
+        {
+            FlushIfDirty("ReloadActiveLocale");
+        }
+
+        private static void RemoveLocale_Prefix()
+        {
+            FlushIfDirty("RemoveLocale");
+        }
+
+        private static void ActivateEntries_Prefix(bool isActive)
+        {
+            if (isActive)
+            {
+                FlushIfDirty("ActivateEntries");
+            }
         }
 
         // --- FileSystemDataSource.AddEntry(13p) / LocaleAsset.ReadHeader / LocaleAsset.PostCreate：读头去重 ---
