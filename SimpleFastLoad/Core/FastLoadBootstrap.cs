@@ -106,6 +106,12 @@ namespace SimpleFastLoad.Core
                     s_Config.EnableM2cLocalizationBatch,
                     (h, cfg) => LocalizationBatchPatch.Install(h, cfg));
 
+                // M2 的预解析回放与 IsPersistent 短路同属一个模块，任一开启即注册
+                RegisterModule(
+                    CokPreparsePatch.ModuleName,
+                    s_Config.EnableM2CokPreparse || s_Config.EnableM2IsPersistentShortCircuit,
+                    (h, cfg) => CokPreparsePatch.Install(h, cfg));
+
                 AppDomain.CurrentDomain.SetData(InstalledAppDomainKey, normalizedCaller);
                 s_InstalledByThisAssembly = true;
 

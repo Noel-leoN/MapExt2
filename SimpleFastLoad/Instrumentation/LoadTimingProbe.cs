@@ -2053,6 +2053,7 @@ namespace SimpleFastLoad.Instrumentation
             sb.AppendLine($"  AddEntry(13p) All                   : {s_AddEntry13Stat.Format()}");
             sb.AppendLine($"  AssetDatabase<Pdx>.UpdateEntry      : {s_PdxUpdateEntryStat.Format()}");
             sb.AppendLine($"  DeleteEntry(3p) Pdx / Other         : {s_DeleteEntry3PdxStat.Format()} | {s_DeleteEntry3OtherStat.Format()}");
+            sb.AppendLine($"  M2 CokPreparse                      : {CokPreparsePatch.FormatSummary()}");
 
             // 2. 本地化链路探针
             sb.AppendLine("--- 2. Localization Pipeline (M2c 门槛≥1.5s) ---");

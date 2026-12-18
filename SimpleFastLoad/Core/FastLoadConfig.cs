@@ -48,6 +48,8 @@ namespace SimpleFastLoad.Core
         // M4：启动与主菜单的加载画面在调用方开始等待后再留的帧数（0–30，原版固定 30 帧），以及这两种加载画面的进度轮询间隔
         public int LoadingScreenTailFrames { get; }
         public int LoadingScreenPollIntervalMs { get; }
+
+        // M2：后台预解析的并发线程数；回放线程等待解析中的包时，后台连续这么久没有进展就交回原版
         public int PreparseMaxConcurrency { get; }
         public int PreparseWaitTimeoutMs { get; }
 
