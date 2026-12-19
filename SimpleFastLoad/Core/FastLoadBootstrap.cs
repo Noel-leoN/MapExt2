@@ -74,8 +74,11 @@ namespace SimpleFastLoad.Core
                 s_Config = FastLoadConfig.LoadOrCreate(Mod.Logger);
                 s_Teardowns.Clear();
 
-                // 在挂载任何补丁前记录基线 IL 指纹与 M1 状态机解析结果
-                LogPhase1TargetDiagnostics();
+                // 仅在启用探针时记录 15 项全量基线 IL 指纹与状态机诊断；生产态由各模块 Install() 自行核验所需指纹，避免重复反汇编开销
+                if (s_Config.EnableProbe)
+                {
+                    LogPhase1TargetDiagnostics();
+                }
 
                 s_Harmony = new Harmony(HarmonyId);
 
@@ -251,11 +254,13 @@ namespace SimpleFastLoad.Core
                 return result;
             }
 
-            foreach (MethodBase original in s_Harmony.GetPatchedMethods())
+            // 直接遍历 GetAllPatchedMethods() 并只调一次 GetPatchInfo：
+            // Harmony 2.2.2 的 instance.GetPatchedMethods() 内部同样遍历全表并调 GetPatchInfo，再调一次会造成双倍反序列化开销
+            foreach (MethodBase original in Harmony.GetAllPatchedMethods())
             {
                 // 写全名：SimpleFastLoad.Patches 命名空间会遮蔽 HarmonyLib.Patches 类型
                 HarmonyLib.Patches info = Harmony.GetPatchInfo(original);
-                if (info == null)
+                if (info == null || info.Owners == null || !info.Owners.Contains(HarmonyId))
                 {
                     continue;
                 }

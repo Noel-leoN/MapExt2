@@ -43,6 +43,8 @@ BurstDebugInformation_DoNotShip/
 
 # Auto-generated publish config (built from .csproj)
 **/PublishConfiguration.xml
+# SimpleFastLoad 未建 PublishConfiguration.csproj，静态本地部署占位文件纳入版控
+!SimpleFastLoad/Properties/PublishConfiguration.xml
 
 # 模式副本：建置时由 MapExtPDX/MapExt/ReBurstSystem/ModeSources.Generate.ps1 从 ModeA 生成，勿手改
 MapExtPDX/MapExt/ReBurstSystem/CellSystems/ModeB_28km/

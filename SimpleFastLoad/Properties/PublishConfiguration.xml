@@ -1,0 +1,15 @@
+<Publish>
+  <!-- 仅本地开发部署占位；Phase 1 不上架 Paradox Mods -->
+  <ModId Value="0" />
+  <DisplayName Value="SimpleFastLoad" />
+  <ShortDescription Value="Accelerates startup and playset loading for Region Packs and Paradox Mods asset packages." />
+  <LongDescription>Local development build of SimpleFastLoad (M3 Exists index, M1 frame budget, M4 loading screen tail, M2c localization batching, and M2 parallel .cok preparse).</LongDescription>
+  <Thumbnail Value="" />
+  <Tag Value="Code Mod" />
+  <ForumLink Value="" />
+  <ModVersion Value="0.1.0" />
+  <GameVersion Value="1.7.*" />
+  <Dependency Id="" />
+  <RequiredDLC Value="" />
+  <ChangeLog />
+</Publish>

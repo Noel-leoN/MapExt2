@@ -31,14 +31,13 @@ namespace SimpleFastLoad.Core
         public bool EnableProbe { get; }
         public bool ShadowValidation { get; }
 
-        // --- Phase 1: 模块开关（Phase 0 默认全部关闭，按门槛逐一启用） ---
+        // --- Phase 1: 模块开关（默认启用已通过门槛的加速模块） ---
         public bool EnableM3ExistsIndex { get; }
         public bool EnableM1FrameBudget { get; }
         public bool EnableM4LoadingScreen { get; }
         public bool EnableM2cLocalizationBatch { get; }
         public bool EnableM2CokPreparse { get; }
         public bool EnableM2IsPersistentShortCircuit { get; }
-        public bool EnableM2bPlaysetEntryCollect { get; }
 
         // --- Phase 1: 参数配置 ---
         public int FrameBudgetMsLoading { get; }
@@ -68,7 +67,6 @@ namespace SimpleFastLoad.Core
             EnableM2cLocalizationBatch = dto.EnableM2cLocalizationBatch;
             EnableM2CokPreparse = dto.EnableM2CokPreparse;
             EnableM2IsPersistentShortCircuit = dto.EnableM2IsPersistentShortCircuit;
-            EnableM2bPlaysetEntryCollect = dto.EnableM2bPlaysetEntryCollect;
 
             FrameBudgetMsLoading = Clamp(dto.FrameBudgetMsLoading, 1, 5000);
             FrameBudgetMsMenu = Clamp(dto.FrameBudgetMsMenu, 1, 5000);
@@ -182,8 +180,7 @@ namespace SimpleFastLoad.Core
             return $"v{ConfigVersion} Probe={EnableProbe}, Shadow={ShadowValidation}, "
                 + $"M3={EnableM3ExistsIndex}, M1={EnableM1FrameBudget}({FrameBudgetMsLoading}/{FrameBudgetMsMenu}ms), "
                 + $"M4={EnableM4LoadingScreen}({LoadingScreenTailFrames}f/{LoadingScreenPollIntervalMs}ms), "
-                + $"M2c={EnableM2cLocalizationBatch}, M2={EnableM2CokPreparse}(conc={PreparseMaxConcurrency},wait={PreparseWaitTimeoutMs}ms,isPersist={EnableM2IsPersistentShortCircuit}), "
-                + $"M2b={EnableM2bPlaysetEntryCollect}";
+                + $"M2c={EnableM2cLocalizationBatch}, M2={EnableM2CokPreparse}(conc={PreparseMaxConcurrency},wait={PreparseWaitTimeoutMs}ms,isPersist={EnableM2IsPersistentShortCircuit})";
         }
 
         private static void TryWriteDto(string configPath, ConfigDto dto, ILog logger)
@@ -251,16 +248,15 @@ namespace SimpleFastLoad.Core
         {
             public int ConfigVersion { get; set; } = CurrentConfigVersion;
 
-            public bool EnableProbe { get; set; } = true;
+            public bool EnableProbe { get; set; } = false;
             public bool ShadowValidation { get; set; } = false;
 
-            public bool EnableM3ExistsIndex { get; set; } = false;
-            public bool EnableM1FrameBudget { get; set; } = false;
-            public bool EnableM4LoadingScreen { get; set; } = false;
-            public bool EnableM2cLocalizationBatch { get; set; } = false;
-            public bool EnableM2CokPreparse { get; set; } = false;
-            public bool EnableM2IsPersistentShortCircuit { get; set; } = false;
-            public bool EnableM2bPlaysetEntryCollect { get; set; } = false;
+            public bool EnableM3ExistsIndex { get; set; } = true;
+            public bool EnableM1FrameBudget { get; set; } = true;
+            public bool EnableM4LoadingScreen { get; set; } = true;
+            public bool EnableM2cLocalizationBatch { get; set; } = true;
+            public bool EnableM2CokPreparse { get; set; } = true;
+            public bool EnableM2IsPersistentShortCircuit { get; set; } = true;
 
             public int FrameBudgetMsLoading { get; set; } = 150;
             public int FrameBudgetMsMenu { get; set; } = 50;
