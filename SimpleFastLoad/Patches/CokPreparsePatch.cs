@@ -90,6 +90,7 @@ namespace SimpleFastLoad.Patches
         #region Fields
 
         // --- 安装与开关 ---
+        private static volatile bool s_Active;
         private static volatile bool s_Installed;
         private static bool s_PreparseEnabled;
         private static bool s_ShortCircuitEnabled;
@@ -328,14 +329,16 @@ namespace SimpleFastLoad.Patches
                     prefix: new HarmonyMethod(typeof(CokPreparsePatch), nameof(PopulateFromDirectory_Prefix)));
             }
 
+            s_Active = true;
             s_Installed = true;
 
             Mod.Logger.Info(
                 $"[M2] 已安装：预解析={(preparse ? $"开（并发 {s_MaxConcurrency}，无进展等待上限 {s_WaitTimeoutMs} ms）" : "关")}，"
-                + $"IsPersistent 短路={(shortCircuit ? "开" : "关")}；指纹 {(preparse ? 6 : 1) + (shortCircuit ? 1 : 0)} 项一致");
+                + $"IsPersistent 短路={(shortCircuit ? "开" : "关")}；指纹 {(preparse ? 5 : 1) + (shortCircuit ? 1 : 0)} 项一致");
 
             return () =>
             {
+                s_Active = false;
                 EndSession("Uninstall");
                 ParadoxModsDataSource subscribed = Interlocked.Exchange(ref s_SubscribedSource, null);
                 if (subscribed != null)
@@ -452,6 +455,7 @@ namespace SimpleFastLoad.Patches
 
         private static void ResetSessionState()
         {
+            s_Active = false;
             Volatile.Write(ref s_Disabled, 0);
             s_PendingPlaysetTask = null;
             s_Session = null;
@@ -530,7 +534,7 @@ namespace SimpleFastLoad.Patches
 
         private static void GetModsInActivePlayset_Postfix(Task<HashSet<PdxMod>> __result)
         {
-            if (__result == null || Volatile.Read(ref s_Disabled) != 0)
+            if (!s_Active || __result == null || Volatile.Read(ref s_Disabled) != 0)
             {
                 return;
             }
@@ -554,7 +558,7 @@ namespace SimpleFastLoad.Patches
 
         private static void PopulateFromDirectory_Prefix(FileSystemDataSource __instance, string root, bool priorityData)
         {
-            if (!priorityData || Volatile.Read(ref s_Disabled) != 0 || !(__instance is ParadoxModsDataSource pdx))
+            if (!s_Active || !priorityData || Volatile.Read(ref s_Disabled) != 0 || !(__instance is ParadoxModsDataSource pdx))
             {
                 return;
             }
@@ -626,6 +630,8 @@ namespace SimpleFastLoad.Patches
 
         private static void OnAfterPlaysetOrModStatusChanged()
         {
+            // 红线 4：兜底清理未消费的播放集 Task（如仅删不加的切换）与预解析会话
+            Interlocked.Exchange(ref s_PendingPlaysetTask, null);
             EndSession("AfterPlaysetOrModStatusChanged");
         }
 
@@ -661,24 +667,48 @@ namespace SimpleFastLoad.Patches
             Interlocked.Add(ref s_ModsQueued, toAdd.Length);
 
             int workers = Math.Max(1, s_MaxConcurrency);
-            StartThread("SimpleFastLoad.M2.Plan", () => PlanPackages(session));
+            StartSessionThread(session, "SimpleFastLoad.M2.Plan", () => PlanPackages(session));
             for (int i = 0; i < workers; i++)
             {
-                StartThread("SimpleFastLoad.M2.Parse" + i.ToString(CultureInfo.InvariantCulture), () => WorkerLoop(session));
+                StartSessionThread(session, "SimpleFastLoad.M2.Parse" + i.ToString(CultureInfo.InvariantCulture), () => WorkerLoop(session));
             }
 
             Mod.Logger.Info(
                 $"[M2] 预解析会话 #{session.Id} 开始：待加入 Mod {toAdd.Length} 个（首个 {Path.GetFileName(roots[0])}），并发 {workers}");
         }
 
-        private static void StartThread(string name, Action body)
+        private static void StartSessionThread(PreparseSession session, string name, Action body)
         {
-            Thread thread = new Thread(() => body())
+            if (!session.TryAddRef())
+            {
+                return;
+            }
+
+            Thread thread = new Thread(() =>
+            {
+                try
+                {
+                    body();
+                }
+                finally
+                {
+                    session.Release();
+                }
+            })
             {
                 IsBackground = true,
                 Name = name
             };
-            thread.Start();
+
+            try
+            {
+                thread.Start();
+            }
+            catch
+            {
+                session.Release();
+                throw;
+            }
         }
 
         private static void EndSession(string reason)
@@ -708,8 +738,17 @@ namespace SimpleFastLoad.Patches
                 + $"等待 {Volatile.Read(ref session.Waits)} 次 {FormatMs(Interlocked.Read(ref session.WaitTicks))}，"
                 + $"交回原版 {FormatReasons(session.FallbackReasons)}，历时 {wallMs.ToString("F0", CultureInfo.InvariantCulture)} ms");
 
-            // 未消费的解析结果随会话释放
-            session.Jobs.Clear();
+            // 立即释放已解析但未消费的包载荷；同步原语（Cts／Queue／Done）随引用归零自动 Dispose，避免与退出中的工作线程竞争
+            foreach (KeyValuePair<string, PackageJob> kv in session.Jobs)
+            {
+                PackageJob job = kv.Value;
+                if (Interlocked.CompareExchange(ref job.State, StateConsumed, StateReady) == StateReady)
+                {
+                    job.Result = null;
+                }
+            }
+
+            session.Release();
         }
 
         /// <summary>
@@ -778,6 +817,10 @@ namespace SimpleFastLoad.Patches
                                     Interlocked.Increment(ref session.Queued);
                                     Interlocked.Increment(ref s_PackagesQueued);
                                     session.Queue.Add(job);
+                                }
+                                else
+                                {
+                                    job.Done.Dispose();
                                 }
                             }
                         }
@@ -982,7 +1025,7 @@ namespace SimpleFastLoad.Patches
             out bool __state)
         {
             __state = false;
-            if (Volatile.Read(ref s_Disabled) != 0)
+            if (!s_Active || Volatile.Read(ref s_Disabled) != 0)
             {
                 return true;
             }
@@ -1064,11 +1107,34 @@ namespace SimpleFastLoad.Patches
             ref bool replayStarted)
         {
             PreparseSession session = Volatile.Read(ref s_Session);
-            if (session == null)
+            if (session == null || !session.TryAddRef())
             {
                 return false;
             }
 
+            try
+            {
+                return TryReplayWithSession(
+                    session, ds, fi, warnCollision, priorityData, packageGuid, offset, newData, relativePathStartOverride, ref replayStarted);
+            }
+            finally
+            {
+                session.Release();
+            }
+        }
+
+        private static bool TryReplayWithSession(
+            PreparseSession session,
+            FileSystemDataSource ds,
+            FileSystemDataSource.EntryInfo fi,
+            bool warnCollision,
+            bool priorityData,
+            Colossal.Hash128 packageGuid,
+            long offset,
+            List<(Type, Identifier)> newData,
+            int relativePathStartOverride,
+            ref bool replayStarted)
+        {
             long start = Stopwatch.GetTimestamp();
             string path = fi.path;
 
@@ -1080,6 +1146,7 @@ namespace SimpleFastLoad.Patches
                 RecordFallback(session, "NotQueued");
                 return false;
             }
+            placeholder.Done.Dispose();
 
             if (!AcquireResult(session, job, out ParsedPackage parsed))
             {
@@ -1397,7 +1464,7 @@ namespace SimpleFastLoad.Patches
         private static bool IsPersistent_Prefix(FileSystemDataSource __instance, Colossal.Hash128 guid, ref bool __result)
         {
             List<KeyValuePair<FileSystemDataSource, string>> scopes = t_Scopes;
-            if (scopes == null || scopes.Count == 0 || Volatile.Read(ref s_Disabled) != 0)
+            if (!s_Active || scopes == null || scopes.Count == 0 || Volatile.Read(ref s_Disabled) != 0)
             {
                 return true;
             }
@@ -1437,13 +1504,17 @@ namespace SimpleFastLoad.Patches
             return true;
         }
 
+        #endregion
+
+        #region Nested Types
+
         // === 数据结构 ===
 
         private sealed class PreparseSession
         {
             public readonly int Id;
             public readonly string[] Roots;
-            public readonly CancellationTokenSource Cts = new CancellationTokenSource();
+            public readonly CancellationTokenSource Cts;
             public readonly CancellationToken Termination;
             public readonly long StartTimestamp = Stopwatch.GetTimestamp();
             public readonly ConcurrentDictionary<string, PackageJob> Jobs
@@ -1452,6 +1523,8 @@ namespace SimpleFastLoad.Patches
                 = new BlockingCollection<PackageJob>(new ConcurrentQueue<PackageJob>());
             public readonly ConcurrentDictionary<string, long> FallbackReasons
                 = new ConcurrentDictionary<string, long>(StringComparer.Ordinal);
+
+            private int m_RefCount = 1;
 
             public int Queued;
             public int Parsed;
@@ -1467,9 +1540,69 @@ namespace SimpleFastLoad.Patches
                 Id = id;
                 Roots = roots;
                 Termination = termination;
+                // 链接游戏退出令牌：WorkerLoop 阻塞读队列时退出游戏也会立刻解除阻塞
+                Cts = termination.CanBeCanceled
+                    ? CancellationTokenSource.CreateLinkedTokenSource(termination)
+                    : new CancellationTokenSource();
             }
 
             public bool IsCanceled => Cts.IsCancellationRequested || Termination.IsCancellationRequested;
+
+            public bool TryAddRef()
+            {
+                while (true)
+                {
+                    int current = Volatile.Read(ref m_RefCount);
+                    if (current <= 0)
+                    {
+                        return false;
+                    }
+                    if (Interlocked.CompareExchange(ref m_RefCount, current + 1, current) == current)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            public void Release()
+            {
+                if (Interlocked.Decrement(ref m_RefCount) != 0)
+                {
+                    return;
+                }
+
+                foreach (KeyValuePair<string, PackageJob> kv in Jobs)
+                {
+                    kv.Value.Result = null;
+                    try
+                    {
+                        kv.Value.Done.Dispose();
+                    }
+                    catch
+                    {
+                        // 忽略
+                    }
+                }
+                Jobs.Clear();
+
+                try
+                {
+                    Queue.Dispose();
+                }
+                catch
+                {
+                    // 忽略
+                }
+
+                try
+                {
+                    Cts.Dispose();
+                }
+                catch
+                {
+                    // 忽略
+                }
+            }
         }
 
         private sealed class PackageJob

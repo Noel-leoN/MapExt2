@@ -109,9 +109,11 @@ namespace SimpleFastLoad.Patches
         [ThreadStatic] private static int t_NotifyScopeDepth;
         private static int s_PdxScopesActive;
 
-        // 下一帧统一补发：待补发通知的管理器、下一帧回调是否已登记
+        // 下一帧统一补发：待补发通知的管理器、下一帧回调登记锁与句柄
         private static LocalizationManager s_PendingNotify;
+        private static readonly object s_NextFrameLock = new object();
         private static int s_NextFrameScheduled;
+        private static Guid s_NextFrameGuid;
         private static readonly Func<bool> s_NextFrameUpdater = OnNextFrame;
 
         // 移除延迟重建（1.4b）：本线程上 PDX 删除作用域的嵌套深度；脏标志锁内读写，s_DirtyFlag 供无锁快速判断
@@ -405,6 +407,15 @@ namespace SimpleFastLoad.Patches
             return () =>
             {
                 s_Active = false;
+                CancelScheduledNextFrame();
+                Interlocked.Exchange(ref s_PendingNotify, null);
+                lock (s_DirtyLock)
+                {
+                    s_DirtyManager = null;
+                    s_FallbackDirty = false;
+                    s_ActiveDirty = false;
+                    Volatile.Write(ref s_DirtyFlag, 0);
+                }
                 Mod.Logger.Info($"[M2c] 会话汇总：{FormatSummary()}");
             };
         }
@@ -849,48 +860,103 @@ namespace SimpleFastLoad.Patches
 
         private static void ScheduleNextFrame()
         {
-            if (Interlocked.CompareExchange(ref s_NextFrameScheduled, 1, 0) != 0)
+            if (!s_Active)
             {
                 return;
             }
 
-            try
+            lock (s_NextFrameLock)
             {
-                // RunOnMainThread 在主线程上同步执行，等于逐条重建，只能用 RegisterUpdater（ConcurrentDictionary，任意线程可登记）
-                MainThreadDispatcher.RegisterUpdater(s_NextFrameUpdater);
+                if (!s_Active || s_NextFrameScheduled != 0)
+                {
+                    return;
+                }
+
+                s_NextFrameScheduled = 1;
+                try
+                {
+                    // RunOnMainThread 在主线程上同步执行，等于逐条重建，只能用 RegisterUpdater（ConcurrentDictionary，任意线程可登记）
+                    s_NextFrameGuid = MainThreadDispatcher.RegisterUpdater(s_NextFrameUpdater);
+                }
+                catch (Exception ex)
+                {
+                    // 登记失败：脏标志与待补发通知留给下一个刷新点
+                    s_NextFrameScheduled = 0;
+                    s_NextFrameGuid = Guid.Empty;
+                    DisableForSession(ex);
+                }
             }
-            catch (Exception ex)
+        }
+
+        /// <summary>
+        /// 卸载时主动注销已登记的下一帧回调，避免退出流程中 <c>GameManager.TerminateGame</c> 在
+        /// <c>m_ModManager.Dispose()</c> 与 <c>DestroyWorld()</c> 之后跨帧等待期间再次触发重建与通知。
+        /// </summary>
+        private static void CancelScheduledNextFrame()
+        {
+            Guid guid;
+            lock (s_NextFrameLock)
             {
-                // 登记失败：脏标志与待补发通知留给下一个刷新点
-                Interlocked.Exchange(ref s_NextFrameScheduled, 0);
-                DisableForSession(ex);
+                guid = s_NextFrameGuid;
+                s_NextFrameGuid = Guid.Empty;
+                s_NextFrameScheduled = 0;
+            }
+
+            if (guid != Guid.Empty)
+            {
+                try
+                {
+                    // 原版 UnregisterUpdater 未命中时对 DebugFormat 漏传参数，故兜住异常
+                    MainThreadDispatcher.UnregisterUpdater(guid);
+                }
+                catch
+                {
+                    // 忽略：卸载后 OnNextFrame 首行 s_Active 守卫亦会直接返回 true 注销
+                }
             }
         }
 
         /// <summary>
         /// 下一帧回调（主线程，<c>GameManager.Update</c> 末尾的 <c>UpdateUpdaters</c>）：重建推迟的移除并补发 1 次通知。
-        /// 别的线程正在 PDX 目录扫描里登记语言源时本帧不动词典（只发已记下的通知），留着下一帧再试。
+        /// 别的线程正在 PDX 目录扫描里登记语言源时（无论是否有移除脏标志）本帧不动词典也不发通知，留着下一帧再试。
         /// 不向外抛异常（<c>UpdateUpdaters</c> 遇异常会中断本帧其余回调），返回 <c>true</c> 即注销。
         /// </summary>
         private static bool OnNextFrame()
         {
+            if (!s_Active)
+            {
+                return true;
+            }
+
             try
             {
                 Interlocked.Increment(ref s_NextFrameRuns);
-                if (HasDirty() && Volatile.Read(ref s_PdxScopesActive) > 0)
+                if (Volatile.Read(ref s_PdxScopesActive) > 0)
                 {
                     Interlocked.Increment(ref s_FlushPostponed);
-                    EmitPendingNotify(null);
                     return false;
                 }
 
                 // 先清登记标志：重建与补发途中新来的请求另行登记，不会漏
-                Interlocked.Exchange(ref s_NextFrameScheduled, 0);
+                lock (s_NextFrameLock)
+                {
+                    if (!s_Active)
+                    {
+                        return true;
+                    }
+                    s_NextFrameScheduled = 0;
+                    s_NextFrameGuid = Guid.Empty;
+                }
+
                 EmitPendingNotify(FlushCore("NextFrame"));
             }
             catch (Exception ex)
             {
-                Interlocked.Exchange(ref s_NextFrameScheduled, 0);
+                lock (s_NextFrameLock)
+                {
+                    s_NextFrameScheduled = 0;
+                    s_NextFrameGuid = Guid.Empty;
+                }
                 DisableForSession(ex);
             }
 
@@ -965,7 +1031,11 @@ namespace SimpleFastLoad.Patches
             Interlocked.Exchange(ref s_Disabled, 0);
             Interlocked.Exchange(ref s_RecordingDepth, 0);
             Interlocked.Exchange(ref s_PdxScopesActive, 0);
-            Interlocked.Exchange(ref s_NextFrameScheduled, 0);
+            lock (s_NextFrameLock)
+            {
+                s_NextFrameScheduled = 0;
+                s_NextFrameGuid = Guid.Empty;
+            }
             Interlocked.Exchange(ref s_PendingNotify, null);
             s_FullMergeReasons.Clear();
             s_FlushReasons.Clear();

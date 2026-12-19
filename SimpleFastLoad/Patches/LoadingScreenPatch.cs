@@ -61,6 +61,7 @@ namespace SimpleFastLoad.Patches
         // --- 运行期状态（统计以外的字段只在主线程读写） ---
         private static volatile bool s_Active;
         private static volatile bool s_Installed;
+        private static volatile bool s_InstallingTranspiler;
         private static int s_Disabled;
         private static int s_ExtraFrames;
         private static int s_PollIntervalMs;
@@ -190,9 +191,17 @@ namespace SimpleFastLoad.Patches
             s_ContinuationField = continuationField;
 
             // === 挂载（转译在 Patch 调用内同步执行，用到的反射对象已在上面就位） ===
-            harmony.Patch(
-                moveNext,
-                transpiler: new HarmonyMethod(typeof(LoadingScreenPatch), nameof(MoveNext_Transpiler)));
+            s_InstallingTranspiler = true;
+            try
+            {
+                harmony.Patch(
+                    moveNext,
+                    transpiler: new HarmonyMethod(typeof(LoadingScreenPatch), nameof(MoveNext_Transpiler)));
+            }
+            finally
+            {
+                s_InstallingTranspiler = false;
+            }
 
             s_Active = true;
             s_Installed = true;
@@ -462,24 +471,45 @@ namespace SimpleFastLoad.Patches
         // --- LoadingScreen.Execute 状态机 MoveNext ---
 
         /// <summary>
-        /// 轮询间隔 <c>ldc.i4.s 100</c> 原地改为调用 <see cref="PollIntervalMs"/>；
-        /// 循环上限 <c>ldc.i4.s 30</c> 改为 <c>dup</c>（复制栈上的 <c>i</c>）后取本状态机的任务，交给 <see cref="TailFrames"/> 算出上限。
-        /// 两处都保留原指令上的标签与异常块。
+        /// 轮询间隔 <c>ldc.i4.s 100</c> 改为取本状态机任务后调用 <see cref="PollIntervalMs(Task)"/>（轮询期即可记录"尚未被等待"，
+        /// 消除调用方早于最后一次 <c>Task.Delay</c> 结束就到达 <c>await loading</c> 时的保守误判）；
+        /// 循环上限 <c>ldc.i4.s 30</c> 改为 <c>dup</c>（复制栈上的 <c>i</c>）后取本状态机任务，交给 <see cref="TailFrames"/> 算出上限。
+        /// 两处均保留原指令上的标签与异常块，并按先高下标后低下标改写避免索引偏移。
         /// </summary>
         private static IEnumerable<CodeInstruction> MoveNext_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             List<CodeInstruction> codes = new List<CodeInstruction>(instructions);
 
-            // 安装时已按原始 IL 核对；到这里仍不符只可能是别的转译先改过，交给引导器回滚本模块
             string layoutError = DescribeLayoutError(codes, out int tailIndex, out int pollIndex);
             if (layoutError != null)
             {
-                throw new InvalidOperationException("M4 转译时 IL 布局不符：" + layoutError);
+                if (s_InstallingTranspiler)
+                {
+                    // 安装时已按原始 IL 核对；到这里仍不符只可能是别的转译先改过，交给引导器回滚本模块
+                    throw new InvalidOperationException("M4 转译时 IL 布局不符：" + layoutError);
+                }
+
+                // 别的 Mod 之后给 MoveNext 打补丁、Harmony 重新转译时不抛异常（免得连累对方的补丁），本会话停用 M4、保持原版
+                DisableForSession(new InvalidOperationException("重新转译时 IL 布局不符：" + layoutError));
+                return codes;
             }
 
-            codes[pollIndex].opcode = OpCodes.Call;
-            codes[pollIndex].operand = AccessTools.Method(typeof(LoadingScreenPatch), nameof(PollIntervalMs));
+            if (tailIndex > pollIndex)
+            {
+                RewriteTail(codes, tailIndex);
+                RewritePoll(codes, pollIndex);
+            }
+            else
+            {
+                RewritePoll(codes, pollIndex);
+                RewriteTail(codes, tailIndex);
+            }
 
+            return codes;
+        }
+
+        private static void RewriteTail(List<CodeInstruction> codes, int tailIndex)
+        {
             // 栈：[i] → dup → [i, i] → 本状态机 → 任务 → TailFrames(i, 任务) → [i, 上限] → 原有的 blt
             codes[tailIndex].opcode = OpCodes.Dup;
             codes[tailIndex].operand = null;
@@ -490,8 +520,37 @@ namespace SimpleFastLoad.Patches
                 new CodeInstruction(OpCodes.Call, s_BuilderGetTask),
                 new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(LoadingScreenPatch), nameof(TailFrames)))
             });
+        }
 
-            return codes;
+        private static void RewritePoll(List<CodeInstruction> codes, int pollIndex)
+        {
+            // 栈：[...] → 本状态机 → 任务 → PollIntervalMs(任务) → [..., 毫秒] → 原有的 Task.Delay(毫秒, token)
+            codes[pollIndex].opcode = OpCodes.Ldarg_0;
+            codes[pollIndex].operand = null;
+            codes.InsertRange(pollIndex + 1, new[]
+            {
+                new CodeInstruction(OpCodes.Ldflda, s_BuilderField),
+                new CodeInstruction(OpCodes.Call, s_BuilderGetTask),
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(LoadingScreenPatch), nameof(PollIntervalMs)))
+            });
+        }
+
+        private static void EnsureTrackingTask(Task loadingTask, bool refreshMode)
+        {
+            if (!object.ReferenceEquals(loadingTask, s_TailTask))
+            {
+                // 新的一次加载画面：记下模式，重置等待判定
+                s_TailTask = loadingTask;
+                s_TailMode = ReadGameMode();
+                s_TailShortened = IsShortenedMode(s_TailMode);
+                s_TailSawNoAwaiter = false;
+                s_AwaitedAtFrame = -1;
+            }
+            else if (refreshMode)
+            {
+                s_TailMode = ReadGameMode();
+                s_TailShortened = IsShortenedMode(s_TailMode);
+            }
         }
 
         /// <summary>
@@ -510,22 +569,14 @@ namespace SimpleFastLoad.Patches
             // 返回值决定加载画面何时收起，异常一律兜住并交回原版
             try
             {
-                if (!object.ReferenceEquals(loadingTask, s_TailTask))
-                {
-                    // 新的一次加载画面：记下模式，重置等待判定
-                    s_TailTask = loadingTask;
-                    s_TailMode = ReadGameMode();
-                    s_TailShortened = IsShortenedMode(s_TailMode);
-                    s_TailSawNoAwaiter = false;
-                    s_AwaitedAtFrame = -1;
-                }
+                EnsureTrackingTask(loadingTask, refreshMode: frameIndex == 0);
 
                 int bound = VanillaTailFrames;
                 if (s_TailShortened)
                 {
                     if (s_AwaitedAtFrame < 0)
                     {
-                        // 先见过"未等待"才认后来出现的续体：开始时就有续体说明另有登记者，无法据此判定，保持原版
+                        // 先见过"未等待"（含轮询阶段）才认后来出现的续体：全程已有续体说明另有登记者，无法据此判定，保持原版
                         if (!HasAwaiter(loadingTask))
                         {
                             s_TailSawNoAwaiter = true;
@@ -559,10 +610,12 @@ namespace SimpleFastLoad.Patches
         }
 
         /// <summary>
-        /// 转译后的 <c>MoveNext</c> 每次轮询进度前调用，返回本次的等待毫秒数（原版恒为 100）。
+        /// 转译后的 <c>MoveNext</c> 每次轮询进度前调用，返回本次的等待毫秒数（原版恒为 100），
+        /// 并顺带观测任务当前是否尚无续体，供末尾循环准确判定调用方是否已开始等待。
         /// 由补丁后的 IL 直接调用，须为 public。
         /// </summary>
-        public static int PollIntervalMs()
+        /// <param name="loadingTask">本次加载画面的任务。</param>
+        public static int PollIntervalMs(Task loadingTask)
         {
             if (!s_Active || Volatile.Read(ref s_Disabled) != 0)
             {
@@ -571,7 +624,13 @@ namespace SimpleFastLoad.Patches
 
             try
             {
-                if (IsShortenedMode(ReadGameMode()))
+                EnsureTrackingTask(loadingTask, refreshMode: true);
+                if (!s_TailSawNoAwaiter && !HasAwaiter(loadingTask))
+                {
+                    s_TailSawNoAwaiter = true;
+                }
+
+                if (s_TailShortened)
                 {
                     Interlocked.Increment(ref s_ShortenedPolls);
                     return s_PollIntervalMs;
