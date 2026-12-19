@@ -39,7 +39,6 @@ namespace SimpleFastLoad.Core
         public bool EnableM2CokPreparse { get; }
         public bool EnableM2IsPersistentShortCircuit { get; }
         public bool EnableM2bPlaysetEntryCollect { get; }
-        public bool EnablePersistentCache { get; }
 
         // --- Phase 1: 参数配置 ---
         public int FrameBudgetMsLoading { get; }
@@ -70,7 +69,6 @@ namespace SimpleFastLoad.Core
             EnableM2CokPreparse = dto.EnableM2CokPreparse;
             EnableM2IsPersistentShortCircuit = dto.EnableM2IsPersistentShortCircuit;
             EnableM2bPlaysetEntryCollect = dto.EnableM2bPlaysetEntryCollect;
-            EnablePersistentCache = dto.EnablePersistentCache;
 
             FrameBudgetMsLoading = Clamp(dto.FrameBudgetMsLoading, 1, 5000);
             FrameBudgetMsMenu = Clamp(dto.FrameBudgetMsMenu, 1, 5000);
@@ -185,7 +183,7 @@ namespace SimpleFastLoad.Core
                 + $"M3={EnableM3ExistsIndex}, M1={EnableM1FrameBudget}({FrameBudgetMsLoading}/{FrameBudgetMsMenu}ms), "
                 + $"M4={EnableM4LoadingScreen}({LoadingScreenTailFrames}f/{LoadingScreenPollIntervalMs}ms), "
                 + $"M2c={EnableM2cLocalizationBatch}, M2={EnableM2CokPreparse}(conc={PreparseMaxConcurrency},wait={PreparseWaitTimeoutMs}ms,isPersist={EnableM2IsPersistentShortCircuit}), "
-                + $"M2b={EnableM2bPlaysetEntryCollect}, Cache={EnablePersistentCache}";
+                + $"M2b={EnableM2bPlaysetEntryCollect}";
         }
 
         private static void TryWriteDto(string configPath, ConfigDto dto, ILog logger)
@@ -263,7 +261,6 @@ namespace SimpleFastLoad.Core
             public bool EnableM2CokPreparse { get; set; } = false;
             public bool EnableM2IsPersistentShortCircuit { get; set; } = false;
             public bool EnableM2bPlaysetEntryCollect { get; set; } = false;
-            public bool EnablePersistentCache { get; set; } = false;
 
             public int FrameBudgetMsLoading { get; set; } = 150;
             public int FrameBudgetMsMenu { get; set; } = 50;
