@@ -182,6 +182,27 @@
     padding: 4rem 0;
 }
 
+.sliderRowDisabled {
+    opacity: 0.45;
+}
+
+.sliderRowDisabled .sliderTrackWrap {
+    cursor: not-allowed;
+}
+
+.sliderRowDisabled .sliderFill {
+    background-color: #6b7b90;
+}
+
+.sliderRowDisabled .sliderThumb {
+    background-color: #8a99ad;
+    border-color: #5a6a7d;
+}
+
+.sliderRowDisabled .sliderValue {
+    color: #7c8ca0;
+}
+
 .sliderLabel {
     width: 80rem;
     flex-shrink: 0;

@@ -40,11 +40,6 @@ namespace MapExtPDX.ModeA
         #region Fields
 
         public bool debugDisableHomeless;
-        [DebugWatchValue] private DebugWatchDistribution m_DefaultDistribution;
-        [DebugWatchValue] private DebugWatchDistribution m_EvaluateDistributionLow;
-        [DebugWatchValue] private DebugWatchDistribution m_EvaluateDistributionMedium;
-        [DebugWatchValue] private DebugWatchDistribution m_EvaluateDistributionHigh;
-        [DebugWatchValue] private DebugWatchDistribution m_EvaluateDistributionLowrent;
         private EntityQuery m_HouseholdQuery;
         private EntityQuery m_HomelessHouseholdQuery;
         private EntityQuery m_FreePropertyQuery;
@@ -53,13 +48,11 @@ namespace MapExtPDX.ModeA
         private EndFrameBarrier m_EndFrameBarrier;
         private PathfindSetupSystem m_PathfindSetupSystem;
         private TaxSystem m_TaxSystem;
-        private TriggerSystem m_TriggerSystem;
         private GroundPollutionSystem m_GroundPollutionSystem;
         private AirPollutionSystem m_AirPollutionSystem;
         private NoisePollutionSystem m_NoisePollutionSystem;
         private TelecomCoverageSystem m_TelecomCoverageSystem;
         private CitySystem m_CitySystem;
-        private CityStatisticsSystem m_CityStatisticsSystem;
         private SimulationSystem m_SimulationSystem;
         private PropertyProcessingSystem m_PropertyProcessingSystem;
         private CountResidentialPropertySystem m_CountResidentialPropertySystem;
@@ -70,6 +63,7 @@ namespace MapExtPDX.ModeA
         private EntityQuery m_GarbageParameterQuery;
         private EntityQuery m_PoliceParameterQuery;
         private EntityQuery m_CitizenHappinessParameterQuery;
+        private EntityQuery m_TripPriorityParametersQuery;
 
         #endregion
 
@@ -85,9 +79,7 @@ namespace MapExtPDX.ModeA
             this.m_NoisePollutionSystem = World.GetOrCreateSystemManaged<NoisePollutionSystem>();
             this.m_TelecomCoverageSystem = World.GetOrCreateSystemManaged<TelecomCoverageSystem>();
             this.m_CitySystem = World.GetOrCreateSystemManaged<CitySystem>();
-            this.m_CityStatisticsSystem = World.GetOrCreateSystemManaged<CityStatisticsSystem>();
             this.m_TaxSystem = World.GetOrCreateSystemManaged<TaxSystem>();
-            this.m_TriggerSystem = World.GetOrCreateSystemManaged<TriggerSystem>();
             this.m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
             this.m_PropertyProcessingSystem = World.GetOrCreateSystemManaged<PropertyProcessingSystem>();
             this.m_CountResidentialPropertySystem = World.GetOrCreateSystemManaged<CountResidentialPropertySystem>();
@@ -145,28 +137,15 @@ namespace MapExtPDX.ModeA
                 }
             };
             this.m_FreePropertyQuery = GetEntityQuery(entityQueryDesc, entityQueryDesc2);
+            this.m_TripPriorityParametersQuery = GetEntityQuery(ComponentType.ReadOnly<TripPriorityParametersData>());
             RequireForUpdate(this.m_EconomyParameterQuery);
             RequireForUpdate(this.m_HealthcareParameterQuery);
             RequireForUpdate(this.m_ParkParameterQuery);
             RequireForUpdate(this.m_EducationParameterQuery);
             RequireForUpdate(this.m_TelecomParameterQuery);
-            RequireForUpdate(this.m_HouseholdQuery);
+            RequireAnyForUpdate(this.m_HouseholdQuery, this.m_HomelessHouseholdQuery);
             RequireForUpdate(this.m_DemandParameterQuery);
-            this.m_DefaultDistribution = new DebugWatchDistribution(persistent: true, relative: true);
-            this.m_EvaluateDistributionLow = new DebugWatchDistribution(persistent: true, relative: true);
-            this.m_EvaluateDistributionMedium = new DebugWatchDistribution(persistent: true, relative: true);
-            this.m_EvaluateDistributionHigh = new DebugWatchDistribution(persistent: true, relative: true);
-            this.m_EvaluateDistributionLowrent = new DebugWatchDistribution(persistent: true, relative: true);
-        }
-
-        protected override void OnDestroy()
-        {
-            this.m_DefaultDistribution.Dispose();
-            this.m_EvaluateDistributionLow.Dispose();
-            this.m_EvaluateDistributionMedium.Dispose();
-            this.m_EvaluateDistributionHigh.Dispose();
-            this.m_EvaluateDistributionLowrent.Dispose();
-            base.OnDestroy();
+            RequireForUpdate(this.m_TripPriorityParametersQuery);
         }
 
         protected override void OnUpdate()
@@ -185,7 +164,7 @@ namespace MapExtPDX.ModeA
             PreparePropertyJob preparePropertyJobData = new PreparePropertyJob
             {
                 m_EntityType = SystemAPI.GetEntityTypeHandle(),
-                m_BuildingProperties = SystemAPI.GetComponentLookup<BuildingPropertyData>(isReadOnly: false),
+                m_BuildingProperties = SystemAPI.GetComponentLookup<BuildingPropertyData>(isReadOnly: true),
                 m_Prefabs = SystemAPI.GetComponentLookup<PrefabRef>(isReadOnly: true),
                 m_BuildingDatas = SystemAPI.GetComponentLookup<BuildingData>(isReadOnly: true),
                 m_ParkDatas = SystemAPI.GetComponentLookup<ParkData>(isReadOnly: true),
@@ -279,6 +258,7 @@ namespace MapExtPDX.ModeA
                     m_CitizenHappinessParameterQuery.GetSingleton<CitizenHappinessParameterData>(),
                 m_TaxRates = m_TaxSystem.GetTaxRates(),
                 m_EconomyParameters = m_EconomyParameterQuery.GetSingleton<EconomyParameterData>(),
+                m_TripPriorityParameters = m_TripPriorityParametersQuery.GetSingleton<TripPriorityParametersData>(),
                 m_SimulationFrame = m_SimulationSystem.frameIndex,
                 m_RentActionQueue = m_PropertyProcessingSystem.GetRentActionQueue(out deps).AsParallelWriter(),
                 m_City = m_CitySystem.City,
@@ -287,17 +267,17 @@ namespace MapExtPDX.ModeA
             };
             JobHandle prepareJobHandle = preparePropertyJobData.ScheduleParallel(m_FreePropertyQuery,
                 JobUtils.CombineDependencies(Dependency, groundPollutionDependencies, noisePollutionDependencies,
-                    airPollutionDependencies, telecomDependencies, deps));
-            Dependency = findPropertyJobData.Schedule(JobHandle.CombineDependencies(prepareJobHandle,
-                movedInHouseholdListDeps, homelessHouseholdListDeps));
+                    airPollutionDependencies, telecomDependencies));
+            JobHandle findPropertyHandle = findPropertyJobData.Schedule(JobUtils.CombineDependencies(prepareJobHandle,
+                movedInHouseholdListDeps, homelessHouseholdListDeps, deps));
+            Dependency = findPropertyHandle;
+            m_PropertyProcessingSystem.AddWriter(findPropertyHandle);
             m_EndFrameBarrier.AddJobHandleForProducer(Dependency);
             m_PathfindSetupSystem.AddQueueWriter(Dependency);
             m_AirPollutionSystem.AddReader(Dependency);
             m_NoisePollutionSystem.AddReader(Dependency);
             m_GroundPollutionSystem.AddReader(Dependency);
             m_TelecomCoverageSystem.AddReader(Dependency);
-            m_TriggerSystem.AddActionBufferWriter(Dependency);
-            m_CityStatisticsSystem.AddWriter(Dependency);
             m_TaxSystem.AddReader(Dependency);
             cachedPropertyInfo.Dispose(Dependency);
         }
@@ -353,7 +333,7 @@ namespace MapExtPDX.ModeA
                                                                   (this.m_Parks.HasComponent(property) &&
                                                                    this.m_ParkDatas[prefab].m_AllowHomeless)))
                 {
-                    int shelterCapacity =
+                    count =
                         BuildingUtils.GetShelterHomelessCapacity(prefab, ref this.m_BuildingDatas,
                             ref this.m_BuildingPropertyData) - this.m_Renters[property].Length;
                 }
@@ -467,6 +447,7 @@ namespace MapExtPDX.ModeA
             [ReadOnly] public PoliceConfigurationData m_PoliceParameters;
             [ReadOnly] public CitizenHappinessParameterData m_CitizenHappinessParameterData;
             [ReadOnly] public EconomyParameterData m_EconomyParameters;
+            [ReadOnly] public TripPriorityParametersData m_TripPriorityParameters;
             [ReadOnly] public uint m_SimulationFrame;
             public EntityCommandBuffer m_CommandBuffer;
             [ReadOnly] public Entity m_City;
@@ -490,8 +471,11 @@ namespace MapExtPDX.ModeA
                 {
                     for (int i = 0; i < citizens.Length; i++)
                     {
-                        weights.m_Value += CitizenUtils.GetPathfindWeights(componentData, household2, citizens.Length)
-                            .m_Value;
+                        if (this.m_Citizens.TryGetComponent(citizens[i].m_Citizen, out var citizenData))
+                        {
+                            weights.m_Value += CitizenUtils.GetPathfindWeights(citizenData, household2, citizens.Length)
+                                .m_Value;
+                        }
                     }
 
                     weights.m_Value *= 1f / citizens.Length;
@@ -503,7 +487,7 @@ namespace MapExtPDX.ModeA
                     m_WalkSpeed = 1.6666667f,
                     m_Weights = weights,
                     m_Methods = (PathMethod.Pedestrian | PathMethod.PublicTransportDay),
-                    m_MaxCost = CitizenBehaviorSystem.kMaxPathfindCost,
+                    m_MaxCost = this.m_TripPriorityParameters.GetMaxCost(this.m_TripPriorityParameters.m_PriorityGoingHome),
                     m_PathfindFlags = (PathfindFlags.Simplified | PathfindFlags.IgnorePath)
                 };
                 SetupQueueTarget a = new SetupQueueTarget
@@ -662,8 +646,9 @@ namespace MapExtPDX.ModeA
                     propertySeeker.m_LastPropertySeekFrame +
                     HouseholdFindPropertySystemMod_CellOnly.kFindPropertyCoolDown > this.m_SimulationFrame)
                 {
-                    if (this.m_PathInformations[householdEntity].m_State != PathFlags.Pending &&
-                        math.csum(this.m_ResidentialPropertyData.m_FreeProperties) < 10)
+                    if (this.m_PathInformations.TryGetComponent(householdEntity, out var pathInfo) &&
+                        pathInfo.m_State != PathFlags.Pending &&
+                        math.csum(this.m_ResidentialPropertyData.m_FreeProperties) < this.m_EconomyParameters.m_MinFreeResidentialProperties)
                     {
                         CitizenUtils.HouseholdMoveAway(this.m_CommandBuffer, householdEntity);
                     }

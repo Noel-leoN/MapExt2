@@ -287,7 +287,8 @@ namespace MapExtPDX.EcoShared
 				m_ActionQueue = m_Actions.m_ActionQueue.AsParallelWriter(),
 				m_VisitorLeftQueue = m_LocationVisitorSystem.GetEventWriter(out var visitorLeftDeps),
 				m_CommandBuffer = m_EndFrameBarrier.CreateCommandBuffer().AsParallelWriter(),
-				m_FindHomeMaxCost = Mod.Instance.Settings.FindHomeMaxCost
+				m_FindHomeMaxCost = Mod.Instance?.Settings?.FindHomeMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_FindJobMaxCost = Mod.Instance?.Settings?.FindJobMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost
 			};
 			JobHandle dependsOn = jobData.ScheduleParallel(m_CreatureQuery,
 				JobHandle.CombineDependencies(Dependency, jobHandle, visitorLeftDeps));
@@ -479,8 +480,9 @@ namespace MapExtPDX.EcoShared
 			public NativeQueue<ResidentAction>.ParallelWriter m_ActionQueue;
 			public NativeQueue<VisitorLeftEvent>.ParallelWriter m_VisitorLeftQueue;
 			public EntityCommandBuffer.ParallelWriter m_CommandBuffer;
-			// [MapExt2-MaxCost] 1.6.0f: 替代已移除的 kMaxMovingAwayCost
+			// [MapExt2-MaxCost] 1.6.0f: 替代已移除的 kMaxMovingAwayCost；GoingToWork 改读 FindJobMaxCost
 			[ReadOnly] public float m_FindHomeMaxCost;
+			[ReadOnly] public float m_FindJobMaxCost;
 
 			public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask,
 				in v128 chunkEnabledMask)
@@ -3549,13 +3551,23 @@ namespace MapExtPDX.EcoShared
 							        (componentData13.m_Flags & HealthProblemFlags.RequireTransport) != 0;
 							break;
 						}
-						// [MOD] 刚需出行：回家/上班/上学/搬离（MovingAway）需全图可达，与 TripNeededSystem 分支 A 对齐
-						// [1.7.0f] 寄信分流（SendMail）与沿途休闲活动分流（Leisure）寻路目标为附近邮筒/活动点，不覆写上方分流成本上限
-						case Purpose.GoingHome:
+						// [MOD] 刚需出行：上班读 FindJobMaxCost，回家/上学/搬离（MovingAway）读 FindHomeMaxCost，与 TripNeededSystem 分支 A 对齐
+						// [1.7.0f] 寄信分流（SendMail）、沿途休闲活动分流（Leisure）与顺路购物分流（Shopping）目标为附近邮筒/活动点/商铺，不覆写上方分流成本上限
 						case Purpose.GoingToWork:
+							if (divert.m_Purpose != Purpose.SendMail &&
+							    divert.m_Purpose != Purpose.Leisure &&
+							    divert.m_Purpose != Purpose.Shopping)
+							{
+								parameters.m_MaxCost = m_FindJobMaxCost;
+							}
+
+							break;
+						case Purpose.GoingHome:
 						case Purpose.GoingToSchool:
 						case Purpose.MovingAway:
-							if (divert.m_Purpose != Purpose.SendMail && divert.m_Purpose != Purpose.Leisure)
+							if (divert.m_Purpose != Purpose.SendMail &&
+							    divert.m_Purpose != Purpose.Leisure &&
+							    divert.m_Purpose != Purpose.Shopping)
 							{
 								parameters.m_MaxCost = m_FindHomeMaxCost;
 							}

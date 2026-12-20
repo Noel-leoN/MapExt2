@@ -225,9 +225,9 @@ public static class Strings
         ],
         ["Startup.Key.EnableResidentAIEcoSystem"] = ["Resident AI Pathing", "居民 AI 寻路优化", "居民 AI 尋路最佳化"],
         ["Startup.Key.EnableDownstreamAIEcoSystem"] = [
-            "Vehicle AI and Pathfind Systems (Beta)",
-            "载具 AI 与寻路系统组（Beta）",
-            "載具 AI 與尋路系統組（Beta）",
+            "Vehicle AI and Pathfind Systems",
+            "载具 AI 与寻路系统组",
+            "載具 AI 與尋路系統組",
         ],
         ["Startup.Key.DisableLoadGameValidation"] = ["Skip Map Size Check on Load", "关闭读档尺寸检查", "關閉讀檔尺寸檢查"],
         ["Startup.EconomyOff"] = [
@@ -1577,9 +1577,9 @@ public static class Strings
             "「載具 AI 與尋路系統組」目前未勾選：四級學校尋路上限需啟用該分組後生效（此處可預先儲存）。",
         ],
         ["Options.Note.RentMatrixVanillaOff"] = [
-            "In None (14km vanilla) mode, \"Household, Property and Rent Systems\" is currently unchecked: the rent factors below remain saved as presets and take effect once that group is enabled.",
-            "当前为 None（14km 原版）模式且“找房与租金系统组”未勾选：下方租金系数可先设置并保存，开启该分组后生效。",
-            "目前為 None（14km 原版）模式且「找房與租金系統組」未勾選：下方租金係數可先設定並儲存，開啟該分組後生效。",
+            "\"Household, Property and Rent Systems\" is currently unchecked: the rent factors below do not take effect in any mode (they remain saved as presets and apply once that group is enabled).",
+            "“找房与租金系统组”当前未勾选：全模式下下方租金系数均不生效（此处可先设置并保存，开启该分组后生效）。",
+            "「找房與租金系統組」目前未勾選：全模式下下方租金係數皆不生效（此處可先設定並儲存，開啟該分組後生效）。",
         ],
         ["Options.Note.NoDogsPurgeInGame"] = [
             "The two pet options apply the next time the game starts. In-game, click \"Apply NoDogs Settings\" after changing them. The one-time \"Purge All Existing\" action is only available in-game with a city loaded.",
@@ -1714,14 +1714,14 @@ public static class Strings
             "最佳化市民購物、企業採購與服務覆蓋尋路；偵測到替換同一系統的已知衝突模組時，本分組在本次執行中自動停用。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableResidentAIEcoSystem"] = [
-            "Mitigates pathfinding wait-time and memory pressure on large maps. Off by default. In-game changes require a game restart.",
-            "缓解大地图市民寻路等待逻辑与内存压力。默认关闭。游戏内修改后需重启游戏。",
-            "緩解大地圖市民尋路等待邏輯與記憶體壓力。預設關閉。遊戲內修改後需重新啟動遊戲。",
+            "Mitigates pathfinding wait-time and memory pressure on extended maps. Automatically disabled for this run if a known conflicting mod replacing the same system is detected. In-game changes require a game restart.",
+            "缓解大地图市民寻路等待逻辑与内存压力；检测到替换同一系统的已知冲突模组时，本分组在本次运行中自动停用。游戏内修改后需重启游戏。",
+            "緩解大地圖市民尋路等待邏輯與記憶體壓力；偵測到替換同一系統的已知衝突模組時，本分組在本次執行中自動停用。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableDownstreamAIEcoSystem"] = [
-            "Replaces PersonalCarAI, TaxiAI and FindSchool systems to support configurable MaxCost per trip purpose (LeisureSystem temporarily falls back to vanilla in CS2 1.7.0f). Off by default (Beta). In-game changes require a game restart.",
-            "替换私家车 AI、出租车 AI 与找学校系统以支持分级寻路成本上限，防止远途车辆半途消失（CS2 1.7.0f 起休闲系统暂退回原版引擎）。默认关闭（Beta）。游戏内修改后需重启游戏。",
-            "替換私家車 AI、計程車 AI 與找學校系統以支援分級尋路成本上限，防止遠途車輛半途消失（CS2 1.7.0f 起休閒系統暫退回原版引擎）。預設關閉（Beta）。遊戲內修改後需重新啟動遊戲。",
+            "Replaces PersonalCarAI, TaxiAI and FindSchool systems to support configurable MaxCost per trip purpose (LeisureSystem temporarily falls back to vanilla in CS2 1.7.0f). Automatically disabled for this run if a known conflicting mod replacing the same system is detected. In-game changes require a game restart.",
+            "替换私家车 AI、出租车 AI 与找学校系统以支持分级寻路成本上限，防止远途车辆半途消失（CS2 1.7.0f 起休闲系统暂退回原版引擎）；检测到替换同一系统的已知冲突模组时，本分组在本次运行中自动停用。游戏内修改后需重启游戏。",
+            "替換私家車 AI、計程車 AI 與找學校系統以支援分級尋路成本上限，防止遠途車輛半途消失（CS2 1.7.0f 起休閒系統暫退回原版引擎）；偵測到替換同一系統的已知衝突模組時，本分組在本次執行中自動停用。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.DisableLoadGameValidation"] = [
             "Bypasses map-size validation when loading saves. Risk of save corruption if sizes mismatch! Keep unchecked normally. In-game changes apply the next time you load a save or start a new city.",
@@ -1824,19 +1824,19 @@ public static class Strings
             "前往已選公園或觀光目的地的出行段最大成本（1000～200000；CS2 1.7.0f 起目的地選擇由原版動態限定）。建議：14/28km 用 8000～12000，57/114km 用 12000～20000。",
         ],
         ["Startup.Tip.EmergencyMaxCost"] = [
-            "Max search range for citizens seeking hospitals or police crime response (1000–17000, default 6000).",
-            "市民就医或犯罪响应的最大搜索成本（1000～17000，默认 6000，建议 4000～8000 就近服务）。",
-            "市民就醫或犯罪回應的最大搜尋成本（1000～17000，預設 6000，建議 4000～8000 就近服務）。",
+            "Max pathfind cost for citizens seeking hospitals or police crime response, and personal cars/taxis heading to shelters (1000–200000, default 17000 matching vanilla baseline).",
+            "市民就医、犯罪及私家车/出租车前往避难所的最大寻路成本（1000～200000，默认 17000 对齐原版基线）。",
+            "市民就醫、犯罪及私家車/計程車前往避難所的最大尋路成本（1000～200000，預設 17000 對齊原版基線）。",
         ],
         ["Startup.Tip.FindJobMaxCost"] = [
-            "Max job-hunting search cost across the map (17000–200000, default 200000 so remote towns can hire workers).",
-            "市民全图求职的最大成本（17000～200000，默认拉满 200000 以便远郊城镇招工）。",
-            "市民全圖求職的最大成本（17000～200000，預設拉滿 200000 以便遠郊城鎮招工）。",
+            "Max job-hunting search cost across the map (17000–200000, default 200000 so remote towns can hire workers). With related pathing groups enabled, also applies to commuting to work.",
+            "市民全图求职的最大成本（17000～200000，默认拉满 200000 以便远郊城镇招工）；启用相关寻路系统组后，也用于上班通勤寻路。",
+            "市民全圖求職的最大成本（17000～200000，預設拉滿 200000 以便遠郊城鎮招工）；啟用相關尋路系統組後，也用於上班通勤尋路。",
         ],
         ["Startup.Tip.FindHomeMaxCost"] = [
-            "Max relocation search cost across the map (17000–200000, default 200000 so remote districts can be settled). With related pathing groups enabled (Consumer & Service, Resident AI, Vehicle AI), also applies to essential trips (home/work/school), moving away and long-distance taxis.",
-            "家庭跨全图搬家找房的最大成本（17000～200000，默认拉满 200000 避免偏远新城无人入住）；启用相关寻路系统组（消费采购与服务覆盖、居民 AI、载具 AI）后，也用于回家、上班、上学等刚需出行、搬离城市及出租车长途出行。",
-            "家庭跨全圖搬家找房的最大成本（17000～200000，預設拉滿 200000 避免偏遠新城無人入住）；啟用相關尋路系統組（消費採購與服務覆蓋、居民 AI、載具 AI）後，也用於回家、上班、上學等剛需出行、搬離城市及計程車長途出行。",
+            "Max relocation search cost across the map (17000–200000, default 200000 so remote districts can be settled). With related pathing groups enabled (Consumer & Service, Resident AI, Vehicle AI), also applies to essential trips (home/school), moving away and park overlay leisure trips.",
+            "家庭跨全图搬家找房的最大成本（17000～200000，默认拉满 200000 避免偏远新城无人入住）；启用相关寻路系统组（消费采购与服务覆盖、居民 AI、载具 AI）后，也用于回家、上学等刚需出行、搬离城市及公园叠加区休闲出行。",
+            "家庭跨全圖搬家找房的最大成本（17000～200000，預設拉滿 200000 避免偏遠新城無人入住）；啟用相關尋路系統組（消費採購與服務覆蓋、居民 AI、載具 AI）後，也用於回家、上學等剛需出行、搬離城市及公園疊加區休閒出行。",
         ],
         ["Startup.Tip.FindSchoolElementaryMaxCost"] = [
             "Max travel cost for elementary students (1000–200000, default 10000 to encourage neighborhood enrollment).",
@@ -1874,9 +1874,9 @@ public static class Strings
             "CS2 1.7.0f 暫未生效，留待後續評估（遊戲內已隱藏，家庭購物頻率已對齊官方 1.7.0f）。人口對家庭購物機率的衰減係數（介面 1～20 對應儲存 0.0001～0.0020，預設 4 即 0.0004）。",
         ],
         ["Startup.Tip.HouseholdResourceDemandMultiplier"] = [
-            "Per-trip purchase multiplier compensating reduced shopping tick rate (1.0–8.0×, default 3.5×; 14km: 1–2×, 28km: 2–3.5×, 57km: 3.5–5×, 114km: 5–8×).",
-            "单次家庭购物购买量倍率（1.0～8.0×，默认 3.5×），用于补偿降频后的总消费量。建议：14km 1～2×，28km 2～3.5×，57km 3.5～5×，114km 5～8×。",
-            "單次家庭購物購買量倍率（1.0～8.0×，預設 3.5×），用於補償降頻後的總消費量。建議：14km 1～2×，28km 2～3.5×，57km 3.5～5×，114km 5～8×。",
+            "Per-trip household purchase multiplier (1.0–8.0×; consumption is already compensated for the update interval, so 1.0× equals vanilla per-trip amount). Higher values make some households buy more per trip and shop less often, but raise the shop stock threshold (half of demand); applies immediately when adjusted in-game.",
+            "单次家庭购物购买量倍率（1.0～8.0×；消耗已按更新间隔补偿，1.0× 即原版单次购买量）。调高会让部分家庭单次买得更多、购物次数更少，但店铺库存门槛（需求的一半）同步提高，过高可能找不到货够的店；游戏内调整后立即生效。",
+            "單次家庭購物購買量倍率（1.0～8.0×；消耗已按更新間隔補償，1.0× 即原版單次購買量）。調高會讓部分家庭單次買得更多、購物次數更少，但店鋪庫存門檻（需求的一半）同步提高，過高可能找不到貨夠的店；遊戲內調整後立即生效。",
         ],
         ["Startup.Tip.HomeSeekerCap"] = [
             "Max housed families evaluated for relocation per update (32–512, default 128).",
@@ -1904,9 +1904,9 @@ public static class Strings
             "家庭找房時每批最多比較的房源數（3～15，預設 5）；值越大選房越好，CPU 開銷略增。",
         ],
         ["Startup.Tip.LandValueEnvironmentEffect"] = [
-            "Share of environmental factors such as attractiveness, telecom and pollution counted toward road land value (0–100%, default 40%; 0% is closest to vanilla).",
-            "吸引力、电信、污染等环境因素计入道路地价的比例（0～100%，默认 40%；0% 最接近原版）。",
-            "吸引力、電信、污染等環境因素計入道路地價的比例（0～100%，預設 40%；0% 最接近原版）。",
+            "Share of environmental factors such as attractiveness, telecom and pollution counted toward road and grid land value (0–100%, default 40%). Active in all modes (including 14km vanilla) and also affects park overlay district upkeep in CS2 1.7.0f; 0% still keeps the baseline and service bonus cap (not the vanilla formula).",
+            "吸引力、电信、污染等环境因素计入道路与网格地价的比例（0～100%，默认 40%）。全模式（含 14km 原版尺寸）生效，CS2 1.7.0f 起同时影响公园叠加区维护费；0% 仍保留基线与服务加成上限（不等效于原版）。",
+            "吸引力、電信、污染等環境因素計入道路與網格地價的比例（0～100%，預設 40%）。全模式（含 14km 原版尺寸）生效，CS2 1.7.0f 起同時影響公園疊加區維護費；0% 仍保留基線與服務加成上限（不等效於原版）。",
         ],
         ["Startup.Tip.ServiceBonusCapMultiplier"] = [
             "Scales the cap of service coverage bonuses (health, police, education, transit) on road land value (0–200%, default 100%).",

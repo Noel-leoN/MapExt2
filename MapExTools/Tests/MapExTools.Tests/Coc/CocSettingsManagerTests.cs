@@ -98,8 +98,8 @@ public sealed class CocSettingsManagerTests : IDisposable
     [InlineData("null", false, false)]
     public void Read_BoolValue_OnlyTrueOrFalse(string raw, bool expected, bool valid)
     {
-        // EnableResidentAIEcoSystem 默认为 false，读不懂时落回默认值
-        StartupSettingValue value = StartupSettingsState.Parse(Block($"    \"EnableResidentAIEcoSystem\": {raw}"))["EnableResidentAIEcoSystem"];
+        // DisableLoadGameValidation 默认为 false，读不懂时落回默认值
+        StartupSettingValue value = StartupSettingsState.Parse(Block($"    \"DisableLoadGameValidation\": {raw}"))["DisableLoadGameValidation"];
 
         Assert.Equal(expected, value.Value);
         Assert.Equal(!valid, value.Invalid);
@@ -172,6 +172,8 @@ public sealed class CocSettingsManagerTests : IDisposable
         { "isEnableEconomyFix", "true" },
         { "WaterSimQuality", "Adaptive_EventDriven" }, // 已硬挂起的枚举档位不允许写入
         { "ShoppingMaxCost", 0f }, // 严禁写入 0（静默无限寻路陷阱）
+        { "EmergencyMaxCost", 0f }, // 严禁写入 0（静默无限寻路陷阱）
+        { "EmergencyMaxCost", 200500f }, // 超出 [1000, 200000] 上限
         { "RentMultiplierCommercial", 250 }, // 超出 [0, 200]
         { "ShoppingTrafficReduction", float.NaN },
     };
@@ -284,7 +286,7 @@ public sealed class CocSettingsManagerTests : IDisposable
     {
         WriteCoc(CocSamples.ReadBytes(GameFormatInput));
         CocSettingsManager manager = CreateManager();
-        var target = new Dictionary<string, object> { ["PatchModeChoice"] = "ModeD", ["EnableResidentAIEcoSystem"] = true };
+        var target = new Dictionary<string, object> { ["PatchModeChoice"] = "ModeD", ["EnableResidentAIEcoSystem"] = false };
 
         Assert.Equal(CocSaveStatus.Saved, manager.Save(manager.Read(), target).Status);
         byte[] afterFirst = File.ReadAllBytes(CocPath);
@@ -371,5 +373,36 @@ public sealed class CocSettingsManagerTests : IDisposable
         Assert.Equal(85, reloaded["RentMultiplierCommercial"].Value);
         Assert.Equal("0.0001", reloaded["ShoppingTrafficReduction"].Raw);
         Assert.Equal(CocSaveStatus.NoChanges, manager.Save(reloaded, reloaded.GetAllValues()).Status);
+    }
+
+    [Fact]
+    public void EmergencyMaxCost_ReadsDefault17000_AcceptsUpTo200000_AndClampsOutOfRange()
+    {
+        StartupSettingsState empty = StartupSettingsState.Parse(string.Empty, exists: false);
+        Assert.Equal(17000f, empty["EmergencyMaxCost"].Value);
+        Assert.False(empty["EmergencyMaxCost"].Invalid);
+
+        // 旧默认 6000 与新上限 200000 均为合法值
+        StartupSettingsState legacy = StartupSettingsState.Parse(Block("    \"EmergencyMaxCost\": 6000"));
+        Assert.Equal(6000f, legacy["EmergencyMaxCost"].Value);
+        Assert.False(legacy["EmergencyMaxCost"].Invalid);
+
+        StartupSettingsState cap = StartupSettingsState.Parse(Block("    \"EmergencyMaxCost\": 200000"));
+        Assert.Equal(200000f, cap["EmergencyMaxCost"].Value);
+        Assert.False(cap["EmergencyMaxCost"].Invalid);
+
+        // 越界值夹紧至 200000 并标无效
+        StartupSettingsState over = StartupSettingsState.Parse(Block("    \"EmergencyMaxCost\": 250000"));
+        Assert.Equal(200000f, over["EmergencyMaxCost"].Value);
+        Assert.True(over["EmergencyMaxCost"].Invalid);
+
+        // 支持保存 200000 并保持二次保存为 NoChanges
+        CocSettingsManager manager = CreateManager();
+        WriteCoc(Block("    \"PatchModeChoice\": \"ModeA\""));
+        CocSaveResult saved = manager.Save(manager.Read(), new Dictionary<string, object> { ["EmergencyMaxCost"] = 200000f });
+        Assert.Equal(CocSaveStatus.Saved, saved.Status);
+        StartupSettingsState reloaded = manager.Read();
+        Assert.Equal(200000f, reloaded["EmergencyMaxCost"].Value);
+        Assert.Equal(CocSaveStatus.NoChanges, manager.Save(reloaded, new Dictionary<string, object> { ["EmergencyMaxCost"] = 200000f }).Status);
     }
 }

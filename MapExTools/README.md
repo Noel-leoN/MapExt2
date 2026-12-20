@@ -104,7 +104,7 @@ MapExt startup settings (written to MapExtPDX.coc; refused while the game is run
   --household-property <on|off>            Household, Property and Rent Systems
   --resource-buyer <on|off>                Consumer and Service Pathing Systems
   --resident-ai <on|off>                   Resident AI Pathing
-  --downstream-ai <on|off>                 Vehicle AI and Pathfind Systems (Beta)
+  --downstream-ai <on|off>                 Vehicle AI and Pathfind Systems
   --disable-load-game-validation <on|off>  Skip Map Size Check on Load
   --reset                                  Reset the settings above to their defaults first, then apply the other options given
 
@@ -284,7 +284,7 @@ MapExt 启动设置（写入 MapExtPDX.coc；游戏运行时拒绝）：
   --household-property <on|off>            找房与租金系统组
   --resource-buyer <on|off>                消费采购与服务覆盖寻路系统组
   --resident-ai <on|off>                   居民 AI 寻路优化
-  --downstream-ai <on|off>                 载具 AI 与寻路系统组（Beta）
+  --downstream-ai <on|off>                 载具 AI 与寻路系统组
   --disable-load-game-validation <on|off>  关闭读档尺寸检查
   --reset                                  先把以上各项恢复默认，再套用同时给出的选项
 

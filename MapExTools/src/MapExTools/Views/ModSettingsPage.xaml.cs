@@ -1072,9 +1072,9 @@ public partial class ModSettingsPage : UserControl
                 (Loc.Instance["Options.Note.EcoMasterOff"], false),
             OptionGroup.PathfindSchool when !Coc.GetBool("EnableDownstreamAIEcoSystem") =>
                 (Loc.Instance["Options.Note.SchoolSubgroupOff"], false),
-            OptionGroup.RentMatrix when isVanillaMode && !ecoMaster =>
+            OptionGroup.RentMatrix when !ecoMaster =>
                 (Loc.Instance["Options.Note.EcoMasterOff"], false),
-            OptionGroup.RentMatrix when isVanillaMode && !Coc.GetBool("EnableHouseholdPropertyEcoSystem") =>
+            OptionGroup.RentMatrix when !Coc.GetBool("EnableHouseholdPropertyEcoSystem") =>
                 (Loc.Instance["Options.Note.RentMatrixVanillaOff"], false),
             _ => (null, false),
         };

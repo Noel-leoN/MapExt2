@@ -1,6 +1,7 @@
 using Game;
 using Game.Simulation;
 using Game.Agents;
+using Game.Areas;
 using Game.Buildings;
 using Game.Citizens;
 using Game.City;
@@ -88,8 +89,11 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public ComponentLookup<HouseholdMember> m_HouseholdMemberData;
 			[ReadOnly] public ComponentLookup<Household> m_HouseholdData;
 			[ReadOnly] public ComponentLookup<Worker> m_WorkerData;
+			[ReadOnly] public ComponentLookup<Game.Citizens.Student> m_StudentData;
 			[ReadOnly] public ComponentLookup<TravelPurpose> m_TravelPurposeData;
 			[ReadOnly] public ComponentLookup<MovingAway> m_MovingAwayData;
+			[ReadOnly] public ComponentLookup<CurrentOverlayDistrict> m_CurrentOverlayDistrictData;
+			[ReadOnly] public ComponentLookup<LeisureDistrict> m_LeisureDistricts;
 			[ReadOnly] public BufferLookup<Passenger> m_Passengers;
 			[ReadOnly] public BufferLookup<Game.Net.SubLane> m_SubLanes;
 			[ReadOnly] public BufferLookup<LaneObject> m_LaneObjects;
@@ -114,7 +118,10 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public float m_ShoppingMaxCost;
 			[ReadOnly] public float m_LeisureMaxCost;
 			[ReadOnly] public float m_EmergencyMaxCost;
-			[ReadOnly] public float m_FindSchoolMaxCost;
+			[ReadOnly] public float m_FindSchoolElementaryMaxCost;
+			[ReadOnly] public float m_FindSchoolHighSchoolMaxCost;
+			[ReadOnly] public float m_FindSchoolCollegeMaxCost;
+			[ReadOnly] public float m_FindSchoolUniversityMaxCost;
 			public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
 			{
 				NativeArray<Entity> entities = chunk.GetNativeArray(m_EntityType);
@@ -701,14 +708,42 @@ namespace MapExtPDX.EcoShared
 								parameters.m_MaxCost = m_FindJobMaxCost;
 								break;
 							case Purpose.GoingToSchool:
-								parameters.m_MaxCost = m_FindSchoolMaxCost;
+							{
+								float schoolFallbackMax = math.max(
+									math.max(m_FindSchoolElementaryMaxCost, m_FindSchoolHighSchoolMaxCost),
+									math.max(m_FindSchoolCollegeMaxCost, m_FindSchoolUniversityMaxCost));
+								if (m_StudentData.TryGetComponent(resident.m_Citizen, out var studentData))
+								{
+									parameters.m_MaxCost = studentData.m_Level switch
+									{
+										1 => m_FindSchoolElementaryMaxCost,
+										2 => m_FindSchoolHighSchoolMaxCost,
+										3 => m_FindSchoolCollegeMaxCost,
+										4 => m_FindSchoolUniversityMaxCost,
+										_ => schoolFallbackMax
+									};
+								}
+								else
+								{
+									parameters.m_MaxCost = schoolFallbackMax;
+								}
 								break;
+							}
 							case Purpose.Shopping:
 								parameters.m_MaxCost = m_ShoppingMaxCost;
 								break;
 							case Purpose.Leisure:
-								parameters.m_MaxCost = m_LeisureMaxCost;
+							{
+								// 1.7.0f 公园叠加区休闲目标放宽至不低于 FindHomeMaxCost，避免跨图重寻路被截断
+								CurrentOverlayDistrict targetOverlay = AreaUtils.GetOverlayDistrict(
+									target.m_Target, ref m_CurrentOverlayDistrictData, ref m_PropertyRenterData);
+								bool isLeisureDistrict = targetOverlay.m_District != Entity.Null &&
+								                         m_LeisureDistricts.HasComponent(targetOverlay.m_District);
+								parameters.m_MaxCost = isLeisureDistrict
+									? math.max(m_LeisureMaxCost, m_FindHomeMaxCost)
+									: m_LeisureMaxCost;
 								break;
+							}
 							case Purpose.MovingAway:
 								parameters.m_MaxCost = m_FindHomeMaxCost;
 								break;
@@ -840,7 +875,8 @@ namespace MapExtPDX.EcoShared
 			m_Actions.m_MoneyTransferQueue = new NativeQueue<MoneyTransfer>(Allocator.TempJob);
 			JobHandle deps;
 			// [1.6.0f] FindJob 寻路 MaxCost：用户可调绝对成本上限（与其余寻路滑块单位统一）
-			float findJobMaxCost = Mod.Instance.Settings.FindJobMaxCost;
+			var settings = Mod.Instance?.Settings;
+			float findJobMaxCost = settings?.FindJobMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost;
 			JobHandle jobHandle = new PersonalCarTickJob
 			{
 				m_EntityType = SystemAPI.GetEntityTypeHandle(),
@@ -879,8 +915,11 @@ namespace MapExtPDX.EcoShared
 				m_HouseholdMemberData = SystemAPI.GetComponentLookup<HouseholdMember>(isReadOnly: true),
 				m_HouseholdData = SystemAPI.GetComponentLookup<Household>(isReadOnly: true),
 				m_WorkerData = SystemAPI.GetComponentLookup<Worker>(isReadOnly: true),
+				m_StudentData = SystemAPI.GetComponentLookup<Game.Citizens.Student>(isReadOnly: true),
 				m_TravelPurposeData = SystemAPI.GetComponentLookup<TravelPurpose>(isReadOnly: true),
 				m_MovingAwayData = SystemAPI.GetComponentLookup<MovingAway>(isReadOnly: true),
+				m_CurrentOverlayDistrictData = SystemAPI.GetComponentLookup<CurrentOverlayDistrict>(isReadOnly: true),
+				m_LeisureDistricts = SystemAPI.GetComponentLookup<LeisureDistrict>(isReadOnly: true),
 				m_Passengers = SystemAPI.GetBufferLookup<Passenger>(isReadOnly: true),
 				m_LaneObjects = SystemAPI.GetBufferLookup<LaneObject>(isReadOnly: true),
 				m_LaneOverlaps = SystemAPI.GetBufferLookup<LaneOverlap>(isReadOnly: true),
@@ -902,13 +941,16 @@ namespace MapExtPDX.EcoShared
 				m_MoneyTransferQueue = m_Actions.m_MoneyTransferQueue.AsParallelWriter(),
 				m_FeeQueue = m_ServiceFeeSystem.GetFeeQueue(out deps).AsParallelWriter(),
 				// [MapExt2] 从 Settings 读取分级 MaxCost
-				m_FindHomeMaxCost = Mod.Instance.Settings.FindHomeMaxCost,
+				m_FindHomeMaxCost = settings?.FindHomeMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
 				// FindJob 寻路最大成本（直接读取上方 ModSettings.FindJobMaxCost 绝对值滑块）
 				m_FindJobMaxCost = findJobMaxCost,
-				m_ShoppingMaxCost = Mod.Instance.Settings.ShoppingMaxCost,
-				m_LeisureMaxCost = Mod.Instance.Settings.LeisureMaxCost,
-				m_EmergencyMaxCost = Mod.Instance.Settings.EmergencyMaxCost,
-				m_FindSchoolMaxCost = Mod.Instance.Settings.FindSchoolHighSchoolMaxCost
+				m_ShoppingMaxCost = settings?.ShoppingMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_LeisureMaxCost = settings?.LeisureMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_EmergencyMaxCost = settings?.EmergencyMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_FindSchoolElementaryMaxCost = settings?.FindSchoolElementaryMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_FindSchoolHighSchoolMaxCost = settings?.FindSchoolHighSchoolMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_FindSchoolCollegeMaxCost = settings?.FindSchoolCollegeMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_FindSchoolUniversityMaxCost = settings?.FindSchoolUniversityMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost
 			}.ScheduleParallel(m_VehicleQuery, JobHandle.CombineDependencies(Dependency, deps));
 			m_PathfindSetupSystem.AddQueueWriter(jobHandle);
 			m_EndFrameBarrier.AddJobHandleForProducer(jobHandle);

@@ -1,6 +1,7 @@
 using Game;
 using Game.Simulation;
 using Colossal.Entities;
+using Game.Areas;
 using Game.Buildings;
 using Game.Citizens;
 using Game.Common;
@@ -137,6 +138,8 @@ namespace MapExtPDX.EcoShared
 				m_HouseholdData = SystemAPI.GetComponentLookup<Household>(isReadOnly: true),
 				m_WorkerData = SystemAPI.GetComponentLookup<Worker>(isReadOnly: true),
 				m_TravelPurposeData = SystemAPI.GetComponentLookup<TravelPurpose>(isReadOnly: true),
+				m_CurrentOverlayDistrictData = SystemAPI.GetComponentLookup<CurrentOverlayDistrict>(isReadOnly: true),
+				m_LeisureDistricts = SystemAPI.GetComponentLookup<LeisureDistrict>(isReadOnly: true),
 				m_SubLanes = SystemAPI.GetBufferLookup<Game.Net.SubLane>(isReadOnly: true),
 				m_LaneObjects = SystemAPI.GetBufferLookup<LaneObject>(isReadOnly: true),
 				m_LaneOverlaps = SystemAPI.GetBufferLookup<LaneOverlap>(isReadOnly: true),
@@ -158,7 +161,11 @@ namespace MapExtPDX.EcoShared
 				// 本系統每 16 幀 tick，spreadFrames 等於 tick 間隔，新舊佇列不重疊。
 				m_PathfindQueue = m_PathfindSetupSystem.GetQueue(this, 64, 16).AsParallelWriter(),
 				m_RouteVehicleQueue = routeVehicleQueue.AsParallelWriter(),
-				m_FindHomeMaxCost = Mod.Instance.Settings.FindHomeMaxCost
+				m_FindHomeMaxCost = Mod.Instance?.Settings?.FindHomeMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_FindJobMaxCost = Mod.Instance?.Settings?.FindJobMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_ShoppingMaxCost = Mod.Instance?.Settings?.ShoppingMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_LeisureMaxCost = Mod.Instance?.Settings?.LeisureMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+				m_EmergencyMaxCost = Mod.Instance?.Settings?.EmergencyMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost
 			};
 			UpdateRouteVehiclesJob jobData2 = new UpdateRouteVehiclesJob
 			{
@@ -237,6 +244,8 @@ namespace MapExtPDX.EcoShared
 			[ReadOnly] public ComponentLookup<Household> m_HouseholdData;
 			[ReadOnly] public ComponentLookup<Worker> m_WorkerData;
 			[ReadOnly] public ComponentLookup<TravelPurpose> m_TravelPurposeData;
+			[ReadOnly] public ComponentLookup<CurrentOverlayDistrict> m_CurrentOverlayDistrictData;
+			[ReadOnly] public ComponentLookup<LeisureDistrict> m_LeisureDistricts;
 			[ReadOnly] public BufferLookup<HouseholdCitizen> m_HouseholdCitizens;
 			[ReadOnly] public BufferLookup<Game.Net.SubLane> m_SubLanes;
 			[ReadOnly] public BufferLookup<LaneObject> m_LaneObjects;
@@ -255,8 +264,12 @@ namespace MapExtPDX.EcoShared
 			public EntityCommandBuffer.ParallelWriter m_CommandBuffer;
 			public NativeQueue<SetupQueueItem>.ParallelWriter m_PathfindQueue;
 			public NativeQueue<RouteVehicleUpdate>.ParallelWriter m_RouteVehicleQueue;
-			// [MapExt2-MaxCost] 1.6.0f: 替代已移除的 kMaxMovingAwayCost
+			// [MapExt2-MaxCost] 按出行目的分级设置出租车寻路成本上限
 			[ReadOnly] public float m_FindHomeMaxCost;
+			[ReadOnly] public float m_FindJobMaxCost;
+			[ReadOnly] public float m_ShoppingMaxCost;
+			[ReadOnly] public float m_LeisureMaxCost;
+			[ReadOnly] public float m_EmergencyMaxCost;
             
 			public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
 			{
@@ -764,14 +777,30 @@ namespace MapExtPDX.EcoShared
 							{
 							case Purpose.EmergencyShelter:
 								parameters.m_Weights = new PathfindWeights(1f, 0.2f, 0f, 0.1f);
+								parameters.m_MaxCost = m_EmergencyMaxCost;
 								break;
-							case Purpose.GoingHome:
 							case Purpose.GoingToWork:
-							case Purpose.GoingToSchool:
+								parameters.m_MaxCost = m_FindJobMaxCost;
+								break;
 							case Purpose.Shopping:
+								parameters.m_MaxCost = m_ShoppingMaxCost;
+								break;
 							case Purpose.Leisure:
+							{
+								// 1.7.0f 公园叠加区休闲目标放宽至不低于 FindHomeMaxCost，避免跨图打车被截断
+								CurrentOverlayDistrict targetOverlay = AreaUtils.GetOverlayDistrict(
+									target.m_Target, ref m_CurrentOverlayDistrictData, ref m_PropertyRenterData);
+								bool isLeisureDistrict = targetOverlay.m_District != Entity.Null &&
+								                         m_LeisureDistricts.HasComponent(targetOverlay.m_District);
+								parameters.m_MaxCost = isLeisureDistrict
+									? math.max(m_LeisureMaxCost, m_FindHomeMaxCost)
+									: m_LeisureMaxCost;
+								break;
+							}
+							case Purpose.GoingHome:
+							case Purpose.GoingToSchool:
 							case Purpose.MovingAway:
-								// [MapExt2-MaxCost] 为以上 6 种出行目的放宽出租车长途寻路成本上限
+								// [MapExt2-MaxCost] 刚需长途出行（回家/上学/搬离）放宽至 FindHomeMaxCost
 								parameters.m_MaxCost = m_FindHomeMaxCost;
 								break;
 							}

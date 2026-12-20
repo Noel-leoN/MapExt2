@@ -298,13 +298,13 @@ namespace MapExtPDX
             StartupKeyInfo.Bool("EnableHouseholdPropertyEcoSystem", true, OptionCategory.Core, OptionGroup.EcoToggles, ecoGroup: true);
 
         private static readonly StartupKeyInfo s_enableResourceBuyer =
-            StartupKeyInfo.Bool("EnableResourceBuyerEcoSystem", false, OptionCategory.Core, OptionGroup.EcoToggles, ecoGroup: true);
+            StartupKeyInfo.Bool("EnableResourceBuyerEcoSystem", true, OptionCategory.Core, OptionGroup.EcoToggles, ecoGroup: true);
 
         private static readonly StartupKeyInfo s_enableResidentAI =
-            StartupKeyInfo.Bool("EnableResidentAIEcoSystem", false, OptionCategory.Core, OptionGroup.EcoToggles, ecoGroup: true);
+            StartupKeyInfo.Bool("EnableResidentAIEcoSystem", true, OptionCategory.Core, OptionGroup.EcoToggles, ecoGroup: true);
 
         private static readonly StartupKeyInfo s_enableDownstreamAI =
-            StartupKeyInfo.Bool("EnableDownstreamAIEcoSystem", false, OptionCategory.Core, OptionGroup.EcoToggles, ecoGroup: true);
+            StartupKeyInfo.Bool("EnableDownstreamAIEcoSystem", true, OptionCategory.Core, OptionGroup.EcoToggles, ecoGroup: true);
 
         private static readonly StartupKeyInfo s_disableLoadGameValidation =
             StartupKeyInfo.Bool("DisableLoadGameValidation", false, OptionCategory.Core, OptionGroup.ModeAndConvert);
@@ -371,7 +371,7 @@ namespace MapExtPDX
             StartupKeyInfo.Float("ShoppingMaxCost", 8000f, 1000d, 200000d, 1000d, OptionCategory.Pathfinding, OptionGroup.PathfindDaily),
             StartupKeyInfo.Float("CompanyShoppingMaxCost", 200000f, 1000d, 200000d, 1000d, OptionCategory.Pathfinding, OptionGroup.PathfindDaily),
             StartupKeyInfo.Float("LeisureMaxCost", 12000f, 1000d, 200000d, 1000d, OptionCategory.Pathfinding, OptionGroup.PathfindDaily),
-            StartupKeyInfo.Float("EmergencyMaxCost", 6000f, 1000d, 17000d, 500d, OptionCategory.Pathfinding, OptionGroup.PathfindDaily),
+            StartupKeyInfo.Float("EmergencyMaxCost", 17000f, 1000d, 200000d, 500d, OptionCategory.Pathfinding, OptionGroup.PathfindDaily),
             StartupKeyInfo.Float("FindJobMaxCost", 200000f, 17000d, 200000d, 1000d, OptionCategory.Pathfinding, OptionGroup.PathfindDaily),
             StartupKeyInfo.Float("FindHomeMaxCost", 200000f, 17000d, 200000d, 1000d, OptionCategory.Pathfinding, OptionGroup.PathfindDaily),
 

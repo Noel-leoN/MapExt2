@@ -325,7 +325,9 @@ namespace MapExtPDX.EcoShared
 					// [MOD EXT]
 					m_DynamicLeisureMaxCost = Mod.Instance?.Settings?.LeisureMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
 					m_DynamicShoppingMaxCost = Mod.Instance?.Settings?.ShoppingMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+					m_CompanyShoppingMaxCost = Mod.Instance?.Settings?.CompanyShoppingMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
 					m_DynamicEmergencyMaxCost = Mod.Instance?.Settings?.EmergencyMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
+					m_FindJobMaxCost = Mod.Instance?.Settings?.FindJobMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost,
 					m_FindHomeMaxCost = Mod.Instance?.Settings?.FindHomeMaxCost ?? CitizenBehaviorSystem.kMaxPathfindCost
 				};
 				PetTargetJob jobData2 = new PetTargetJob
@@ -918,7 +920,9 @@ namespace MapExtPDX.EcoShared
 			// [MOD EXT]
 			public float m_DynamicLeisureMaxCost;
 			public float m_DynamicShoppingMaxCost;
+			public float m_CompanyShoppingMaxCost;
 			public float m_DynamicEmergencyMaxCost;
+			public float m_FindJobMaxCost;
 			public float m_FindHomeMaxCost;
 
 			private void GetResidentFlags(Entity citizen, Entity currentBuilding, bool isMailSender, bool pathFailed,
@@ -1408,26 +1412,40 @@ namespace MapExtPDX.EcoShared
 								// 搬家离城：使用超大范围确保能到达外部连接
 								dynamicMaxCost = m_FindHomeMaxCost;
 							}
+							else if (tripInfo.m_Purpose == Purpose.GoingToWork)
+							{
+								// 上班通勤：与求职系统 B2 对齐，读取 FindJobMaxCost
+								dynamicMaxCost = m_FindJobMaxCost;
+							}
 							else if (tripInfo.m_Purpose == Purpose.GoingHome ||
-							         tripInfo.m_Purpose == Purpose.GoingToWork ||
 							         tripInfo.m_Purpose == Purpose.GoingToSchool)
 							{
-								// 刚需出行（回家/上班/上学）：使用全图可达范围，防止大地图远郊市民回不了家
+								// 刚需出行（回家/上学）：使用全图可达范围，防止大地图远郊市民回不了家或失学
 								dynamicMaxCost = m_FindHomeMaxCost;
 							}
-							else if (tripInfo.m_Purpose == Purpose.Shopping ||
-							         tripInfo.m_Purpose == Purpose.CompanyShopping)
+							else if (tripInfo.m_Purpose == Purpose.Shopping)
 							{
-								// 购物出行：与 E3 保持一致，使用用户可调的购物滑块
+								// 市民购物出行：与 E3 保持一致，使用用户可调的购物滑块
 								dynamicMaxCost = m_DynamicShoppingMaxCost;
+							}
+							else if (tripInfo.m_Purpose == Purpose.CompanyShopping)
+							{
+								// 企业采购出行：使用企业采购滑块，避免被市民购物上限截断
+								dynamicMaxCost = m_CompanyShoppingMaxCost;
 							}
 							else if (tripInfo.m_Purpose == Purpose.Sightseeing ||
 							         tripInfo.m_Purpose == Purpose.VisitAttractions ||
 							         tripInfo.m_Purpose == Purpose.Leisure ||
 							         tripInfo.m_Purpose == Purpose.Relaxing)
 							{
-								// 休闲观光出行：使用用户可调的休闲滑块
-								dynamicMaxCost = m_DynamicLeisureMaxCost;
+								// 休闲观光出行：1.7.0f 公园叠加区目标放宽至不低于 FindHomeMaxCost，避免跨图公园被截断
+								CurrentOverlayDistrict targetOverlay = AreaUtils.GetOverlayDistrict(
+									target.m_Target, ref m_CurrentOverlayDistrictData, ref m_PropertyRenters);
+								bool isLeisureDistrict = targetOverlay.m_District != Entity.Null &&
+								                         m_LeisureDistricts.HasComponent(targetOverlay.m_District);
+								dynamicMaxCost = isLeisureDistrict
+									? math.max(m_DynamicLeisureMaxCost, m_FindHomeMaxCost)
+									: m_DynamicLeisureMaxCost;
 							}
 							else if (tripInfo.m_Purpose == Purpose.Hospital ||
 							         tripInfo.m_Purpose == Purpose.Crime)
@@ -1652,8 +1670,8 @@ namespace MapExtPDX.EcoShared
 									Worker value3 = m_Workers[entity];
 									if (componentData.m_Destination == Entity.Null)
 									{
-										// 1.6.0f: 仅当市民是开车通勤者(CarKeeper)或家庭无车时才解雇。
-										// 大地图上无车市民通勤距离更远、更易不可达,此门控避免其被直接解雇。
+										// 1.6.0f: 仅当市民是开车通勤者(CarKeeper)或家庭无车时才解雇；
+										// 家庭有车但该市民非 CarKeeper 时跳过解雇，避免共用家庭车辆的成员误触发解雇。
 										bool isCarKeeper = m_CarKeepers.IsComponentEnabled(entity);
 										bool householdHasCar = CitizenUtils.HouseholdHasCar(household, m_OwnedVehicles, m_PersonalCarData);
 										if (isCarKeeper || !householdHasCar)
@@ -1805,61 +1823,103 @@ namespace MapExtPDX.EcoShared
 							Purpose divertPurpose = Purpose.None;
 							bool pathFailed = !needsTransport && dynamicBuffer3.Length == 0;
 							bool hasDivertPath = false;
-							// [1.7.0f] 休闲寻路失败写入冷却（SetComponent 避免结构变更），防止高频重试
-							if (pathFailed && tripNeeded.m_Purpose == Purpose.Leisure)
+							Entity failTeleportTarget = Entity.Null;
+							if (pathFailed)
 							{
-								m_CommandBuffer.SetComponent(unfilteredChunkIndex, entity, new LeisureSeekerCooldown
+								switch (tripNeeded.m_Purpose)
 								{
-									m_EndFrame = m_SimulationFrame + CitizenBehaviorSystem.kLeisureSeekerCooldownFrames
+									case Purpose.Leisure:
+										// [1.7.0f] 休闲寻路失败写入冷却（SetComponent 避免结构变更），防止高频重试
+										m_CommandBuffer.SetComponent(unfilteredChunkIndex, entity, new LeisureSeekerCooldown
+										{
+											m_EndFrame = m_SimulationFrame + CitizenBehaviorSystem.kLeisureSeekerCooldownFrames
+										});
+										break;
+									case Purpose.GoingHome:
+										failTeleportTarget = componentData11.m_Property;
+										break;
+									case Purpose.MovingAway:
+										failTeleportTarget = target.m_Target;
+										break;
+								}
+							}
+
+							if (failTeleportTarget != Entity.Null && m_PrefabRefData.HasComponent(failTeleportTarget))
+							{
+								// [1.7.0f] 对齐原版 TripNeededSystem：GoingHome/MovingAway 寻路失败时直接惩罚传送，不生成空路径 Creature
+								if (m_CurrentVisits.HasComponent(entity) && m_CurrentVisits.IsComponentEnabled(entity))
+								{
+									m_VisitorLeftQueue.Enqueue(new VisitorLeftEvent
+									{
+										m_Citizen = entity,
+										m_Building = currentBuilding2
+									});
+								}
+
+								m_CommandBuffer.SetComponent(unfilteredChunkIndex, entity, new CurrentBuilding
+								{
+									m_CurrentBuilding = failTeleportTarget
 								});
-							}
-
-							GetResidentFlags(entity, currentBuilding2, isMailSender, pathFailed, ref target,
-								ref tripNeeded.m_Purpose, ref divertPurpose, ref timer, ref hasDivertPath);
-							if (m_UnderConstructionData.TryGetComponent(entity2, out var componentData12) &&
-							    componentData12.m_NewPrefab == Entity.Null)
-							{
-								timer = math.max(timer, ObjectUtils.GetTripDelayFrames(componentData12, componentData));
-							}
-
-							if (m_PrefabRefData.HasComponent(entity5) && !m_Deleteds.HasComponent(entity5))
-							{
-								ResetTrip(unfilteredChunkIndex, entity5, entity, currentBuilding, target, residentFlags,
-									divertPurpose, timer, hasDivertPath);
+								m_CommandBuffer.SetComponentEnabled<Arrived>(unfilteredChunkIndex, entity, value: true);
+								m_CommandBuffer.AddComponent(unfilteredChunkIndex, entity, new TravelPurpose
+								{
+									m_Data = tripNeeded.m_Data,
+									m_Purpose = tripNeeded.m_Purpose,
+									m_Resource = tripNeeded.m_Resource
+								});
+								Citizen penalizedCitizen = nativeArray5[i];
+								penalizedCitizen.m_PenaltyCounter = byte.MaxValue;
+								m_CommandBuffer.SetComponent(unfilteredChunkIndex, entity, penalizedCitizen);
 							}
 							else
 							{
-								Citizen citizenData = nativeArray5[i];
-								entity5 = SpawnResident(unfilteredChunkIndex, entity, currentBuilding, citizenData,
-									target, residentFlags, divertPurpose, timer, hasDivertPath, isDead, needsTransport);
-								m_CommandBuffer.AddComponent(unfilteredChunkIndex, entity,
-									new CurrentTransport(entity5));
-							}
-
-							if (((tripNeeded.m_Purpose != Purpose.GoingToWork &&
-							      tripNeeded.m_Purpose != Purpose.GoingToSchool) ||
-							     currentBuilding != componentData11.m_Property) &&
-							    ArePetsAllowed(entity2, tripNeeded.m_Purpose))
-							{
-								AddPetTargets(household, currentBuilding, target.m_Target);
-							}
-
-							m_CommandBuffer.AddComponent(unfilteredChunkIndex, entity, new TravelPurpose
-							{
-								m_Data = tripNeeded.m_Data,
-								m_Purpose = tripNeeded.m_Purpose,
-								m_Resource = tripNeeded.m_Resource
-							});
-							if (m_CurrentVisits.HasComponent(entity) && m_CurrentVisits.IsComponentEnabled(entity))
-							{
-								m_VisitorLeftQueue.Enqueue(new VisitorLeftEvent
+								GetResidentFlags(entity, currentBuilding2, isMailSender, pathFailed, ref target,
+									ref tripNeeded.m_Purpose, ref divertPurpose, ref timer, ref hasDivertPath);
+								if (m_UnderConstructionData.TryGetComponent(entity2, out var componentData12) &&
+								    componentData12.m_NewPrefab == Entity.Null)
 								{
-									m_Citizen = entity,
-									m_Building = currentBuilding2
-								});
-							}
+									timer = math.max(timer, ObjectUtils.GetTripDelayFrames(componentData12, componentData));
+								}
 
-							m_CommandBuffer.RemoveComponent<CurrentBuilding>(unfilteredChunkIndex, entity);
+								if (m_PrefabRefData.HasComponent(entity5) && !m_Deleteds.HasComponent(entity5))
+								{
+									ResetTrip(unfilteredChunkIndex, entity5, entity, currentBuilding, target, residentFlags,
+										divertPurpose, timer, hasDivertPath);
+								}
+								else
+								{
+									Citizen citizenData = nativeArray5[i];
+									entity5 = SpawnResident(unfilteredChunkIndex, entity, currentBuilding, citizenData,
+										target, residentFlags, divertPurpose, timer, hasDivertPath, isDead, needsTransport);
+									m_CommandBuffer.AddComponent(unfilteredChunkIndex, entity,
+										new CurrentTransport(entity5));
+								}
+
+								if (((tripNeeded.m_Purpose != Purpose.GoingToWork &&
+								      tripNeeded.m_Purpose != Purpose.GoingToSchool) ||
+								     currentBuilding != componentData11.m_Property) &&
+								    ArePetsAllowed(entity2, tripNeeded.m_Purpose))
+								{
+									AddPetTargets(household, currentBuilding, target.m_Target);
+								}
+
+								m_CommandBuffer.AddComponent(unfilteredChunkIndex, entity, new TravelPurpose
+								{
+									m_Data = tripNeeded.m_Data,
+									m_Purpose = tripNeeded.m_Purpose,
+									m_Resource = tripNeeded.m_Resource
+								});
+								if (m_CurrentVisits.HasComponent(entity) && m_CurrentVisits.IsComponentEnabled(entity))
+								{
+									m_VisitorLeftQueue.Enqueue(new VisitorLeftEvent
+									{
+										m_Citizen = entity,
+										m_Building = currentBuilding2
+									});
+								}
+
+								m_CommandBuffer.RemoveComponent<CurrentBuilding>(unfilteredChunkIndex, entity);
+							}
 						}
 						else if ((m_Households[household].m_Flags & HouseholdFlags.MovedIn) == 0)
 						{

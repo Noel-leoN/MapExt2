@@ -58,7 +58,6 @@ namespace MapExtPDX.ModeA
 		private GroundPollutionSystem m_GroundPollutionSystem;
 		private AirPollutionSystem m_AirPollutionSystem;
 		private NoisePollutionSystem m_NoisePollutionSystem;
-		private TelecomCoverageSystem m_TelecomCoverageSystem;
 		private CitySystem m_CitySystem;
 		private TaxSystem m_TaxSystem;
 		private IconCommandSystem m_IconCommandSystem;
@@ -88,7 +87,6 @@ namespace MapExtPDX.ModeA
 			m_GroundPollutionSystem = World.GetOrCreateSystemManaged<GroundPollutionSystem>();
 			m_AirPollutionSystem = World.GetOrCreateSystemManaged<AirPollutionSystem>();
 			m_NoisePollutionSystem = World.GetOrCreateSystemManaged<NoisePollutionSystem>();
-			m_TelecomCoverageSystem = World.GetOrCreateSystemManaged<TelecomCoverageSystem>();
 			m_CitySystem = World.GetOrCreateSystemManaged<CitySystem>();
 			m_TaxSystem = World.GetOrCreateSystemManaged<TaxSystem>();
 			m_IconCommandSystem = World.GetOrCreateSystemManaged<IconCommandSystem>();
@@ -194,7 +192,6 @@ namespace MapExtPDX.ModeA
 			m_GroundPollutionSystem.AddReader(rentAdjustJobHandle);
 			m_AirPollutionSystem.AddReader(rentAdjustJobHandle);
 			m_NoisePollutionSystem.AddReader(rentAdjustJobHandle);
-			m_TelecomCoverageSystem.AddReader(rentAdjustJobHandle);
 			m_TaxSystem.AddReader(rentAdjustJobHandle);
 			m_IconCommandSystem.AddCommandBufferWriter(rentAdjustJobHandle);
 			Dependency = rentAdjustJobHandle;
@@ -564,10 +561,13 @@ namespace MapExtPDX.ModeA
 					// 若破产或绝收率 <= 70% 或这栋楼其实有更惨痛的问题（断货/无人工等），则撤底清除租金警告以防碍眼
 					if (highRentRatio <= 0.7f || !CanDisplayHighRentWarnIcon(renters))
 					{
-						m_IconCommandBuffer.Remove(buildingEntity,
-							m_BuildingConfigurationData.m_HighRentNotification);
-						building.m_Flags &= ~Game.Buildings.BuildingFlags.HighRentWarning;
-						m_Buildings[buildingEntity] = building;
+						if ((building.m_Flags & Game.Buildings.BuildingFlags.HighRentWarning) != 0)
+						{
+							m_IconCommandBuffer.Remove(buildingEntity,
+								m_BuildingConfigurationData.m_HighRentNotification);
+							building.m_Flags &= ~Game.Buildings.BuildingFlags.HighRentWarning;
+							m_Buildings[buildingEntity] = building;
+						}
 					}
 					// ⚠️ [MOD功能] 高级提示策略：即使目前房间全满 (将 > 置换为 >=), 只要超过 70% 的居民哀鸿遍野叫苦连天，照样显示高级报警！
 					// 给玩家提供全图最直观的租差反馈体系

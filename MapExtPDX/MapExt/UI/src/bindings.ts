@@ -19,6 +19,14 @@ export const setDashboardOpen = (v: boolean) => trigger(G, "SetDashboardOpen", v
 export const mapSizeInfo$    = bindValue<string>(G, "MapSizeInfo", "N/A");
 export const systemStatus$   = bindValue<string>(G, "SystemStatus", "N/A");
 
+// === 本会话已生效的经济分组快照（供 HUD 滑块置灰判定） ===
+export const appliedEcoFix$            = bindValue<boolean>(G, "AppliedEcoFix", true);
+export const appliedHouseholdProperty$ = bindValue<boolean>(G, "AppliedHouseholdProperty", true);
+export const appliedJobSearch$         = bindValue<boolean>(G, "AppliedJobSearch", true);
+export const appliedResourceBuyer$     = bindValue<boolean>(G, "AppliedResourceBuyer", true);
+export const appliedResidentAI$        = bindValue<boolean>(G, "AppliedResidentAI", true);
+export const appliedDownstreamAI$      = bindValue<boolean>(G, "AppliedDownstreamAI", true);
+
 // === 租金核心参数 ===
 export const rentMultRes$     = bindValue<number>(G, "RentMultRes", 100);
 export const rentMultCom$     = bindValue<number>(G, "RentMultCom", 100);
@@ -40,7 +48,7 @@ export const setShopMaxCost    = (v: number) => trigger(G, "SetShopMaxCost", v);
 export const setLeisureMaxCost = (v: number) => trigger(G, "SetLeisureMaxCost", v);
 
 // === 寻路扩展参数 (4 value + 4 trigger) ===
-export const emergencyMaxCost$      = bindValue<number>(G, "EmergencyMaxCost", 6000);
+export const emergencyMaxCost$      = bindValue<number>(G, "EmergencyMaxCost", 17000);
 export const findJobMaxCost$        = bindValue<number>(G, "FindJobMaxCost", 200000);
 export const findHomeMaxCost$       = bindValue<number>(G, "FindHomeMaxCost", 200000);
 export const findSchoolElemMaxCost$ = bindValue<number>(G, "FindSchoolElemMaxCost", 10000);

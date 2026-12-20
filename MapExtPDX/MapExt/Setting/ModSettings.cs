@@ -383,17 +383,17 @@ namespace MapExtPDX
         [SettingsUISection(kMiscTab, kEcoSystemEnableGroup)]
         [SettingsUIDisableByCondition(typeof(ModSettings), nameof(IsEconomyFixDisabled))]
         [SettingsUIHideByCondition(typeof(ModSettings), nameof(IsNotInMainMenu))]
-        public bool EnableResourceBuyerEcoSystem { get; set; } = false;
+        public bool EnableResourceBuyerEcoSystem { get; set; } = true;
 
         [SettingsUISection(kMiscTab, kEcoSystemEnableGroup)]
         [SettingsUIDisableByCondition(typeof(ModSettings), nameof(IsEconomyFixDisabled))]
         [SettingsUIHideByCondition(typeof(ModSettings), nameof(IsNotInMainMenu))]
-        public bool EnableResidentAIEcoSystem { get; set; } = false;
+        public bool EnableResidentAIEcoSystem { get; set; } = true;
 
         [SettingsUISection(kMiscTab, kEcoSystemEnableGroup)]
         [SettingsUIDisableByCondition(typeof(ModSettings), nameof(IsEconomyFixDisabled))]
         [SettingsUIHideByCondition(typeof(ModSettings), nameof(IsNotInMainMenu))]
-        public bool EnableDownstreamAIEcoSystem { get; set; } = false;
+        public bool EnableDownstreamAIEcoSystem { get; set; } = true;
 
         [SettingsUISection(kMiscTab, kEcoSystemEnableGroup)]
         [SettingsUIButton]
@@ -405,9 +405,9 @@ namespace MapExtPDX
                 EnableDemandEcoSystem = true;
                 EnableJobSearchEcoSystem = true;
                 EnableHouseholdPropertyEcoSystem = true;
-                EnableResourceBuyerEcoSystem = false;
-                EnableResidentAIEcoSystem = false;
-                EnableDownstreamAIEcoSystem = false;
+                EnableResourceBuyerEcoSystem = true;
+                EnableResidentAIEcoSystem = true;
+                EnableDownstreamAIEcoSystem = true;
             }
         }
 
@@ -433,9 +433,9 @@ namespace MapExtPDX
         public float LeisureMaxCost { get; set; } = 12000f;
 
         [SettingsUISection(kMiscTab, kPathfindingGroup)]
-        [SettingsUISlider(min = 1000f, max = 17000f, step = 500f, scalarMultiplier = 1f,
+        [SettingsUISlider(min = 1000f, max = 200000f, step = 500f, scalarMultiplier = 1f,
             unit = Game.UI.Unit.kFloatSingleFraction)]
-        public float EmergencyMaxCost { get; set; } = 6000f;
+        public float EmergencyMaxCost { get; set; } = 17000f;
 
         [SettingsUISection(kMiscTab, kPathfindingGroup)]
         [SettingsUISlider(min = 17000f, max = 200000f, step = 1000f, scalarMultiplier = 1f,
@@ -479,7 +479,7 @@ namespace MapExtPDX
                 ShoppingMaxCost = 8000f;
                 CompanyShoppingMaxCost = 200000f;
                 LeisureMaxCost = 12000f;
-                EmergencyMaxCost = 6000f;
+                EmergencyMaxCost = 17000f;
                 FindJobMaxCost = 200000f;
                 FindHomeMaxCost = 200000f;
                 FindSchoolElementaryMaxCost = 10000f;
@@ -519,8 +519,9 @@ namespace MapExtPDX
         public float ShoppingTrafficReduction { get; set; } = 0.0004f;
 
         /// <summary>
-        /// 家庭购物资源需求倍率。频率降低后需提高单次购买量来补偿。
-        /// 原版默认 1.0，Mod 默认 3.5。
+        /// 家庭单次购物量倍率（1.7.0f 起消耗已按更新间隔补偿，1.0 即原版单次购买量）。
+        /// 调高会让部分家庭单次买得更多、购物次数更少，但店铺库存门槛（需求的一半）同步提高，过高会导致找不到货够的店；
+        /// 游戏中实时生效。默认值暂保持 3.5f，待 Phase 3 实测后定案。
         /// </summary>
         [SettingsUISection(kMiscTab, kEcoBehaviorGroup)]
         [SettingsUISlider(min = 1.0f, max = 8.0f, step = 0.5f, scalarMultiplier = 1f,
@@ -606,9 +607,9 @@ namespace MapExtPDX
 
         /// <summary>
         /// 环境地价影响系数（百分比）。
-        /// 控制环境因子（地形吸引力、电信覆盖、污染等）对道路 Edge 地价的传递比例。
-        /// 0% = 环境因子不影响地价（接近原版行为），100% = 环境因子完全传递。
-        /// 推荐 30~50%，既保留地价真实感又避免工商业租金过高。
+        /// 控制环境因子（地形吸引力、电信覆盖、污染等）对道路 Edge 地价与网格背景地价的传递比例。
+        /// 本 Mod 在全模式（含原版尺寸）生效，1.7.0f 起网格地价同时参与公园叠加区维护费；
+        /// 0% 仍保留基线与服务上限（不等效于原版公式），100% = 环境因子完全传递。
         /// </summary>
         [SettingsUISection(kRentControlTab, kLandValueFactorGroup)]
         [SettingsUISlider(min = 0, max = 100, step = 5, scalarMultiplier = 1, unit = Game.UI.Unit.kPercentage)]
@@ -1366,7 +1367,7 @@ namespace MapExtPDX
             ShoppingMaxCost = 8000f;
             CompanyShoppingMaxCost = 200000f;
             LeisureMaxCost = 12000f;
-            EmergencyMaxCost = 6000f;
+            EmergencyMaxCost = 17000f;
             FindJobMaxCost = 200000f;
             FindHomeMaxCost = 200000f;
             FindSchoolElementaryMaxCost = 10000f;
@@ -1398,9 +1399,9 @@ namespace MapExtPDX
             EnableDemandEcoSystem = true;
             EnableJobSearchEcoSystem = true;
             EnableHouseholdPropertyEcoSystem = true;
-            EnableResourceBuyerEcoSystem = false;
-            EnableResidentAIEcoSystem = false;
-            EnableDownstreamAIEcoSystem = false;
+            EnableResourceBuyerEcoSystem = true;
+            EnableResidentAIEcoSystem = true;
+            EnableDownstreamAIEcoSystem = true;
             EnableVehicleRescue = false;
             EnableRescueDebugLog = false;
 

@@ -1,6 +1,7 @@
 // RentControlSection — 租金参数调控（内容组件，无 toggle 按钮）
 
 import React from "react";
+import { useValue } from "cs2/api";
 import { SliderControl } from "../components/SliderControl";
 import {
     rentMultRes$, rentMultCom$, rentMultInd$,
@@ -11,6 +12,7 @@ import {
     levelFactorRes$, levelFactorCom$, levelFactorInd$,
     setLvFactorRes, setLvFactorCom, setLvFactorInd,
     setLevelFactorRes, setLevelFactorCom, setLevelFactorInd,
+    appliedEcoFix$, appliedHouseholdProperty$,
     resetRentControl,
 } from "../bindings";
 import styles from "../mapext.module.scss";
@@ -18,6 +20,13 @@ import { useTranslation } from "../locales";
 
 export const RentControlSection: React.FC = () => {
     const t = useTranslation();
+
+    // 9 项租金公式滑块仅在 EconomyFix && HouseholdProperty 生效时启用；
+    // 2 项地价因子滑块（Env. Factor / Svc. Bonus）随 LandValueSystemMod 全模式常驻，始终保持可调
+    const ecoFix = useValue(appliedEcoFix$);
+    const householdProp = useValue(appliedHouseholdProperty$);
+    const rentFormulaDisabled = !(ecoFix && householdProp);
+    const rentFormulaTip = !ecoFix ? t("disabledByEcoMaster") : t("disabledNeedHouseholdProp");
 
     return (
         <div className={styles.detailContent}>
@@ -30,6 +39,8 @@ export const RentControlSection: React.FC = () => {
                 commit={setRentMultRes}
                 min={0} max={200} step={5}
                 tooltip={t("rentRes")}
+                disabled={rentFormulaDisabled}
+                disabledTooltip={rentFormulaTip}
             />
             <SliderControl
                 label="Com. Rent"
@@ -37,6 +48,8 @@ export const RentControlSection: React.FC = () => {
                 commit={setRentMultCom}
                 min={0} max={200} step={5}
                 tooltip={t("rentCom")}
+                disabled={rentFormulaDisabled}
+                disabledTooltip={rentFormulaTip}
             />
             <SliderControl
                 label="Ind. Rent"
@@ -44,11 +57,13 @@ export const RentControlSection: React.FC = () => {
                 commit={setRentMultInd}
                 min={0} max={200} step={5}
                 tooltip={t("rentInd")}
+                disabled={rentFormulaDisabled}
+                disabledTooltip={rentFormulaTip}
             />
 
             <div className={styles.sectionDivider} />
 
-            {/* === 地价因子 === */}
+            {/* === 地价因子（全模式常亮可调） === */}
             <SliderControl
                 label="Env. Factor"
                 binding={landValueEnv$}
@@ -73,6 +88,8 @@ export const RentControlSection: React.FC = () => {
                 commit={setLvFactorRes}
                 min={0} max={200} step={5}
                 tooltip={t("lvFactorRes")}
+                disabled={rentFormulaDisabled}
+                disabledTooltip={rentFormulaTip}
             />
             <SliderControl
                 label="LV Com."
@@ -80,6 +97,8 @@ export const RentControlSection: React.FC = () => {
                 commit={setLvFactorCom}
                 min={0} max={200} step={5}
                 tooltip={t("lvFactorCom")}
+                disabled={rentFormulaDisabled}
+                disabledTooltip={rentFormulaTip}
             />
             <SliderControl
                 label="LV Ind."
@@ -87,6 +106,8 @@ export const RentControlSection: React.FC = () => {
                 commit={setLvFactorInd}
                 min={0} max={200} step={5}
                 tooltip={t("lvFactorInd")}
+                disabled={rentFormulaDisabled}
+                disabledTooltip={rentFormulaTip}
             />
 
             <div className={styles.sectionDivider} />
@@ -98,6 +119,8 @@ export const RentControlSection: React.FC = () => {
                 commit={setLevelFactorRes}
                 min={0} max={200} step={5}
                 tooltip={t("levelFactorRes")}
+                disabled={rentFormulaDisabled}
+                disabledTooltip={rentFormulaTip}
             />
             <SliderControl
                 label="Level Com."
@@ -105,6 +128,8 @@ export const RentControlSection: React.FC = () => {
                 commit={setLevelFactorCom}
                 min={0} max={200} step={5}
                 tooltip={t("levelFactorCom")}
+                disabled={rentFormulaDisabled}
+                disabledTooltip={rentFormulaTip}
             />
             <SliderControl
                 label="Level Ind."
@@ -112,6 +137,8 @@ export const RentControlSection: React.FC = () => {
                 commit={setLevelFactorInd}
                 min={0} max={200} step={5}
                 tooltip={t("levelFactorInd")}
+                disabled={rentFormulaDisabled}
+                disabledTooltip={rentFormulaTip}
             />
 
             <button

@@ -62,7 +62,6 @@ namespace MapExtPDX.EcoShared
 		private PathfindSetupSystem m_PathfindSetupSystem;
 		private ResourceSystem m_ResourceSystem;
 		private SimulationSystem m_SimulationSystem;
-		private TaxSystem m_TaxSystem;
 		private TimeSystem m_TimeSystem;
 		private CityConfigurationSystem m_CityConfigurationSystem;
 		private PersonalCarSelectData m_PersonalCarSelectData;
@@ -84,7 +83,6 @@ namespace MapExtPDX.EcoShared
 			m_EndFrameBarrier = World.GetOrCreateSystemManaged<EndFrameBarrier>();
 			m_PathfindSetupSystem = World.GetOrCreateSystemManaged<PathfindSetupSystem>();
 			m_ResourceSystem = World.GetOrCreateSystemManaged<ResourceSystem>();
-			m_TaxSystem = World.GetOrCreateSystemManaged<TaxSystem>();
 			m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
 			m_CityConfigurationSystem = World.GetOrCreateSystemManaged<CityConfigurationSystem>();
 			m_PersonalCarSelectData = new PersonalCarSelectData(this);
@@ -186,7 +184,7 @@ namespace MapExtPDX.EcoShared
 					m_HaveCoordinatedMeetingDatas =
 						SystemAPI.GetBufferLookup<HaveCoordinatedMeetingData>(isReadOnly: true),
 					m_OutsideConnectionDatas = SystemAPI.GetComponentLookup<OutsideConnectionData>(isReadOnly: true),
-					m_Populations = SystemAPI.GetComponentLookup<Population>(isReadOnly: false),
+					m_Populations = SystemAPI.GetComponentLookup<Population>(isReadOnly: true),
 					m_CurrentDistrictData = SystemAPI.GetComponentLookup<CurrentDistrict>(isReadOnly: true),
 					m_CurrentOverlayDistrictData = SystemAPI.GetComponentLookup<CurrentOverlayDistrict>(isReadOnly: true),
 					m_DistrictModifiers = SystemAPI.GetBufferLookup<DistrictModifier>(isReadOnly: true),
@@ -249,7 +247,6 @@ namespace MapExtPDX.EcoShared
 					jobData2.Schedule(JobHandle.CombineDependencies(Dependency, deps));
 				m_PersonalCarSelectData.PostUpdate(Dependency);
 				m_ResourceSystem.AddPrefabsReader(Dependency);
-				m_TaxSystem.AddReader(Dependency);
 				m_CityProductionStatisticSystem.AddCityUsageAccumulatorWriter(
 					CityProductionStatisticSystem.CityResourceUsage.Consumer.Citizens, Dependency);
 				m_EndFrameBarrier.AddJobHandleForProducer(Dependency);
@@ -317,7 +314,6 @@ namespace MapExtPDX.EcoShared
 					}
 
 					bool isCommercial = (item.m_Flags & SaleFlags.CommercialSeller) != 0;
-					bool isVirtual = (item.m_Flags & SaleFlags.Virtual) != 0;
 					float transactionPrice =
 						(isCommercial
 							? EconomyUtils.GetMarketPrice(item.m_Resource, m_ResourcePrefabs, ref m_ResourceDatas)
@@ -339,7 +335,7 @@ namespace MapExtPDX.EcoShared
 							newcost = EconomyUtils.GetTradeCost(item.m_Resource, m_TradeCosts[item.m_Buyer]);
 						}
 
-						if (!m_OutsideConnections.HasComponent(item.m_Seller) && !isVirtual)
+						if (!m_OutsideConnections.HasComponent(item.m_Seller) && !isCommercial)
 						{
 							tradeCost.m_SellCost = math.lerp(tradeCost.m_SellCost,
 								unitTransportCost + newcost.m_SellCost, 0.5f);
@@ -1023,21 +1019,20 @@ namespace MapExtPDX.EcoShared
 				{
 					m_State = PathFlags.Pending
 				});
-				// [MOD EXT] 等比縮放（非調參）：原版 = GetTransportCost(1f) + Weights(0.01, 0.01, tc, 0.01)、無 MaxCost。
-				// GetTransportCost 對 distance 嚴格線性，故此處 (1, 1, tc(100f), 1) ≡ 原版整體 ×100，
-				// 賣家／路線選擇行為與原版全等；放大量綱是為讓 m_CompanyShoppingMaxCost 滑塊與市民端同量綱。
-				// 若改回原版權重，滑塊值須同步 ÷100，否則等效搜索半徑 ×100。
-				float transportCost = EconomyUtils.GetTransportCost(100f, amount,
+				// [MOD EXT] 恢复原版 0.01 量纲权重，避免行驶运费相对 ResourceSellerHandler 中 1× 卖家附加成本被放大 100 倍；
+				// 滑块 m_CompanyShoppingMaxCost 同步 ×0.01 换算，并防正值下溢为 0（引擎视 0 为无上限）
+				float transportCost = EconomyUtils.GetTransportCost(1f, amount,
 					m_ResourceDatas[m_ResourcePrefabs[resource]].m_Weight, StorageTransferFlags.Car);
 				PathfindParameters parameters = new PathfindParameters
 				{
 					m_MaxSpeed = 111.111115f,
 					m_WalkSpeed = 5.555556f,
-					m_Weights = new PathfindWeights(1f, 1f, transportCost, 1f),
+					m_Weights = new PathfindWeights(0.01f, 0.01f, transportCost, 0.01f),
 					m_Methods = (PathMethod.Road | PathMethod.CargoLoading),
 					m_IgnoredRules = (RuleFlags.ForbidSlowTraffic | RuleFlags.AvoidBicycles),
-					m_MaxCost =
-						m_CompanyShoppingMaxCost // [MOD EXT] Give company trucks their own custom configurable max cost
+					m_MaxCost = m_CompanyShoppingMaxCost > 0f
+						? math.max(0.01f, m_CompanyShoppingMaxCost * 0.01f)
+						: 0f
 				};
 				SetupQueueTarget origin = new SetupQueueTarget
 				{

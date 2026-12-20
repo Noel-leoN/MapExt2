@@ -57,6 +57,14 @@ namespace MapExtPDX.MapExt.Core
                 $"ResBuyer={config.ResourceBuyer}, ResidentAI={config.ResidentAI}, " +
                 $"DownAI={config.DownstreamAI}, Demand={config.Demand}");
 
+            // 手动关闭 ResourceBuyer 组或沿用老 .coc 时，提醒原版 TripNeededSystem 的通勤截断与 B2 自动钳齐兜底
+            if (config.EconomyFix && config.JobSearch && !config.ResourceBuyer && !ModConflictDetector.HasRealisticPathFinding)
+            {
+                ModLog.Warn(Tag,
+                    "已启用找工作系统组但未启用消费采购与服务覆盖寻路系统组（且未检测到 RealisticPathFinding）：" +
+                    "原版 TripNeededSystem 上班通勤上限为 12,750，FindJobSystemMod 将自动钳齐求职上限以防入职后被解雇循环。");
+            }
+
             // === 替换声明：锚定声明按 Vanilla[0] 在原版 SystemOrder 中的原位排序；声明顺序仅决定同锚点或无锚点声明的相对次序 ===
             var registrar = new ReplacementRegistrar();
             switch (config.CoreValue)

@@ -256,15 +256,15 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)),
-                    "Fixes citizen pathfinding AI wait time logic flaws and mitigates critical memory overflows caused by large map path calculations.\n\nIf a known conflicting mod that replaces the same system is detected, this group is turned off for this session.\n⚠️ Restart Required.\n\nDefault: OFF."
+                    "Fixes citizen pathfinding AI wait time logic flaws and mitigates critical memory overflows caused by large map path calculations.\n\nIf a known conflicting mod that replaces the same system is detected, this group is turned off for this session.\n⚠️ Restart Required."
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)),
-                    "└─ Vehicle AI and Pathfind Systems (Beta)"
+                    "└─ Vehicle AI and Pathfind Systems"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)),
-                    "Replaces PersonalCarAI, TaxiAI, and FindSchoolSystem with modded versions that use configurable MaxCost limits per travel purpose (LeisureSystem temporarily falls back to vanilla in CS2 1.7.0f). Prevents vehicles from disappearing mid-route on large maps due to pathfinding cost exceeding the hardcoded 17000 cap.\n\n⚠️ Incompatible with mods that modify the same vehicle AI systems!\n⚠️ Restart Required.\n\n⚠️ Default: OFF (Beta)."
+                    "Replaces PersonalCarAI, TaxiAI, and FindSchoolSystem with modded versions that use configurable MaxCost limits per travel purpose (LeisureSystem temporarily falls back to vanilla in CS2 1.7.0f). Prevents vehicles from disappearing mid-route on extended maps due to pathfinding cost exceeding the hardcoded 17000 cap.\n\nIf a known conflicting mod that replaces the same system is detected, this group is turned off for this session.\n⚠️ Restart Required."
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ResetEcoSystemToggles)), "Reset" },
                 {
@@ -342,7 +342,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LeisureMaxCost)),
-                    "Controls the maximum travel cost for the leisure trip leg when heading to a chosen destination (TripNeeded and PersonalCarAI). Since CS2 1.7.0f, leisure venue selection is handled by vanilla LeisureSystem with its dynamic TripPriority limit (default ~4250–12750), so this option only caps the trip leg after a destination is chosen.\n" +
+                    "Controls the maximum travel cost for the leisure trip leg when heading to a chosen destination (TripNeeded, PersonalCarAI, and TaxiAI; park overlay district targets relax to at least Find Home Max Cost). Since CS2 1.7.0f, leisure venue selection is handled by vanilla LeisureSystem with its dynamic TripPriority limit (default ~4250–12750), so this option only caps the trip leg after a destination is chosen.\n" +
                     "★ Recommended values:\n" +
                     " - 14km / 28km: 8000 ~ 12000\n" +
                     " - 57km / 114km: 12000 ~ 20000"
@@ -353,15 +353,15 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EmergencyMaxCost)),
-                    "Controls the maximum search range for citizens seeking hospitals (when sick/injured) or committing crimes. A lower value restricts these activities to nearby areas, encouraging locally planned services.\n" +
-                    "★ Tip: Build hospitals and police stations within this cost radius of residential areas. If your facilities are very close, you can further reduce this value.\n" +
+                    "Controls the maximum pathfind cost for citizens seeking hospitals (when sick/injured) or committing crimes, and for personal cars/taxis heading to emergency shelters (1000 ~ 200000).\n" +
+                    "★ Tip: 17000 matches the vanilla baseline. Raise it on extended maps if hospitals or shelters are far from residential districts; lower it to encourage local coverage.\n" +
                     "★ Recommended values:\n" +
-                    " - All Map Sizes: 4000 ~ 8000 (Default: 6000)"
+                    " - Default: 17000 (Max: 200000)"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.FindJobMaxCost)), "Max Find Job Pathfind Cost" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.FindJobMaxCost)),
-                    "Controls how far citizens are willing to search across the map for a job. A higher value helps isolated towns on large maps finding workers.\n" +
+                    "Controls how far citizens can search across the map for a job; with the related pathing groups enabled (Consumer and Service, Resident AI, Vehicle AI), it also applies to commuting to work. A higher value helps isolated towns on extended maps find workers.\n" +
                     "★ Recommended:\n" +
                     " - All Map Sizes: 200000 (Default)"
                 },
@@ -370,7 +370,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.FindHomeMaxCost)),
-                    "Controls the maximum search distance when citizens look for a new home. With the related pathing groups enabled (Consumer and Service, Resident AI, Vehicle AI), it also applies to essential trips (going home, to work, to school), moving away, and long-distance taxi trips. Increasing this allows citizens to relocate across the entire extended map, preventing remote towns from being empty. Recommended to max it out.\n" +
+                    "Controls the maximum search distance when citizens look for a new home. With the related pathing groups enabled (Consumer and Service, Resident AI, Vehicle AI), it also applies to essential trips (going home, going to school), moving away, and park overlay district leisure trips. Increasing this allows citizens to relocate across the entire extended map, preventing remote towns from being empty. Recommended to max it out.\n" +
                     "★ Recommended:\n" +
                     " - All Map Sizes: 200000"
                 },
@@ -482,21 +482,13 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.HouseholdResourceDemandMultiplier)),
-                    "Multiplier for resource purchase amount per shopping trip. Since the mod reduces shopping frequency " +
-                    "(tick rate is 1/2 of vanilla), single-trip amounts must be increased to maintain economic equilibrium.\n\n" +
-                    "★ Multiplier effects:\n" +
-                    " - 1.0: Same per-trip amount as vanilla (but lower frequency = insufficient total consumption)\n" +
-                    " - 3.5: Compensates to ~70-88% of vanilla total consumption (default)\n" +
-                    " - 5.0: Nearly full compensation of vanilla consumption levels\n" +
-                    " - 8.0: Over-compensation, for extreme maps + very low shopping probability\n\n" +
-                    "★ Recommended by map/population scale:\n" +
-                    " - 14km Vanilla: 1.0 ~ 2.0\n" +
-                    " - 28km (ModeB): 2.0 ~ 3.5\n" +
-                    " - 57km (ModeA): 3.5 ~ 5.0 (default: 3.5)\n" +
-                    " - 114km (ModeC): 5.0 ~ 8.0\n\n" +
-                    "★ Indicators: If commercial zones show vacant/bankrupt buildings, increase this value. " +
-                    "If goods are instantly depleted (industrial products sold out), decrease it.\n" +
-                    "Can be adjusted in-game."
+                    "Multiplier for resource purchase amount per household shopping trip (CS2 1.7.0f mechanics).\n\n" +
+                    "★ How it works:\n" +
+                    " - Resource consumption is already compensated for the mod's update interval; 1.0 equals the vanilla single-trip purchase amount.\n" +
+                    " - Raising this makes some households buy more per trip and shop less frequently, reducing shopping trips.\n" +
+                    " - However, the minimum shop stock threshold required to fulfill an order (half of the household's demand) increases proportionally. Setting it too high can cause households to fail to find shops with enough stock.\n\n" +
+                    "★ Indicators: If households often fail to buy goods despite stocked shops, lower this value toward 1.0.\n" +
+                    "Takes effect in real time when adjusted in-game."
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HomeSeekerCap)), "Home Search: Move Throughput" },
                 {
@@ -604,14 +596,13 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LandValueEnvironmentEffect)),
-                    "Controls how much environmental factors (terrain attractiveness, telecom coverage, pollution penalties) affect road Edge land values — which directly determine building rent.\n\n" +
-                    "In vanilla, these environmental factors only exist in the UI heatmap and do NOT affect rent calculation. " +
-                    "This mod merges them into the economic simulation for realism, but this can cause significantly higher commercial/industrial rents in well-developed areas.\n\n" +
+                    "Controls how much environmental factors (terrain attractiveness, telecom coverage, pollution penalties) affect road Edge land values and background grid land values.\n\n" +
+                    "This land value system is active in all map size modes (including 14km vanilla size). Since CS2 1.7.0f, grid land values also factor into park overlay district upkeep in addition to building rents.\n\n" +
                     "★ Value Guide:\n" +
-                    " - 0%: Environment does not affect land value (closest to vanilla behavior)\n" +
-                    " - 40%: Balanced — keeps realistic land value differences while preventing excessive rent (DEFAULT)\n" +
-                    " - 70%: High realism — noticeable rent increase in prime locations\n" +
-                    " - 100%: Full effect — original mod behavior, may cause widespread high-rent warnings\n\n" +
+                    " - 0%: Removes environmental contribution, while still keeping the mod's baseline and service bonus cap (does NOT revert to the vanilla formula)\n" +
+                    " - 40%: Balanced — keeps location differences while limiting excessive rent and park upkeep (DEFAULT)\n" +
+                    " - 70%: High realism — noticeable land value and rent increase in prime locations\n" +
+                    " - 100%: Full environmental contribution — may cause widespread high-rent warnings and higher park overlay upkeep\n\n" +
                     "Can be adjusted in-game. Changes take effect gradually as land values smooth over time."
                 },
                 {

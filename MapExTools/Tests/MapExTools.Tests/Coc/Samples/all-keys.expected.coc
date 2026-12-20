@@ -12,7 +12,7 @@ MapExtPDX
     "HouseholdResourceDemandMultiplier": 3.5,
     "EnableDemandEcoSystem": false,
     "EnableJobSearchEcoSystem": false,
-    "EnableResourceBuyerEcoSystem": true,
-    "EnableResidentAIEcoSystem": true,
-    "EnableDownstreamAIEcoSystem": true
+    "EnableResourceBuyerEcoSystem": false,
+    "EnableResidentAIEcoSystem": false,
+    "EnableDownstreamAIEcoSystem": false
 }

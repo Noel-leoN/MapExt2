@@ -312,9 +312,10 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
         #region Helpers
 
         /// <summary>
-        /// 验证关键污染写入者系统是否被 transpiler 成功修补
-        /// BuildingPollutionAddSystem 和 NetPollutionSystem 直接使用 kMapSize/kTextureSize 写入 CellMap buffer
-        /// 若修补失败，建筑和道路噪声数据将写入错误坐标，导致建筑效果与 Infoview 不一致
+        /// 验证关键 CellMap 读写系统是否被 transpiler 成功修补
+        /// BuildingPollutionAddSystem / NetPollutionSystem 直接使用 kMapSize/kTextureSize 写入污染 CellMap，
+        /// DistrictUpkeepUtils::AverageLandValue 在 1.7.0f 用于公园叠加区平均地价采样；
+        /// 若修补失败，坐标映射将回退原版 kMapSize=14336，导致建筑效果、公园维护费或 Infoview 不一致
         /// </summary>
         /// <returns>未能确认已挂上 transpiler 的系统数（含找不到方法的）。</returns>
         private static int VerifyCriticalSystems()
@@ -323,13 +324,14 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
             {
                 (typeof(Game.Simulation.BuildingPollutionAddSystem), "OnUpdate"),
                 (typeof(Game.Simulation.NetPollutionSystem),         "OnUpdate"),
+                (typeof(Game.Simulation.DistrictUpkeepUtils),        "AverageLandValue"),
             };
 
             int unverified = 0;
             foreach (var (type, methodName) in criticalTypes)
             {
                 var method = type.GetMethod(methodName,
-                    BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                    BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
 
                 if (method == null)
                 {
@@ -351,7 +353,7 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
                 {
                     ModLog.Warn(Tag,
                         $"[关键系统验证] ✗ {type.Name}::{methodName} — transpiler 未应用！" +
-                        $" 噪声/污染写入坐标将使用原版 kMapSize=14336，建筑效果可能与 Infoview 不一致。");
+                        $" CellMap 坐标映射将使用原版 kMapSize=14336，可能导致污染写入或公园叠加区地价采样异常。");
                     unverified++;
                 }
             }

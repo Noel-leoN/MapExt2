@@ -5,6 +5,7 @@
 
 // Game.Simulation.HouseholdBehaviorSystem替换
 
+using System.Globalization;
 using Colossal.Mathematics;
 using Game;
 using Game.Agents;
@@ -69,8 +70,16 @@ namespace MapExtPDX.EcoShared
         public static readonly int KMinimumShoppingAmount = 50; // 资源剩余多少时触发购物检查
         public static readonly int kMinimumShoppingMoney = 1000; // 最低可支配资金 // 注意也被ResourceBuyerSystem引用，谨慎修改
 
-        // 运行时生效的需求倍率（可被 ModeSettingData 或 ModSettings 覆盖）
-        private float m_ResourceDemandPerCitizenMultiplier;
+        // 家庭资源需求倍率回退默认值（待 Phase 3 实测定案后与 ModSettings/StartupKeys 同步调整）
+        private const float kDefaultResourceDemandMultiplier = 3.5f;
+
+        // 游戏模式（ModeSettingData）对需求倍率的接管状态
+        private bool m_ModeOverrideEnabled;
+        private float m_ModeMultiplier;
+
+        // 上次实际生效的倍率，用于检测运行期滑块变更并输出一次日志
+        private bool m_HasLoggedMultiplier;
+        private float m_LastAppliedMultiplier;
 
         #endregion
 
@@ -149,14 +158,14 @@ namespace MapExtPDX.EcoShared
 
 
         // 恢复 ModeSettingData 读取，与原版一致
-        // 运行时倍率优先级: ModeSettingData > ModSettings > 默认值(3.5)
+        // 运行时倍率优先级: ModeSettingData > ModSettings（OnUpdate 实时读取） > kDefaultResourceDemandMultiplier
         protected override void OnGameLoaded(Colossal.Serialization.Entities.Context serializationContext)
         {
             base.OnGameLoaded(serializationContext);
 
-            // --- 从 ModSettings 读取基础参数 ---
-            var modSettings = Mod.Instance?.Settings;
-            float defaultMultiplier = modSettings?.HouseholdResourceDemandMultiplier ?? 3.5f;
+            m_ModeOverrideEnabled = false;
+            m_ModeMultiplier = kDefaultResourceDemandMultiplier;
+            m_HasLoggedMultiplier = false;
 
             // --- ModeSettingData 优先 ---
             if (!m_GameModeSettingQuery.IsEmptyIgnoreFilter)
@@ -164,16 +173,59 @@ namespace MapExtPDX.EcoShared
                 var setting = m_GameModeSettingQuery.GetSingleton<ModeSettingData>();
                 if (setting.m_Enable)
                 {
-                    m_ResourceDemandPerCitizenMultiplier = setting.m_ResourceDemandPerCitizenMultiplier;
-                    return;
+                    m_ModeOverrideEnabled = true;
+                    m_ModeMultiplier = setting.m_ResourceDemandPerCitizenMultiplier;
                 }
             }
-            // 没有游戏模式配置时使用 ModSettings 值
-            m_ResourceDemandPerCitizenMultiplier = defaultMultiplier;
         }
 
         protected override void OnUpdate()
         {
+            // 未被 ModeSettingData 接管时实时读取 ModSettings，支持游戏中调节滑块立即生效
+            float rawMultiplier;
+            string source;
+            if (m_ModeOverrideEnabled)
+            {
+                rawMultiplier = m_ModeMultiplier;
+                source = "ModeSettingData";
+            }
+            else if (Mod.Instance?.Settings != null)
+            {
+                rawMultiplier = Mod.Instance.Settings.HouseholdResourceDemandMultiplier;
+                source = "ModSettings";
+            }
+            else
+            {
+                rawMultiplier = kDefaultResourceDemandMultiplier;
+                source = "Default";
+            }
+
+            // 防御异常值（如损坏的 .coc 导致 NaN / Infinity / 非正值）：避免 NaN != NaN 刷屏及全城购物静默停摆
+            float currentMultiplier;
+            if (float.IsNaN(rawMultiplier) || float.IsInfinity(rawMultiplier) || rawMultiplier <= 0f)
+            {
+                currentMultiplier = kDefaultResourceDemandMultiplier;
+                source = "Default";
+            }
+            else
+            {
+                currentMultiplier = rawMultiplier;
+            }
+
+            if (!m_HasLoggedMultiplier)
+            {
+                m_HasLoggedMultiplier = true;
+                m_LastAppliedMultiplier = currentMultiplier;
+                ModLog.Info(Tag,
+                    $"家庭资源需求倍率生效: {currentMultiplier.ToString("F2", CultureInfo.InvariantCulture)}x（来源: {source}）");
+            }
+            else if (math.abs(currentMultiplier - m_LastAppliedMultiplier) > 1e-4f)
+            {
+                ModLog.Info(Tag,
+                    $"家庭资源需求倍率已实时更新: {m_LastAppliedMultiplier.ToString("F2", CultureInfo.InvariantCulture)}x → {currentMultiplier.ToString("F2", CultureInfo.InvariantCulture)}x");
+                m_LastAppliedMultiplier = currentMultiplier;
+            }
+
             // 计算当前更新帧索引（用于分批更新家庭，避免单帧压力过大）
             uint updateFrameWithInterval = SimulationUtils.GetUpdateFrameWithInterval(m_SimulationSystem.frameIndex,
                 (uint)GetUpdateInterval(SystemUpdatePhase.GameSimulation), 16); // 将家庭分为16批次更新
@@ -219,8 +271,8 @@ namespace MapExtPDX.EcoShared
                 // 生成新的随机数种子
                 m_RandomSeed = RandomSeed.Next(),
 
-                // 设置资源需求倍数（运行时值，可能被 ModeSettingData 覆盖）
-                m_ResourceDemandPerCitizenMultiplier = m_ResourceDemandPerCitizenMultiplier,
+                // 设置资源需求倍数（运行时实时值，可能被 ModeSettingData 覆盖）
+                m_ResourceDemandPerCitizenMultiplier = currentMultiplier,
 
                 // 创建命令缓冲区用于延迟执行实体操作
                 m_CommandBuffer = m_EndFrameBarrier.CreateCommandBuffer().AsParallelWriter(),
@@ -712,10 +764,10 @@ namespace MapExtPDX.EcoShared
                             float chanceMult = math.lerp(chanceMultiplier.y, chanceMultiplier.x, deviation);
                             int finalChance = math.max(chanceClamp.x, (int)math.round(popScaledChance * chanceMult));
 
-                            // 無家可歸家庭提高找房積極度(除以 divisor 縮小分母)
+                            // 无家可归家庭提高找房积极度（除以 divisor 缩小分母，防归零导致 NextInt(0)）
                             if (chunkHasHomeless)
                             {
-                                finalChance /= math.max(1, m_CitizenParameters.m_LookForHomeHomelessDivisor);
+                                finalChance = math.max(1, finalChance / math.max(1, m_CitizenParameters.m_LookForHomeHomelessDivisor));
                             }
 
                             if (random.NextInt(finalChance) == 0)
@@ -847,18 +899,15 @@ namespace MapExtPDX.EcoShared
                 if (selectedResource == Resource.NoResource) return;
 
                 // --- 处理选中的资源 ---
-                // 特殊检查：购车逻辑
-                if (selectedResource == Resource.Vehicles)
+                // 特殊检查：购车逻辑（对齐原版：抽中 Vehicles 但无需购车时落入普通商品购买，维持汽车类商店/养护消费）
+                if (selectedResource == Resource.Vehicles &&
+                    NeedsCar(spendableMoney, cache.AgeCounts, cache.CarCount, ref random))
                 {
-                    if (NeedsCar(spendableMoney, cache.AgeCounts, cache.CarCount, ref random))
-                    {
-                        currentNeed.m_Resource = Resource.Vehicles;
-                        currentNeed.m_Amount = kCarAmount;
-                        householdNeeds[index] = currentNeed;
-                    }
-                    // 不需要车时不购买（与之前行为一致）
+                    currentNeed.m_Resource = Resource.Vehicles;
+                    currentNeed.m_Amount = kCarAmount;
+                    householdNeeds[index] = currentNeed;
                 }
-                // 普通资源购买
+                // 普通资源购买（含无需购车时的 Vehicles 汽配/养护商品）
                 else
                 {
                     float marketPrice = EconomyUtils.GetMarketPrice(selectedResData);

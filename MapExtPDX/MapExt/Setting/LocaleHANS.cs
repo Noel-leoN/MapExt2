@@ -223,15 +223,15 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)), "└─ 居民 AI 寻路优化" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)),
-                    "修复市民寻路AI等待时间的逻辑缺陷，缓解大地图底层寻路内存溢出的问题。\n\n检测到替换同一系统的已知冲突 Mod 时，本分组在本次游戏中自动停用。\n⚠️ 修改后需重启游戏生效。\n\n默认关闭。"
+                    "修复市民寻路AI等待时间的逻辑缺陷，缓解大地图底层寻路内存溢出的问题。\n\n检测到替换同一系统的已知冲突 Mod 时，本分组在本次游戏中自动停用。\n⚠️ 修改后需重启游戏生效。"
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)),
-                    "└─ 载具 AI 与寻路系统组（Beta）"
+                    "└─ 载具 AI 与寻路系统组"
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)),
-                    "替换私家车AI、出租车AI和找学校系统为可配置版本，按出行目的分级设置寻路成本上限（CS2 1.7.0f 起休闲系统暂退回原版引擎）。防止车辆在大地图中因寻路成本超过原版硬编码上限而在途中消失。\n\n⚠️ 与修改相同载具AI系统的 Mod 不兼容！\n⚠️ 修改后需重启游戏生效。\n\n⚠️ 默认关闭 (Beta)。"
+                    "替换私家车AI、出租车AI和找学校系统为可配置版本，按出行目的分级设置寻路成本上限（CS2 1.7.0f 起休闲系统暂退回原版引擎）。防止车辆在大地图中因寻路成本超过原版硬编码上限而在途中消失。\n\n检测到替换同一系统的已知冲突 Mod 时，本分组在本次游戏中自动停用。\n⚠️ 修改后需重启游戏生效。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ResetEcoSystemToggles)), "重置" },
                 {
@@ -297,7 +297,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.LeisureMaxCost)), "休闲观光最高寻路成本" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LeisureMaxCost)),
-                    "控制市民前往已选休闲目的地（公园、地标、观光）时的出行段最高寻路成本（仅作用于出行生成与私家车 AI）。自 CS2 1.7.0f 起，休闲目的地选择已退回原版系统并按出行优先级动态限定（默认约 4250～12750），本项只限制前往目的地的出行段。\n" +
+                    "控制市民前往已选休闲目的地（公园、地标、观光）时的出行段最高寻路成本（作用于出行生成、私家车 AI 与出租车 AI；公园叠加区目标放宽至不低于找房上限）。自 CS2 1.7.0f 起，休闲目的地选择已退回原版系统并按出行优先级动态限定（默认约 4250～12750），本项只限制前往目的地的出行段。\n" +
                     "★ 建议值：\n" +
                     " - 14km / 28km： 8000 ~ 12000\n" +
                     " - 57km / 114km：12000 ~ 20000"
@@ -305,22 +305,22 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EmergencyMaxCost)), "就医/犯罪最高寻路成本" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EmergencyMaxCost)),
-                    "控制市民生病就医或犯罪时的最大搜索范围。较低的值将这些行为限制在就近区域，鼓励本地化的公共服务规划。\n" +
-                    "★ 提示：建议在此成本范围内合理布局医院与警局。若相关设施非常密集，可进一步降低此值。\n" +
+                    "控制市民生病就医、犯罪以及私家车/出租车前往避难所的最大寻路成本上限（1000 ~ 200000）。\n" +
+                    "★ 提示：17000 对齐原版基线；扩展大地图中若医院或避难所距离居民区较远可适当调高，希望限制在就近服务则可调低。\n" +
                     "★ 建议值：\n" +
-                    " - 全地图通用：4000 ~ 8000（默认：6000）"
+                    " - 默认：17000（上限：200000）"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.FindJobMaxCost)), "找工作最高寻路成本" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.FindJobMaxCost)),
-                    "控制市民为了寻求工作岗位时的最大搜索范围上限。该值越高，大地图远郊孤岛小镇越容易招到工人。\n" +
+                    "控制市民寻找工作岗位的最大搜索范围上限；启用相关寻路系统组（消费采购与服务覆盖、居民 AI、载具 AI）后，也用于上班通勤寻路。该值越高，大地图远郊孤岛小镇越容易招到工人。\n" +
                     "★ 建议值：\n" +
                     " - 全地图通用：200000（默认）"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.FindHomeMaxCost)), "找房搬家最高寻路成本" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.FindHomeMaxCost)),
-                    "控制市民搬家找房时的最大搜索范围上限；启用相关寻路系统组（消费采购与服务覆盖、居民 AI、载具 AI）后，也用于回家、上班、上学等刚需出行、搬离城市及出租车长途出行的寻路。提升此数值可让市民跨越整张大地图找房，避免偏远新城无人入住，建议直接拉满。\n" +
+                    "控制市民搬家找房时的最大搜索范围上限；启用相关寻路系统组（消费采购与服务覆盖、居民 AI、载具 AI）后，也用于回家、上学等刚需出行、搬离城市及公园叠加区休闲出行的寻路。提升此数值可让市民跨越整张大地图找房，避免偏远新城无人入住，建议直接拉满。\n" +
                     "★ 建议值：\n" +
                     " - 全地图通用：200000"
                 },
@@ -408,21 +408,13 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HouseholdResourceDemandMultiplier)), "家庭单次购物量倍率" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.HouseholdResourceDemandMultiplier)),
-                    "每次家庭购物时的资源购买量倍率。由于大地图优化降低了购物频率（tick频率为原版1/2），" +
-                    "需要增大单次购买量来补偿，保持经济系统总消费量平衡。\n\n" +
-                    "★ 倍率与实际效果：\n" +
-                    " - 1.0：与原版购买量一致（但频率降低，总消费量不足）\n" +
-                    " - 3.5：补偿后约为原版总消费量的 70%~88%（默认值）\n" +
-                    " - 5.0：接近完全补偿原版消费水平\n" +
-                    " - 8.0：超额补偿，适合极大地图 + 极低购物概率\n\n" +
-                    "★ 按地图/人口规模调节建议：\n" +
-                    " - 14km原版地图：1.0 ~ 2.0\n" +
-                    " - 28km (ModeB)：2.0 ~ 3.5\n" +
-                    " - 57km (ModeA)：3.5 ~ 5.0（默认3.5）\n" +
-                    " - 114km (ModeC)：5.0 ~ 8.0\n\n" +
-                    "★ 观察指标：如果商业区大量空置/倒闭，请提高此值。" +
-                    "如果商品供不应求（工业产品被秒光），请降低此值。\n" +
-                    "可于游戏中实时调节。"
+                    "每次家庭购物时的资源购买量倍率（CS2 1.7.0f 机制）。\n\n" +
+                    "★ 作用机制：\n" +
+                    " - 家庭日常资源消耗已按更新间隔补偿，1.0 即原版单次购买量。\n" +
+                    " - 调高此值会让部分家庭单次买得更多、购物次数更少，从而减少购物出行频次。\n" +
+                    " - 但店铺库存门槛（需求量的一半）也会同步提高；设置过高会让家庭找不到库存足够的商店。\n\n" +
+                    "★ 观察指标：若商店有货但家庭频繁买不到商品，请向 1.0 方向调低此值。\n" +
+                    "游戏中实时生效。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.HomeSeekerCap)), "找房系统：搬家吞吐量" },
                 {
@@ -525,13 +517,13 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.LandValueEnvironmentEffect)), "环境对地价的影响" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.LandValueEnvironmentEffect)),
-                    "控制环境因子（地形吸引力、电信覆盖、污染惩罚等）对道路 Edge 地价的传递比例。Edge 地价直接决定建筑租金。\n\n" +
-                    "原版中这些环境因子仅用于 UI 热力图显示，不影响租金计算。本 Mod 将其纳入经济模拟以提高真实感，但在服务设施完善的城区会导致工商业租金显著偏高。\n\n" +
+                    "控制环境因子（地形吸引力、电信覆盖、污染惩罚等）对道路 Edge 地价与网格背景地价的传递比例。\n\n" +
+                    "本地价系统在全模式（含 14km 原版尺寸）下生效。自 CS2 1.7.0f 起，网格地价除影响建筑租金外，还参与公园叠加区维护费计算。\n\n" +
                     "★ 系数参考：\n" +
-                    " - 0%：环境不影响地价（最接近原版行为）\n" +
-                    " - 40%：平衡模式 — 保留地价差异化同时避免租金过高（默认推荐）\n" +
-                    " - 70%：高真实感 — 黄金地段租金明显上涨\n" +
-                    " - 100%：完全传递 — Mod 原始行为，可能出现大面积高租金警告\n\n" +
+                    " - 0%：关闭环境加减成，但仍保留本 Mod 的地价基线与服务加成上限（不等效于原版公式）\n" +
+                    " - 40%：平衡模式 — 保留地价差异化同时控制租金与公园维护费（默认推荐）\n" +
+                    " - 70%：高真实感 — 黄金地段地价与租金明显上涨\n" +
+                    " - 100%：环境因子完全传递 — 可能出现大面积高租金警告与偏高的公园叠加区维护费\n\n" +
                     "可于游戏中实时调节。地价变化会随时间平滑过渡。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.ServiceBonusCapMultiplier)), "服务加成上限乘数" },

@@ -15,9 +15,9 @@ public class StartupKeysTests
             ("EnableDemandEcoSystem", StartupKeyKind.Bool, true, true),
             ("EnableJobSearchEcoSystem", StartupKeyKind.Bool, true, true),
             ("EnableHouseholdPropertyEcoSystem", StartupKeyKind.Bool, true, true),
-            ("EnableResourceBuyerEcoSystem", StartupKeyKind.Bool, false, true),
-            ("EnableResidentAIEcoSystem", StartupKeyKind.Bool, false, true),
-            ("EnableDownstreamAIEcoSystem", StartupKeyKind.Bool, false, true),
+            ("EnableResourceBuyerEcoSystem", StartupKeyKind.Bool, true, true),
+            ("EnableResidentAIEcoSystem", StartupKeyKind.Bool, true, true),
+            ("EnableDownstreamAIEcoSystem", StartupKeyKind.Bool, true, true),
             ("DisableLoadGameValidation", StartupKeyKind.Bool, false, false),
         };
 
@@ -94,6 +94,18 @@ public class StartupKeysTests
         Assert.Null(StartupKeys.FindKey("patchmodechoice"));
         Assert.Null(StartupKeys.FindKey("TerrainCullThrottle"));
         Assert.Null(StartupKeys.FindKey("NoDogsPurge"));
+    }
+
+    [Fact]
+    public void EmergencyMaxCost_Has17000DefaultAnd200000Cap()
+    {
+        StartupKeyInfo? key = StartupKeys.FindKey("EmergencyMaxCost");
+        Assert.NotNull(key);
+        Assert.Equal(StartupKeyKind.Float, key.Kind);
+        Assert.Equal(17000f, Assert.IsType<float>(key.DefaultValue));
+        Assert.Equal(1000d, key.Min);
+        Assert.Equal(200000d, key.Max);
+        Assert.Equal(500d, key.Step);
     }
 
     [Fact]

@@ -301,9 +301,9 @@ namespace MapExtPDX.MapExt.Core
                 BoolOf(KeyDemand, true),
                 BoolOf(KeyJobSearch, true),
                 BoolOf(KeyHouseholdProperty, true),
-                BoolOf(KeyResourceBuyer, false),
-                BoolOf(KeyResidentAI, false),
-                BoolOf(KeyDownstreamAI, false));
+                BoolOf(KeyResourceBuyer, true),
+                BoolOf(KeyResidentAI, true),
+                BoolOf(KeyDownstreamAI, true));
         }
 
         private const string KeyEconomyFix = "isEnableEconomyFix";

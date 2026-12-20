@@ -128,6 +128,21 @@ public sealed class ConflictTargetsTests
     }
 
     [Fact]
+    public void FromDictionary_EmptyInput_DefaultsAllSixEconomyGroupsToTrue()
+    {
+        var settings = ConflictEvalSettings.FromDictionary(new Dictionary<string, object>());
+
+        Assert.Equal("ModeA", settings.ModeName);
+        Assert.True(settings.EconomyFix);
+        Assert.True(settings.Demand);
+        Assert.True(settings.JobSearch);
+        Assert.True(settings.HouseholdProperty);
+        Assert.True(settings.ResourceBuyer);
+        Assert.True(settings.ResidentAI);
+        Assert.True(settings.DownstreamAI);
+    }
+
+    [Fact]
     public void CellMapReBurstHosts_Include170fAdditions_WithoutDuplicates()
     {
         // 受保护系统与补丁目标均不允许出现重复项

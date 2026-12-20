@@ -31,9 +31,9 @@
       "EnableDemandEcoSystem": false,
       "EnableJobSearchEcoSystem": false,
       "EnableHouseholdPropertyEcoSystem": true,
-      "EnableResourceBuyerEcoSystem": true,
-      "EnableResidentAIEcoSystem": true,
-      "EnableDownstreamAIEcoSystem": true,
+      "EnableResourceBuyerEcoSystem": false,
+      "EnableResidentAIEcoSystem": false,
+      "EnableDownstreamAIEcoSystem": false,
       "DisableLoadGameValidation": true
     },
     "expected": "all-keys.expected.coc"
@@ -42,7 +42,7 @@
     "name": "append-missing",
     "note": "缺的键追加到对象末尾，沿用已有项的缩进",
     "input": "append-missing.input.coc",
-    "target": { "PatchModeChoice": "ModeB", "EnableResidentAIEcoSystem": true },
+    "target": { "PatchModeChoice": "ModeB", "EnableResidentAIEcoSystem": false },
     "expected": "append-missing.expected.coc"
   },
   {
@@ -161,7 +161,7 @@
     "name": "nested-values",
     "note": "嵌套的对象与数组（含字符串里的括号）原样保留",
     "input": "nested-values.input.coc",
-    "target": { "PatchModeChoice": "ModeB", "EnableResourceBuyerEcoSystem": true },
+    "target": { "PatchModeChoice": "ModeB", "EnableResourceBuyerEcoSystem": false },
     "expected": "nested-values.expected.coc"
   },
   {

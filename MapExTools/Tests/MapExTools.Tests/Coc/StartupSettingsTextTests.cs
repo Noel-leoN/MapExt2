@@ -49,13 +49,13 @@ public sealed class StartupSettingsTextTests
         StartupSettingsState state = StartupSettingsState.Parse("MapExtPDX\n{\n    \"PatchModeChoice\": \"ModeA\"\n}\n");
         Dictionary<string, object> target = state.GetValues();
         target[StartupKeys.ModeKey] = "ModeB";
-        target["EnableResourceBuyerEcoSystem"] = true;
+        target["EnableResourceBuyerEcoSystem"] = false;
 
         IReadOnlyList<StartupSettingChange> changes = CocSettingsManager.GetChanges(state, target);
 
-        Assert.Equal("地图尺寸模式 ModeA 57km→ModeB 28km；消费采购与服务覆盖寻路系统组 关→开",
+        Assert.Equal("地图尺寸模式 ModeA 57km→ModeB 28km；消费采购与服务覆盖寻路系统组 开→关",
             StartupSettingsText.ChangeList(changes, UiLanguage.SimplifiedChinese));
-        Assert.Equal("Map Size Mode: ModeA 57km → ModeB 28km; Consumer and Service Pathing Systems: off → on",
+        Assert.Equal("Map Size Mode: ModeA 57km → ModeB 28km; Consumer and Service Pathing Systems: on → off",
             StartupSettingsText.ChangeList(changes, UiLanguage.English));
     }
 

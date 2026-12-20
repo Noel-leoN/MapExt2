@@ -191,7 +191,7 @@ namespace MapExtPDX.EcoShared
             }
 
             // 清空每一帧的 Debug 计数器 (但保留全局累计的 m_GlobalHiredCounter)
-            Dependency = new ClearDebugStatsJob { m_Stats = m_DebugStats, m_ReqCount = m_RequestCount }.Schedule(Dependency);
+            Dependency = new ClearDebugStatsJob { m_Stats = m_DebugStats }.Schedule(Dependency);
 #endif
 
             // 依赖链管理
@@ -217,9 +217,12 @@ namespace MapExtPDX.EcoShared
         /// </summary>
         private void ProcessJobSeekers()
         {
-            // 1. [优化] 重置缓存和计数器
-            m_RequestCount[0] = 0;
-            JobHandle resetCacheJob = new ResetCacheJob { m_FreeCache = m_FreeCache }.Schedule(Dependency);
+            // 1. [优化] 在 Worker 链首重置缓存和限流计数器（避免主线程与异步 Job 的并发写竞态）
+            JobHandle resetCacheJob = new ResetCacheJob
+            {
+                m_FreeCache = m_FreeCache,
+                m_RequestCount = m_RequestCount
+            }.Schedule(Dependency);
 
             // 2. [优化] 并行计算 Free Workplaces。原系统使用 ToComponentDataListAsync 拷贝全量数据，非常慢。
             // 现在直接使用 IJobChunk 在 ComponentData 上进行并行规约。
@@ -229,8 +232,21 @@ namespace MapExtPDX.EcoShared
                 m_FreeCache = m_FreeCache
             }.ScheduleParallel(m_FreeQuery, resetCacheJob);
 
-            // [Mod] FindJob 寻路最大成本：拋棄原版优先级公式，改用用户可调的绝对成本滑块（与其他寻路滑块单位统一）
-            float findJobMaxCost = Mod.Instance.Settings.FindJobMaxCost;
+            // [Mod] FindJob 寻路最大成本：抛弃原版优先级公式，改用用户可调的绝对成本滑块（与其他寻路滑块单位统一）
+            var tripPriorityParameters = m_TripPriorityParametersQuery.GetSingleton<TripPriorityParametersData>();
+            float findJobMaxCost = Mod.Instance?.Settings?.FindJobMaxCost ?? 200000f;
+            // 手动关闭 ResourceBuyer 组且无 RealisticPathFinding 时，原版 TripNeededSystem 通勤上限为 m_PriorityGoingToWork（12,750），
+            // 自动钳齐求职上限以防远郊员工入职后在通勤阶段被立即解雇
+            var appliedConfig = AppliedConfig.Current;
+            if (appliedConfig != null && appliedConfig.EconomyFix && appliedConfig.JobSearch &&
+                !appliedConfig.ResourceBuyer && !ModConflictDetector.HasRealisticPathFinding)
+            {
+                float vanillaCommuteMaxCost = tripPriorityParameters.GetMaxCost(tripPriorityParameters.m_PriorityGoingToWork);
+                if (vanillaCommuteMaxCost > 0f)
+                {
+                    findJobMaxCost = Unity.Mathematics.math.min(findJobMaxCost, vanillaCommuteMaxCost);
+                }
+            }
 
             // 查找工作任务
             var findJobJob = new FindJobJob
@@ -263,7 +279,7 @@ namespace MapExtPDX.EcoShared
                 m_EmployableByEducation = m_CountHouseholdDataSystem.GetEmployables(out var employableDeps),
                 m_RandomSeed = RandomSeed.Next(),
                 m_FindJobMaxCost = findJobMaxCost,
-                m_TripPriorityParameters = m_TripPriorityParametersQuery.GetSingleton<TripPriorityParametersData>(),
+                m_TripPriorityParameters = tripPriorityParameters,
 
                 // [优化] 传入计数器进行限流（从 ModSettings 读取）
                 m_RequestCount = m_RequestCount,
@@ -375,23 +391,23 @@ namespace MapExtPDX.EcoShared
         private struct ClearDebugStatsJob : IJob
         {
             public NativeArray<int> m_Stats;
-            public NativeArray<int> m_ReqCount;
             public void Execute()
             {
                 for (int i = 0; i < m_Stats.Length; i++) m_Stats[i] = 0;
-                m_ReqCount[0] = 0;
             }
         }
 
         #region Optimized Jobs
-        // [优化] 使用 IJob 清理缓存，无需复制
+        // [优化] 使用 IJob 在 Worker 链首统一清理缓存与限流计数器，无需主线程写入或复制
         [BurstCompile]
         private struct ResetCacheJob : IJob
         {
             public NativeArray<int> m_FreeCache;
+            public NativeArray<int> m_RequestCount;
             public void Execute()
             {
                 for (int i = 0; i < m_FreeCache.Length; i++) m_FreeCache[i] = 0;
+                m_RequestCount[0] = 0;
             }
         }
         #endregion
@@ -551,13 +567,11 @@ namespace MapExtPDX.EcoShared
                         // 如果租房，起点是租住的房产
                         currentLocationEntity = m_PropertyRenters[householdEntity].m_Property;
                     }
-                    else if (chunk.Has(ref m_CurrentBuildingType))
+                    else if (chunk.Has(ref m_CurrentBuildingType) &&
+                             (citizenData.m_State & CitizenFlags.Commuter) != CitizenFlags.None)
                     {
-                        // 如果是通勤者（Commuter），起点是当前所在建筑
-                        if ((citizenData.m_State & CitizenFlags.Commuter) != CitizenFlags.None)
-                        {
-                            currentLocationEntity = currentBuildings[i].m_CurrentBuilding;
-                        }
+                        // 如果是通勤者（Commuter），起点是当前所在建筑；非通勤游民不抢占此分支，落入下方无家可归分支
+                        currentLocationEntity = currentBuildings[i].m_CurrentBuilding;
                     }
                     else if (m_HomelessHouseholds.HasComponent(householdEntity))
                     {
@@ -601,8 +615,8 @@ namespace MapExtPDX.EcoShared
                             targetJobLevel--;
                         }
 
-                        // 如果降级后没有找到比当前工作更好的机会（或者失业者连最低级工作都没空缺）
-                        if (targetJobLevel == -1)
+                        // 如果降级后没有找到有空缺的目标等级（失业者退至 -1，或跳槽者停在 currentJobLevel 且该级无空缺）
+                        if (targetJobLevel < 0 || m_FreeCache[targetJobLevel] <= 0)
                         {
                             EndJobSeeking(unfilteredChunkIndex, citizenEntity, jobSeekerEntity);
 #if DEBUG

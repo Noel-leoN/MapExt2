@@ -45,7 +45,6 @@ namespace MapExtPDX.ModeA
 		private GroundPollutionSystem m_GroundPollutionSystem;
 		private AirPollutionSystem m_AirPollutionSystem;
 		private NoisePollutionSystem m_NoisePollutionSystem;
-		private TelecomCoverageSystem m_TelecomCoverageSystem;
 		private CitySystem m_CitySystem;
 		private TaxSystem m_TaxSystem;
 		private IconCommandSystem m_IconCommandSystem;
@@ -75,7 +74,6 @@ namespace MapExtPDX.ModeA
 			this.m_GroundPollutionSystem = World.GetOrCreateSystemManaged<GroundPollutionSystem>();
 			this.m_AirPollutionSystem = World.GetOrCreateSystemManaged<AirPollutionSystem>();
 			this.m_NoisePollutionSystem = World.GetOrCreateSystemManaged<NoisePollutionSystem>();
-			this.m_TelecomCoverageSystem = World.GetOrCreateSystemManaged<TelecomCoverageSystem>();
 			this.m_CitySystem = World.GetOrCreateSystemManaged<CitySystem>();
 			this.m_TaxSystem = World.GetOrCreateSystemManaged<TaxSystem>();
 			this.m_IconCommandSystem = World.GetOrCreateSystemManaged<IconCommandSystem>();
@@ -170,9 +168,7 @@ namespace MapExtPDX.ModeA
 					m_City = this.m_CitySystem.City,
 					m_UpdateFrameIndex = updateFrame,
 					m_CommandBuffer = this.m_EndFrameBarrier.CreateCommandBuffer().AsParallelWriter(),
-					m_IconCommandBuffer = this.m_IconCommandSystem.CreateCommandBuffer(),
-					// [MOD] 构建租金调节参数
-					m_RentTuning = BuildRentTuningParams()
+					m_IconCommandBuffer = this.m_IconCommandSystem.CreateCommandBuffer()
 				}, this.m_BuildingQuery,
 				JobUtils.CombineDependencies(groundPollutionDependencies, airPollutionDependencies,
 					noisePollutionDependencies, base.Dependency));
@@ -181,36 +177,9 @@ namespace MapExtPDX.ModeA
 			this.m_GroundPollutionSystem.AddReader(rentAdjustJobHandle);
 			this.m_AirPollutionSystem.AddReader(rentAdjustJobHandle);
 			this.m_NoisePollutionSystem.AddReader(rentAdjustJobHandle);
-			this.m_TelecomCoverageSystem.AddReader(rentAdjustJobHandle);
 			this.m_TaxSystem.AddReader(rentAdjustJobHandle);
 			this.m_IconCommandSystem.AddCommandBufferWriter(rentAdjustJobHandle);
 			base.Dependency = rentAdjustJobHandle;
-		}
-
-		#endregion
-
-		#region Helpers
-
-		/// <summary>从 ModSettings 构建租金调节参数 (Burst 兼容)</summary>
-		private static RentTuningParams BuildRentTuningParams()
-		{
-			var s = Mod.Instance?.Settings;
-			if (s == null) return RentTuningParams.Default;
-			return new RentTuningParams
-			{
-				RentMultiplier = new float3(
-					s.RentMultiplierResidential / 100f,
-					s.RentMultiplierCommercial / 100f,
-					s.RentMultiplierIndustrial / 100f),
-				LandValueFactor = new float3(
-					s.LandValueFactorResidential / 100f,
-					s.LandValueFactorCommercial / 100f,
-					s.LandValueFactorIndustrial / 100f),
-				LevelFactor = new float3(
-					s.LevelFactorResidential / 100f,
-					s.LevelFactorCommercial / 100f,
-					s.LevelFactorIndustrial / 100f),
-			};
 		}
 
 		#endregion
@@ -272,45 +241,6 @@ namespace MapExtPDX.ModeA
 			[ReadOnly] public Entity m_City;
 			public EconomyParameterData m_EconomyParameterData;
 			public EntityCommandBuffer.ParallelWriter m_CommandBuffer;
-			// [MOD] 租金调节参数 (从 ModSettings 构建)
-			public RentTuningParams m_RentTuning;
-
-			/// <summary>
-			/// [MOD] 可调租金计算，替代 PropertyUtils.GetRentPricePerRenter。
-			/// </summary>
-			private static int GetModdedRentPerRenter(
-				BuildingPropertyData prop, int level, int lotSize,
-				float landValue, Game.Zones.AreaType area,
-				ref EconomyParameterData econ, bool ignoreLV,
-				in RentTuningParams tuning)
-			{
-				int idx;
-				switch (area)
-				{
-					case Game.Zones.AreaType.Commercial: idx = 1; break;
-					case Game.Zones.AreaType.Industrial:  idx = 2; break;
-					default: idx = 0; break;
-				}
-
-				float zoneBase = econ.m_RentPriceBuildingZoneTypeBase[idx];
-				float lvMod    = econ.m_LandValueModifier[idx];
-				float lvFactor  = tuning.LandValueFactor[idx];
-				float levelFact = tuning.LevelFactor[idx];
-				float rentMult  = tuning.RentMultiplier[idx];
-
-				float total = ignoreLV
-					? zoneBase * level * levelFact * lotSize * prop.m_SpaceMultiplier
-					: (landValue * lvMod * lvFactor + zoneBase * level * levelFact)
-					  * lotSize * prop.m_SpaceMultiplier;
-
-				total *= rentMult;
-
-				int renterCount = PropertyUtils.IsMixedBuilding(prop)
-					? UnityEngine.Mathf.RoundToInt(prop.m_ResidentialProperties / (1f - econ.m_MixedBuildingCompanyRentPercentage))
-					: prop.CountProperties();
-
-				return UnityEngine.Mathf.RoundToInt(total / math.max(1, renterCount));
-			}
 
 			private bool CanDisplayHighRentWarnIcon(DynamicBuffer<Renter> renters)
 			{
@@ -411,8 +341,8 @@ namespace MapExtPDX.ModeA
 					}
 
 					this.ProcessPollutionNotification(areaType, entity, cityModifiers);
-					int rentPricePerRenter = GetModdedRentPerRenter(buildingPropertyData, buildingLevel,
-						lotSize, landValueBase, areaType, ref this.m_EconomyParameterData, ignoreLandValue, in this.m_RentTuning);
+					int rentPricePerRenter = PropertyUtils.GetRentPricePerRenter(buildingPropertyData, buildingLevel,
+						lotSize, landValueBase, areaType, ref this.m_EconomyParameterData, ignoreLandValue);
 					if (this.m_OnMarkets.HasComponent(entity))
 					{
 						PropertyOnMarket onMarket = this.m_OnMarkets[entity];
@@ -505,10 +435,13 @@ namespace MapExtPDX.ModeA
 					if (!(renterPovertyStats.x / math.max(1f, renterPovertyStats.y) > 0.7f) ||
 					    !this.CanDisplayHighRentWarnIcon(renters))
 					{
-						this.m_IconCommandBuffer.Remove(entity,
-							this.m_BuildingConfigurationData.m_HighRentNotification);
-						building.m_Flags &= ~Game.Buildings.BuildingFlags.HighRentWarning;
-						this.m_Buildings[entity] = building;
+						if ((building.m_Flags & Game.Buildings.BuildingFlags.HighRentWarning) != 0)
+						{
+							this.m_IconCommandBuffer.Remove(entity,
+								this.m_BuildingConfigurationData.m_HighRentNotification);
+							building.m_Flags &= ~Game.Buildings.BuildingFlags.HighRentWarning;
+							this.m_Buildings[entity] = building;
+						}
 					}
 					else if (renters.Length > 0 && !isExtractor && maxPropertiesCount > renters.Length &&
 					         (building.m_Flags & Game.Buildings.BuildingFlags.HighRentWarning) == 0)

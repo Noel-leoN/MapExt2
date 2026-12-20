@@ -49,11 +49,6 @@ namespace MapExtPDX.ModeA
         #region Fields
 
         public bool debugDisableHomeless;
-        [DebugWatchValue] private DebugWatchDistribution m_DefaultDistribution;
-        [DebugWatchValue] private DebugWatchDistribution m_EvaluateDistributionLow;
-        [DebugWatchValue] private DebugWatchDistribution m_EvaluateDistributionMedium;
-        [DebugWatchValue] private DebugWatchDistribution m_EvaluateDistributionHigh;
-        [DebugWatchValue] private DebugWatchDistribution m_EvaluateDistributionLowrent;
         private EntityQuery m_HouseholdQuery;
         private EntityQuery m_HomelessHouseholdQuery;
         private EntityQuery m_FreePropertyQuery;
@@ -62,13 +57,11 @@ namespace MapExtPDX.ModeA
         private EndFrameBarrier m_EndFrameBarrier;
         private PathfindSetupSystem m_PathfindSetupSystem;
         private TaxSystem m_TaxSystem;
-        private TriggerSystem m_TriggerSystem;
         private GroundPollutionSystem m_GroundPollutionSystem;
         private AirPollutionSystem m_AirPollutionSystem;
         private NoisePollutionSystem m_NoisePollutionSystem;
         private TelecomCoverageSystem m_TelecomCoverageSystem;
         private CitySystem m_CitySystem;
-        private CityStatisticsSystem m_CityStatisticsSystem;
         private SimulationSystem m_SimulationSystem;
         private PropertyProcessingSystem m_PropertyProcessingSystem;
         private CountResidentialPropertySystem m_CountResidentialPropertySystem;
@@ -81,6 +74,7 @@ namespace MapExtPDX.ModeA
         private EntityQuery m_CitizenHappinessParameterQuery;
         private EntityQuery m_TripPriorityParametersQuery;
 
+#if DEBUG
         // --- 1.6.0f Debug 计数器 ---
         [DebugWatchValue] private NativeValue<int> m_DebugStartFindHomeHomeless;
         [DebugWatchValue] private NativeValue<int> m_DebugStartFindHomeNormal;
@@ -94,6 +88,7 @@ namespace MapExtPDX.ModeA
         private NativeCounter m_DebugMoveAwayNoPropertyCounter;
         private NativeCounter m_DebugKeptOldHomeCounter;
         private NativeCounter m_DebugRentedNewPropertyCounter;
+#endif
 
         #endregion
 
@@ -109,9 +104,7 @@ namespace MapExtPDX.ModeA
             m_NoisePollutionSystem = World.GetOrCreateSystemManaged<NoisePollutionSystem>();
             m_TelecomCoverageSystem = World.GetOrCreateSystemManaged<TelecomCoverageSystem>();
             m_CitySystem = World.GetOrCreateSystemManaged<CitySystem>();
-            m_CityStatisticsSystem = World.GetOrCreateSystemManaged<CityStatisticsSystem>();
             m_TaxSystem = World.GetOrCreateSystemManaged<TaxSystem>();
-            m_TriggerSystem = World.GetOrCreateSystemManaged<TriggerSystem>();
             m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
             m_PropertyProcessingSystem = World.GetOrCreateSystemManaged<PropertyProcessingSystem>();
             m_CountResidentialPropertySystem = World.GetOrCreateSystemManaged<CountResidentialPropertySystem>();
@@ -175,14 +168,10 @@ namespace MapExtPDX.ModeA
             RequireForUpdate(m_ParkParameterQuery);
             RequireForUpdate(m_EducationParameterQuery);
             RequireForUpdate(m_TelecomParameterQuery);
-            RequireForUpdate(m_HouseholdQuery);
+            RequireAnyForUpdate(m_HouseholdQuery, m_HomelessHouseholdQuery);
             RequireForUpdate(m_DemandParameterQuery);
             RequireForUpdate(m_TripPriorityParametersQuery);
-            m_DefaultDistribution = new DebugWatchDistribution(persistent: true, relative: true);
-            m_EvaluateDistributionLow = new DebugWatchDistribution(persistent: true, relative: true);
-            m_EvaluateDistributionMedium = new DebugWatchDistribution(persistent: true, relative: true);
-            m_EvaluateDistributionHigh = new DebugWatchDistribution(persistent: true, relative: true);
-            m_EvaluateDistributionLowrent = new DebugWatchDistribution(persistent: true, relative: true);
+#if DEBUG
             m_DebugStartFindHomeHomeless = new NativeValue<int>(Allocator.Persistent);
             m_DebugStartFindHomeNormal = new NativeValue<int>(Allocator.Persistent);
             m_DebugRetryInvalidTarget = new NativeValue<int>(Allocator.Persistent);
@@ -195,15 +184,12 @@ namespace MapExtPDX.ModeA
             m_DebugMoveAwayNoPropertyCounter = new NativeCounter(Allocator.Persistent);
             m_DebugKeptOldHomeCounter = new NativeCounter(Allocator.Persistent);
             m_DebugRentedNewPropertyCounter = new NativeCounter(Allocator.Persistent);
+#endif
         }
 
         protected override void OnDestroy()
         {
-            m_DefaultDistribution.Dispose();
-            m_EvaluateDistributionLow.Dispose();
-            m_EvaluateDistributionMedium.Dispose();
-            m_EvaluateDistributionHigh.Dispose();
-            m_EvaluateDistributionLowrent.Dispose();
+#if DEBUG
             m_DebugStartFindHomeHomeless.Dispose();
             m_DebugStartFindHomeNormal.Dispose();
             m_DebugRetryInvalidTarget.Dispose();
@@ -216,6 +202,7 @@ namespace MapExtPDX.ModeA
             m_DebugMoveAwayNoPropertyCounter.Dispose();
             m_DebugKeptOldHomeCounter.Dispose();
             m_DebugRentedNewPropertyCounter.Dispose();
+#endif
             base.OnDestroy();
         }
 
@@ -338,18 +325,22 @@ namespace MapExtPDX.ModeA
                 m_DynamicFindHomeMaxCost = Mod.Instance.Settings.FindHomeMaxCost,
                 m_MaxProcessHomelessPerUpdate = Mod.Instance.Settings.HomelessSeekerCap,
                 m_MaxProcessNormalPerUpdate = Mod.Instance.Settings.HomeSeekerCap,
+#if DEBUG
                 m_DebugStartFindHomeHomelessCounter = m_DebugStartFindHomeHomelessCounter.ToConcurrent(),
                 m_DebugStartFindHomeNormalCounter = m_DebugStartFindHomeNormalCounter.ToConcurrent(),
                 m_DebugRetryInvalidTargetCounter = m_DebugRetryInvalidTargetCounter.ToConcurrent(),
                 m_DebugMoveAwayNoPropertyCounter = m_DebugMoveAwayNoPropertyCounter.ToConcurrent(),
                 m_DebugKeptOldHomeCounter = m_DebugKeptOldHomeCounter.ToConcurrent(),
                 m_DebugRentedNewPropertyCounter = m_DebugRentedNewPropertyCounter.ToConcurrent()
+#endif
             };
             JobHandle prepareJobHandle = preparePropertyJobData.ScheduleParallel(m_FreePropertyQuery,
                 JobUtils.CombineDependencies(Dependency, groundPollutionDependencies, noisePollutionDependencies,
-                    airPollutionDependencies, telecomDependencies, deps));
-            Dependency = findPropertyJobData.Schedule(JobHandle.CombineDependencies(prepareJobHandle,
-                movedInHouseholdListDeps, homelessHouseholdListDeps));
+                    airPollutionDependencies, telecomDependencies));
+            JobHandle findPropertyHandle = findPropertyJobData.Schedule(JobUtils.CombineDependencies(prepareJobHandle,
+                movedInHouseholdListDeps, homelessHouseholdListDeps, deps));
+            m_PropertyProcessingSystem.AddWriter(findPropertyHandle);
+#if DEBUG
             SumDebugCountersJob sumDebugJob = new SumDebugCountersJob
             {
                 m_DebugStartFindHomeHomelessCounter = m_DebugStartFindHomeHomelessCounter,
@@ -365,15 +356,16 @@ namespace MapExtPDX.ModeA
                 m_DebugKeptOldHome = m_DebugKeptOldHome,
                 m_DebugRentedNewProperty = m_DebugRentedNewProperty
             };
-            Dependency = sumDebugJob.Schedule(Dependency);
+            Dependency = sumDebugJob.Schedule(findPropertyHandle);
+#else
+            Dependency = findPropertyHandle;
+#endif
             m_EndFrameBarrier.AddJobHandleForProducer(Dependency);
             m_PathfindSetupSystem.AddQueueWriter(Dependency);
             m_AirPollutionSystem.AddReader(Dependency);
             m_NoisePollutionSystem.AddReader(Dependency);
             m_GroundPollutionSystem.AddReader(Dependency);
             m_TelecomCoverageSystem.AddReader(Dependency);
-            m_TriggerSystem.AddActionBufferWriter(Dependency);
-            m_CityStatisticsSystem.AddWriter(Dependency);
             m_TaxSystem.AddReader(Dependency);
             cachedPropertyInfo.Dispose(Dependency);
         }
@@ -591,12 +583,14 @@ namespace MapExtPDX.ModeA
             public float m_DynamicFindHomeMaxCost;
             public int m_MaxProcessHomelessPerUpdate;
             public int m_MaxProcessNormalPerUpdate;
+#if DEBUG
             public NativeCounter.Concurrent m_DebugStartFindHomeHomelessCounter;
             public NativeCounter.Concurrent m_DebugStartFindHomeNormalCounter;
             public NativeCounter.Concurrent m_DebugRetryInvalidTargetCounter;
             public NativeCounter.Concurrent m_DebugMoveAwayNoPropertyCounter;
             public NativeCounter.Concurrent m_DebugKeptOldHomeCounter;
             public NativeCounter.Concurrent m_DebugRentedNewPropertyCounter;
+#endif
 
             /// <summary>
             /// 🧳 构造寻找新家的参数（起点、方法、权重及目标分）并发出寻路请求。
@@ -835,10 +829,13 @@ namespace MapExtPDX.ModeA
                     kFindPropertyCoolDown > m_SimulationFrame)
                 {
                     // 若当前无住房且尚在找房冷却期内，同时城市中几乎没有可用空房子 (<MinFreeResidentialProperties)，此户直接搬离城市
-                    if (m_PathInformations[householdEntity].m_State != PathFlags.Pending &&
+                    if (m_PathInformations.TryGetComponent(householdEntity, out var pathInfo) &&
+                        pathInfo.m_State != PathFlags.Pending &&
                         math.csum(m_ResidentialPropertyData.m_FreeProperties) < m_EconomyParameters.m_MinFreeResidentialProperties)
                     {
+#if DEBUG
                         m_DebugMoveAwayNoPropertyCounter.Increment();
+#endif
                         CitizenUtils.HouseholdMoveAway(m_CommandBuffer, householdEntity);
                     }
 
@@ -855,7 +852,9 @@ namespace MapExtPDX.ModeA
                     (isWorkplaceNull ? GetCurrentLocation(householdCitizens) : firstWorkplaceOrSchool);
                 if (householdHomeBuilding == Entity.Null && targetLocation == Entity.Null)
                 {
+#if DEBUG
                     m_DebugMoveAwayNoPropertyCounter.Increment();
+#endif
                     CitizenUtils.HouseholdMoveAway(m_CommandBuffer, householdEntity);
                     return false;
                 }
@@ -866,6 +865,7 @@ namespace MapExtPDX.ModeA
                 propertySeeker.m_BestPropertyScore = bestPropertyScore;
                 propertySeeker.m_LastPropertySeekFrame = m_SimulationFrame;
                 m_PropertySeekers[householdEntity] = propertySeeker;
+#if DEBUG
                 if (m_HomelessHouseholds.HasComponent(householdEntity))
                 {
                     m_DebugStartFindHomeHomelessCounter.Increment();
@@ -874,6 +874,7 @@ namespace MapExtPDX.ModeA
                 {
                     m_DebugStartFindHomeNormalCounter.Increment();
                 }
+#endif
                 StartHomeFinding(householdEntity, commuteCitizen, targetLocation, householdHomeBuilding,
                     propertySeeker.m_BestPropertyScore, isWorkplaceNull, householdCitizens);
                 return true;
@@ -974,12 +975,16 @@ namespace MapExtPDX.ModeA
                     if (!m_HomelessHouseholds.HasComponent(householdEntity) && !needSupport &&
                         income < m_PropertyRenters[householdEntity].m_Rent)
                     {
+#if DEBUG
                         m_DebugMoveAwayNoPropertyCounter.Increment();
+#endif
                         CitizenUtils.HouseholdMoveAway(m_CommandBuffer, householdEntity, MoveAwayReason.NoMoney);
                     }
                     else
                     {
+#if DEBUG
                         m_DebugKeptOldHomeCounter.Increment();
+#endif
                         // 移除找房组件，消停一会不要再一直找了（进入冷却周期）
                         m_CommandBuffer.SetComponentEnabled<PropertySeeker>(householdEntity, value: false);
                     }
@@ -1001,7 +1006,9 @@ namespace MapExtPDX.ModeA
                         m_CachedPropertyInfo[candidateProperty] = cachedInfo;
                     }
 
+#if DEBUG
                     m_DebugRentedNewPropertyCounter.Increment();
+#endif
                     m_CommandBuffer.SetComponentEnabled<PropertySeeker>(householdEntity, value: false);
                 }
                 // 情况 3：依然无家可归，并且在收容所里也没有哪怕一个临时安身之所 -> 离开城市
@@ -1010,13 +1017,17 @@ namespace MapExtPDX.ModeA
                           m_HomelessHouseholds[householdEntity].m_TempHome ==
                           Entity.Null))
                 {
+#if DEBUG
                     m_DebugMoveAwayNoPropertyCounter.Increment();
+#endif
                     CitizenUtils.HouseholdMoveAway(m_CommandBuffer, householdEntity);
                 }
                 // 情况 4：没有通过验证，什么也没发生成为过眼烟云。刷新 PropertySeeker 不断重试。
                 else
                 {
+#if DEBUG
                     m_DebugRetryInvalidTargetCounter.Increment();
+#endif
                     propertySeeker.m_BestProperty = default(Entity);
                     propertySeeker.m_BestPropertyScore = float.NegativeInfinity;
                     m_PropertySeekers[householdEntity] = propertySeeker;
@@ -1033,6 +1044,7 @@ namespace MapExtPDX.ModeA
             }
         }
 
+#if DEBUG
         /// <summary>
         /// [Job] 1.6.0f 新增：将并发计数器汇总到 DebugWatch 可观测值。
         /// </summary>
@@ -1062,6 +1074,7 @@ namespace MapExtPDX.ModeA
                 m_DebugRentedNewProperty.value = m_DebugRentedNewPropertyCounter.Count;
             }
         }
+#endif
 
         #endregion
 
@@ -1107,7 +1120,6 @@ namespace MapExtPDX.ModeA
         [ReadOnly] public ComponentLookup<BuildingData> m_BuildingDatas;
         [ReadOnly] public ComponentLookup<ZoneData> m_ZoneDatas;
         [ReadOnly] public ComponentLookup<ZonePropertiesData> m_ZonePropertiesDatas;
-        [ReadOnly] public BufferLookup<Game.Net.ServiceCoverage> m_Coverages;
         public PathfindSetupSystem.SetupData m_SetupData;
         [ReadOnly] public ComponentLookup<PropertyOnMarket> m_PropertiesOnMarket;
         [ReadOnly] public ComponentLookup<PrefabRef> m_PrefabRefs;
@@ -1200,7 +1212,7 @@ namespace MapExtPDX.ModeA
                     Entity candidateProperty = nativeArray[j];
                     Entity prefab = nativeArray2[j].m_Prefab;
                     Building building = m_Buildings[candidateProperty];
-                    if (!(building.m_RoadEdge != Entity.Null) || !m_Coverages.HasBuffer(building.m_RoadEdge) ||
+                    if (!(building.m_RoadEdge != Entity.Null) || !m_ServiceCoverages.HasBuffer(building.m_RoadEdge) ||
                         !m_BuildingDatas.HasComponent(prefab))
                     {
                         continue;
@@ -1211,7 +1223,7 @@ namespace MapExtPDX.ModeA
                     {
                         if (!isTempHomeless)
                         {
-                            float serviceCoverage = NetUtils.GetServiceCoverage(m_Coverages[building.m_RoadEdge],
+                            float serviceCoverage = NetUtils.GetServiceCoverage(m_ServiceCoverages[building.m_RoadEdge],
                                 CoverageService.Police, building.m_CurvePosition);
                             int shelterHomelessCapacity =
                                 BuildingUtils.GetShelterHomelessCapacity(prefab, ref m_BuildingDatas,
@@ -1230,6 +1242,10 @@ namespace MapExtPDX.ModeA
                                         shelterHomelessCapacity + 10000f) > 0)
                                 {
                                     candidatesFound++;
+                                    if (candidatesFound >= kMaxCandidatesToFind)
+                                    {
+                                        break;
+                                    }
                                 }
                             }
                         }
@@ -1368,6 +1384,7 @@ namespace MapExtPDX.ModeA
         // --- 静态缓存字段 ---
         private static bool _initialized = false;
         private static World _cachedWorld; // 用于检测 World 重建（场景切换）
+        private static PathfindSetupSystem _cachedSystem; // 用于检测同一 World 下系统实例变更
         private static EntityQuery _findHomeQuery;
         private static EntityQuery _healthcareParamQuery;
         private static EntityQuery _parkParamQuery;
@@ -1388,6 +1405,40 @@ namespace MapExtPDX.ModeA
         private static TelecomCoverageSystem _telecomCoverageSystem;
         private static CitySystem _citySystem;
 
+        // 缓存 32 个 TypeHandle / ComponentLookup / BufferLookup，每次 Prefix 通过 .Update(__instance) 刷新
+        private static EntityTypeHandle _entityType;
+        private static BufferTypeHandle<Renter> _renterType;
+        private static ComponentTypeHandle<PrefabRef> _prefabType;
+        private static ComponentLookup<Building> _buildings;
+        private static ComponentLookup<Household> _households;
+        private static ComponentLookup<HomelessHousehold> _homelessHouseholds;
+        private static ComponentLookup<BuildingData> _buildingDatas;
+        private static ComponentLookup<PropertyOnMarket> _propertiesOnMarket;
+        private static BufferLookup<ResourceAvailability> _availabilities;
+        private static ComponentLookup<SpawnableBuildingData> _spawnableDatas;
+        private static ComponentLookup<BuildingPropertyData> _buildingProperties;
+        private static ComponentLookup<PrefabRef> _prefabRefs;
+        private static BufferLookup<Game.Net.ServiceCoverage> _serviceCoverages;
+        private static ComponentLookup<Citizen> _citizens;
+        private static ComponentLookup<CrimeProducer> _crimes;
+        private static ComponentLookup<Locked> _lockeds;
+        private static ComponentLookup<Transform> _transforms;
+        private static BufferLookup<CityModifier> _cityModifiers;
+        private static BufferLookup<HouseholdCitizen> _householdCitizens;
+        private static ComponentLookup<Abandoned> _abandoneds;
+        private static ComponentLookup<Game.Buildings.Park> _parks;
+        private static ComponentLookup<ElectricityConsumer> _electricityConsumers;
+        private static ComponentLookup<WaterConsumer> _waterConsumers;
+        private static ComponentLookup<GarbageProducer> _garbageProducers;
+        private static ComponentLookup<MailProducer> _mailProducers;
+        private static ComponentLookup<HealthProblem> _healthProblems;
+        private static ComponentLookup<Worker> _workers;
+        private static ComponentLookup<Game.Citizens.Student> _students;
+        private static BufferLookup<Resources> _resourcesBufs;
+        private static ComponentLookup<ZoneData> _zoneDatas;
+        private static ComponentLookup<ZonePropertiesData> _zonePropertiesDatas;
+        private static ComponentLookup<CompanyData> _companies;
+
         private static void EnsureInitialized(PathfindSetupSystem system)
         {
             // 1. Dependency accessor（只需初始化一次）
@@ -1400,12 +1451,10 @@ namespace MapExtPDX.ModeA
             }
 
             // 2. 使用 bool 标记替代 EntityQuery struct 的 default 比较；
-            // 场景切换后 World 会被销毁重建，必须检测 World 变化并重新初始化所有缓存
+            // 场景切换后 World 会被销毁重建，必须检测 World 与系统实例变化并重新初始化所有缓存
             var currentWorld = system.World;
-            if (_initialized && _cachedWorld == currentWorld && _cachedWorld.IsCreated)
+            if (_initialized && _cachedWorld == currentWorld && _cachedWorld.IsCreated && ReferenceEquals(_cachedSystem, system))
                 return;
-            _initialized = true;
-            _cachedWorld = currentWorld;
 
             var world = system.World;
 
@@ -1458,6 +1507,45 @@ namespace MapExtPDX.ModeA
             _noisePollutionSystem = world.GetOrCreateSystemManaged<NoisePollutionSystem>();
             _telecomCoverageSystem = world.GetOrCreateSystemManaged<TelecomCoverageSystem>();
             _citySystem = world.GetOrCreateSystemManaged<CitySystem>();
+
+            // 初始化缓存句柄（按 World 生命周期只获取一次）
+            _entityType = system.GetEntityTypeHandle();
+            _renterType = system.GetBufferTypeHandle<Renter>(true);
+            _prefabType = system.GetComponentTypeHandle<PrefabRef>(true);
+            _buildings = system.GetComponentLookup<Building>(true);
+            _households = system.GetComponentLookup<Household>(true);
+            _homelessHouseholds = system.GetComponentLookup<HomelessHousehold>(true);
+            _buildingDatas = system.GetComponentLookup<BuildingData>(true);
+            _propertiesOnMarket = system.GetComponentLookup<PropertyOnMarket>(true);
+            _availabilities = system.GetBufferLookup<ResourceAvailability>(true);
+            _spawnableDatas = system.GetComponentLookup<SpawnableBuildingData>(true);
+            _buildingProperties = system.GetComponentLookup<BuildingPropertyData>(true);
+            _prefabRefs = system.GetComponentLookup<PrefabRef>(true);
+            _serviceCoverages = system.GetBufferLookup<Game.Net.ServiceCoverage>(true);
+            _citizens = system.GetComponentLookup<Citizen>(true);
+            _crimes = system.GetComponentLookup<CrimeProducer>(true);
+            _lockeds = system.GetComponentLookup<Locked>(true);
+            _transforms = system.GetComponentLookup<Transform>(true);
+            _cityModifiers = system.GetBufferLookup<CityModifier>(true);
+            _householdCitizens = system.GetBufferLookup<HouseholdCitizen>(true);
+            _abandoneds = system.GetComponentLookup<Abandoned>(true);
+            _parks = system.GetComponentLookup<Game.Buildings.Park>(true);
+            _electricityConsumers = system.GetComponentLookup<ElectricityConsumer>(true);
+            _waterConsumers = system.GetComponentLookup<WaterConsumer>(true);
+            _garbageProducers = system.GetComponentLookup<GarbageProducer>(true);
+            _mailProducers = system.GetComponentLookup<MailProducer>(true);
+            _healthProblems = system.GetComponentLookup<HealthProblem>(true);
+            _workers = system.GetComponentLookup<Worker>(true);
+            _students = system.GetComponentLookup<Game.Citizens.Student>(true);
+            _resourcesBufs = system.GetBufferLookup<Resources>(true);
+            _zoneDatas = system.GetComponentLookup<ZoneData>(true);
+            _zonePropertiesDatas = system.GetComponentLookup<ZonePropertiesData>(true);
+            _companies = system.GetComponentLookup<CompanyData>(true);
+
+            // 所有查询、系统引用与 32 个句柄全部就绪后再提交初始化标记，避免异常中断留下半初始化缓存
+            _cachedWorld = currentWorld;
+            _cachedSystem = system;
+            _initialized = true;
         }
 
         public static bool Prefix(
@@ -1482,43 +1570,75 @@ namespace MapExtPDX.ModeA
 
             EnsureInitialized(__instance);
 
-            // Harmony Prefix 静态方法中不能使用 SystemAPI，需通过 __instance 获取各项 TypeHandle / Lookup 句柄
+            // 刷新已缓存的 32 个 TypeHandle / Lookup 句柄
+            _entityType.Update(__instance);
+            _renterType.Update(__instance);
+            _prefabType.Update(__instance);
+            _buildings.Update(__instance);
+            _households.Update(__instance);
+            _homelessHouseholds.Update(__instance);
+            _buildingDatas.Update(__instance);
+            _propertiesOnMarket.Update(__instance);
+            _availabilities.Update(__instance);
+            _spawnableDatas.Update(__instance);
+            _buildingProperties.Update(__instance);
+            _prefabRefs.Update(__instance);
+            _serviceCoverages.Update(__instance);
+            _citizens.Update(__instance);
+            _crimes.Update(__instance);
+            _lockeds.Update(__instance);
+            _transforms.Update(__instance);
+            _cityModifiers.Update(__instance);
+            _householdCitizens.Update(__instance);
+            _abandoneds.Update(__instance);
+            _parks.Update(__instance);
+            _electricityConsumers.Update(__instance);
+            _waterConsumers.Update(__instance);
+            _garbageProducers.Update(__instance);
+            _mailProducers.Update(__instance);
+            _healthProblems.Update(__instance);
+            _workers.Update(__instance);
+            _students.Update(__instance);
+            _resourcesBufs.Update(__instance);
+            _zoneDatas.Update(__instance);
+            _zonePropertiesDatas.Update(__instance);
+            _companies.Update(__instance);
+
             var jobData = new CustomSetupFindHomeJob
             {
-                m_EntityType = __instance.GetEntityTypeHandle(),
-                m_RenterType = __instance.GetBufferTypeHandle<Renter>(true),
-                m_PrefabType = __instance.GetComponentTypeHandle<PrefabRef>(true),
+                m_EntityType = _entityType,
+                m_RenterType = _renterType,
+                m_PrefabType = _prefabType,
 
-                m_Buildings = __instance.GetComponentLookup<Building>(true),
-                m_Households = __instance.GetComponentLookup<Household>(true),
-                m_HomelessHouseholds = __instance.GetComponentLookup<HomelessHousehold>(true),
-                m_BuildingDatas = __instance.GetComponentLookup<BuildingData>(true),
-                m_Coverages = __instance.GetBufferLookup<Game.Net.ServiceCoverage>(true),
-                m_PropertiesOnMarket = __instance.GetComponentLookup<PropertyOnMarket>(true),
-                m_Availabilities = __instance.GetBufferLookup<ResourceAvailability>(true),
-                m_SpawnableDatas = __instance.GetComponentLookup<SpawnableBuildingData>(true),
-                m_BuildingProperties = __instance.GetComponentLookup<BuildingPropertyData>(true),
-                m_PrefabRefs = __instance.GetComponentLookup<PrefabRef>(true),
-                m_ServiceCoverages = __instance.GetBufferLookup<Game.Net.ServiceCoverage>(true),
-                m_Citizens = __instance.GetComponentLookup<Citizen>(true),
-                m_Crimes = __instance.GetComponentLookup<CrimeProducer>(true),
-                m_Lockeds = __instance.GetComponentLookup<Locked>(true),
-                m_Transforms = __instance.GetComponentLookup<Transform>(true),
-                m_CityModifiers = __instance.GetBufferLookup<CityModifier>(true),
-                m_HouseholdCitizens = __instance.GetBufferLookup<HouseholdCitizen>(true),
-                m_Abandoneds = __instance.GetComponentLookup<Abandoned>(true),
-                m_Parks = __instance.GetComponentLookup<Game.Buildings.Park>(true),
-                m_ElectricityConsumers = __instance.GetComponentLookup<ElectricityConsumer>(true),
-                m_WaterConsumers = __instance.GetComponentLookup<WaterConsumer>(true),
-                m_GarbageProducers = __instance.GetComponentLookup<GarbageProducer>(true),
-                m_MailProducers = __instance.GetComponentLookup<MailProducer>(true),
-                m_HealthProblems = __instance.GetComponentLookup<HealthProblem>(true),
-                m_Workers = __instance.GetComponentLookup<Worker>(true),
-                m_Students = __instance.GetComponentLookup<Game.Citizens.Student>(true),
-                m_ResourcesBufs = __instance.GetBufferLookup<Resources>(true),
-                m_ZoneDatas = __instance.GetComponentLookup<ZoneData>(true),
-                m_ZonePropertiesDatas = __instance.GetComponentLookup<ZonePropertiesData>(true),
-                m_Companies = __instance.GetComponentLookup<CompanyData>(true),
+                m_Buildings = _buildings,
+                m_Households = _households,
+                m_HomelessHouseholds = _homelessHouseholds,
+                m_BuildingDatas = _buildingDatas,
+                m_PropertiesOnMarket = _propertiesOnMarket,
+                m_Availabilities = _availabilities,
+                m_SpawnableDatas = _spawnableDatas,
+                m_BuildingProperties = _buildingProperties,
+                m_PrefabRefs = _prefabRefs,
+                m_ServiceCoverages = _serviceCoverages,
+                m_Citizens = _citizens,
+                m_Crimes = _crimes,
+                m_Lockeds = _lockeds,
+                m_Transforms = _transforms,
+                m_CityModifiers = _cityModifiers,
+                m_HouseholdCitizens = _householdCitizens,
+                m_Abandoneds = _abandoneds,
+                m_Parks = _parks,
+                m_ElectricityConsumers = _electricityConsumers,
+                m_WaterConsumers = _waterConsumers,
+                m_GarbageProducers = _garbageProducers,
+                m_MailProducers = _mailProducers,
+                m_HealthProblems = _healthProblems,
+                m_Workers = _workers,
+                m_Students = _students,
+                m_ResourcesBufs = _resourcesBufs,
+                m_ZoneDatas = _zoneDatas,
+                m_ZonePropertiesDatas = _zonePropertiesDatas,
+                m_Companies = _companies,
 
                 m_TaxRates = _taxSystem.GetTaxRates(),
                 m_PollutionMap = _groundPollutionSystem.GetMap(true, out var dep1),
@@ -1539,7 +1659,7 @@ namespace MapExtPDX.ModeA
 
                 m_City = _citySystem.City,
                 // 找房候选上限（可配置；managed 端读 settings 注入 Burst job）
-                m_MaxCandidatesToFind = Mod.Instance.Settings.FindHomeCandidateCap,
+                m_MaxCandidatesToFind = Mod.Instance?.Settings?.FindHomeCandidateCap ?? 5,
                 m_SetupData = setupData
             };
 

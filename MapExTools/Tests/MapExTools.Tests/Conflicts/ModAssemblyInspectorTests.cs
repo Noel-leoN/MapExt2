@@ -612,10 +612,10 @@ public sealed class ModAssemblyInspectorTests
             // 只剩经济分组的交集：换原版尺寸模式结果相同，不给跨模式摘要
             Assert.Null(ConflictText.CrossModeSummary(activeReport, UiLanguage.SimplifiedChinese));
 
-            // ResidentAI 与 ResourceBuyer 均关闭（默认设定）时：变为 Mitigated
-            var defaultSettings = new ConflictEvalSettings("ModeA", true, true, true, true, resourceBuyer: false, residentAI: false, false);
-            ConflictReport defaultReport = ConflictAnalyzer.Evaluate(workspace, defaultSettings);
-            ModConflictItem mitigatedItem = Assert.Single(defaultReport.Items);
+            // ResidentAI 与 ResourceBuyer 均关闭时：变为 Mitigated
+            var disabledGroupsSettings = new ConflictEvalSettings("ModeA", true, true, true, true, resourceBuyer: false, residentAI: false, false);
+            ConflictReport disabledGroupsReport = ConflictAnalyzer.Evaluate(workspace, disabledGroupsSettings);
+            ModConflictItem mitigatedItem = Assert.Single(disabledGroupsReport.Items);
             Assert.Equal(ConflictSeverity.Mitigated, mitigatedItem.Severity);
         }
         finally

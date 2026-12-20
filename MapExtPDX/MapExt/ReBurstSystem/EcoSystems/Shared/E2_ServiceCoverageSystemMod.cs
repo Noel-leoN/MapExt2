@@ -611,9 +611,8 @@ namespace MapExtPDX.EcoShared
 
 			public int CompareTo(CoverageElement other)
 			{
-				const float TOLERANCE = 0.0001f;
 				return math.select(0, math.select(-1, 1, m_AverageCoverage < other.m_AverageCoverage),
-					Math.Abs(m_AverageCoverage - other.m_AverageCoverage) > TOLERANCE);
+					m_AverageCoverage != other.m_AverageCoverage);
 			}
 		}
 

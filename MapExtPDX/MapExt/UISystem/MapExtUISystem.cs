@@ -169,6 +169,26 @@ namespace MapExtPDX.UI
                 kGroup, "SystemStatusTooltip",
                 () => Mod.Instance?.Settings?._systemStatusTooltip ?? ""));
 
+            // === 本会话已生效的经济分组状态（供 HUD 滑块置灰判定，只读 AppliedConfig 快照） ===
+            AddUpdateBinding(new GetterValueBinding<bool>(
+                kGroup, "AppliedEcoFix",
+                () => AppliedConfig.Current?.EconomyFix ?? false));
+            AddUpdateBinding(new GetterValueBinding<bool>(
+                kGroup, "AppliedHouseholdProperty",
+                () => AppliedConfig.Current?.HouseholdProperty ?? false));
+            AddUpdateBinding(new GetterValueBinding<bool>(
+                kGroup, "AppliedJobSearch",
+                () => AppliedConfig.Current?.JobSearch ?? false));
+            AddUpdateBinding(new GetterValueBinding<bool>(
+                kGroup, "AppliedResourceBuyer",
+                () => AppliedConfig.Current?.ResourceBuyer ?? false));
+            AddUpdateBinding(new GetterValueBinding<bool>(
+                kGroup, "AppliedResidentAI",
+                () => AppliedConfig.Current?.ResidentAI ?? false));
+            AddUpdateBinding(new GetterValueBinding<bool>(
+                kGroup, "AppliedDownstreamAI",
+                () => AppliedConfig.Current?.DownstreamAI ?? false));
+
             // === 租金核心参数 Bindings (10) ===
             // --- 住宅租金乘数 ---
             AddBinding(m_RentMultRes = new ValueBinding<int>(kGroup, "RentMultRes", s.RentMultiplierResidential));
@@ -434,14 +454,14 @@ namespace MapExtPDX.UI
                 var settings = Mod.Instance.Settings;
                 settings.ShoppingMaxCost = 8000f;
                 settings.LeisureMaxCost = 12000f;
-                settings.EmergencyMaxCost = 6000f;
+                settings.EmergencyMaxCost = 17000f;
                 settings.FindJobMaxCost = 200000f;
                 settings.FindHomeMaxCost = 200000f;
                 settings.FindSchoolElementaryMaxCost = 10000f;
 
                 m_ShoppingMaxCost.Update(8000f);
                 m_LeisureMaxCost.Update(12000f);
-                m_EmergencyMaxCost.Update(6000f);
+                m_EmergencyMaxCost.Update(17000f);
                 m_FindJobMaxCost.Update(200000f);
                 m_FindHomeMaxCost.Update(200000f);
                 m_FindSchoolElemMaxCost.Update(10000f);

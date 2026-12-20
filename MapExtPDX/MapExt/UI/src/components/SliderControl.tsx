@@ -17,6 +17,10 @@ export interface SliderControlProps {
     step: number;
     unit?: string;
     tooltip?: string;
+    /** 可选：禁用滑块（本会话未生效时整行置灰并禁止拖拽） */
+    disabled?: boolean;
+    /** 可选：禁用原因说明（拼接在悬停 tooltip 末尾） */
+    disabledTooltip?: string;
     /** 可選：將數值轉換為額外顯示文字（如距離 km），顯示在值后方 */
     displayTransform?: (value: number) => string;
 }
@@ -29,7 +33,7 @@ function formatValue(value: number, step: number): string {
 }
 
 export const SliderControl: React.FC<SliderControlProps> = ({
-    label, binding, commit, min, max, step, unit = "%", tooltip, displayTransform
+    label, binding, commit, min, max, step, unit = "%", tooltip, disabled = false, disabledTooltip, displayTransform
 }) => {
     const serverValue = useValue(binding);
     const [localValue, setLocalValue] = useState<number | null>(null);
@@ -43,6 +47,15 @@ export const SliderControl: React.FC<SliderControlProps> = ({
             setLocalValue(null);
         }
     }, [serverValue]);
+
+    // 切换为禁用态时清理可能残留的拖拽状态，避免延后触发 commit
+    useEffect(() => {
+        if (disabled) {
+            draggingRef.current = false;
+            latestValueRef.current = null;
+            setLocalValue(null);
+        }
+    }, [disabled]);
 
     const displayValue = localValue !== null ? localValue : serverValue;
     const ratio = Math.max(0, Math.min(1, (displayValue - min) / (max - min)));
@@ -59,6 +72,7 @@ export const SliderControl: React.FC<SliderControlProps> = ({
 
     // mousedown：开始拖拽，绑定 document 级事件
     const handleMouseDown = useCallback((e: React.MouseEvent) => {
+        if (disabled) return;
         e.preventDefault();
         e.stopPropagation();
         draggingRef.current = true;
@@ -88,7 +102,37 @@ export const SliderControl: React.FC<SliderControlProps> = ({
 
         document.addEventListener("mousemove", onMouseMove);
         document.addEventListener("mouseup", onMouseUp);
-    }, [posToValue, commit]);
+    }, [disabled, posToValue, commit]);
+
+    if (disabled) {
+        const effectiveTooltip = disabledTooltip
+            ? (tooltip ? `${tooltip}\n\n${disabledTooltip}` : disabledTooltip)
+            : tooltip;
+        const disabledRow = (
+            <div className={`${styles.sliderRow} ${styles.sliderRowDisabled}`}>
+                <span className={styles.sliderLabel}>{label}</span>
+                <div className={styles.sliderTrackWrap}>
+                    <div ref={trackRef} className={styles.sliderTrack}>
+                        <div
+                            className={styles.sliderFill}
+                            style={{ width: `${ratio * 100}%` }}
+                        />
+                        <div
+                            className={styles.sliderThumb}
+                            style={{ left: `${ratio * 100}%` }}
+                        />
+                    </div>
+                </div>
+                <span className={styles.sliderValue}>
+                    {formatValue(displayValue, step)}{unit}
+                    {displayTransform && <span className={styles.sliderSubValue}> {displayTransform(displayValue)}</span>}
+                </span>
+            </div>
+        );
+        return effectiveTooltip ? (
+            <Tooltip tooltip={effectiveTooltip}>{disabledRow}</Tooltip>
+        ) : disabledRow;
+    }
 
     return (
         <div className={styles.sliderRow}>

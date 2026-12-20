@@ -43,9 +43,9 @@ namespace MapExtPDX.ModeA
     // =========================================================================================
 
     // ===================== LandValueSystem 重构逻辑 =====================
-    // 1. 原版LandValueSystem产生2个地价：Edge地价(组件)和CellMap热力图。前者作用于道路边区块建筑经济模拟计算，后者仅用于UI显示不参与任何经济模拟
-    // 2. Edge地价计算医疗/教育/警务/商业/公交/电车地铁等服务覆盖加成。CellMap热力图加权采样Edge地价生成，叠加景观吸引力/电信覆盖/地形吸引力，扣除空气/土壤/噪音污染。经济模租金计算)使用的Edge地价与UI显示的热力图地价不一致
-    // 3. 重构目标：Edge地价直接计算最终值，包含所有加成和扣除因素。CellMap热力图加权采样Edge地价生成，确保UI显示与经济模拟一致
+    // 1. 原版LandValueSystem产生2个地价：Edge地价(组件)和CellMap热力图。前者作用于道路边建筑租金计算；1.7.0f起后者除用于UI显示与ZoneSpawn外，同时经DistrictUpkeepUtils.AverageLandValue参与公园叠加区维护费计算
+    // 2. 本系统在全模式（含原版14km尺寸）下均无条件生效。原版Edge地价仅含服务加成、热力图才叠加环境/污染，导致模拟与UI口径分裂
+    // 3. 重构目标：Edge地价直接计算最终值，包含服务加成与环境/污染衰减；CellMap热力图由Edge地价水平扩散并与同源衰减后的背景地价融合，确保UI显示、公园维护费与经济模拟一致
     // 注意：早期版本根据道路边建筑属性计算地价方式对性能影响大，参照中日韩等地基准地价体地价公告现路线价，不再区分建筑用途对地价的影响。建筑地价影响由RentSystem体现
 
     // 降级保护：合并版存档里本类的类型名是 MapExtPDX.CellMap.LandValueSystemMod，退回本版本时靠此别名读回，勿删
@@ -141,9 +141,13 @@ namespace MapExtPDX.ModeA
         protected override void OnUpdate()
         {
             // 获取参数
-            if (!m_LandValueParameterQuery.HasSingleton<LandValueParameterData>()) return;
+            if (!m_LandValueParameterQuery.HasSingleton<LandValueParameterData>() ||
+                !m_AttractivenessParameterQuery.HasSingleton<AttractivenessParameterData>()) return;
             LandValueParameterData lvParams = m_LandValueParameterQuery.GetSingleton<LandValueParameterData>();
             AttractivenessParameterData attrParams = m_AttractivenessParameterQuery.GetSingleton<AttractivenessParameterData>();
+
+            // 环境衰减系数 (从 ModSettings 百分比转小数)，Edge 与 Grid 背景地价共用同一来源
+            float envDampening = (Mod.Instance?.Settings?.LandValueEnvironmentEffect ?? 40) / 100f;
 
             // 读档冷启动（见 OnGameLoadingComplete）：取用即清除，这一次只画热力图
             bool coldStart = m_ColdStart;
@@ -200,8 +204,8 @@ namespace MapExtPDX.ModeA
 
                 // 传入配置（可改为 ModSettings 输入）
                 m_LerpSpeed = kLerpSpeed,
-                // 环境衰减系数 (从 ModSettings 百分比转小数)
-                m_EnvDampeningFactor = (Mod.Instance?.Settings?.LandValueEnvironmentEffect ?? 40) / 100f,
+                // 环境衰减系数 (与 LandValueToGridJob 共用同源 envDampening)
+                m_EnvDampeningFactor = envDampening,
                 // 服务加成上限乘数 (从 ModSettings 百分比转小数)
                 m_ServiceBonusCapMultiplier = (Mod.Instance?.Settings?.ServiceBonusCapMultiplier ?? 100) / 100f,
             };
@@ -215,8 +219,8 @@ namespace MapExtPDX.ModeA
                 Dependency = edgeJob.ScheduleParallel(m_EdgeGroup, Dependency);
             }
 
-            // --- Phase 2: Map Rasterization (UI 可视化) ---
-            // 这一步将计算好的 Edge 地价“画”到 Map 上。完全为UI 服务
+            // --- Phase 2: Map Rasterization (热力图 / ZoneSpawn / 1.7.0f 公园叠加区维护费) ---
+            // 这一步将计算好的 Edge 地价水平扩散至 CellMap，并与同源衰减后的背景地价融合
 
             NativeQuadTree<Entity, QuadTreeBoundsXZ> netSearchTree = m_NetSearchSystem.GetNetSearchTree(true, out JobHandle searchDep);
 
@@ -259,6 +263,7 @@ namespace MapExtPDX.ModeA
 
                 // 传入配置（可改为 ModSettings 输入）
                 m_SpreadDistance = kSpreadDistance,
+                m_EnvDampeningFactor = envDampening,
 
                 // 读档冷启动：直接写目标值
                 m_DirectWrite = coldStart
@@ -409,6 +414,7 @@ namespace MapExtPDX.ModeA
             private float SampleAttr(float3 p)
             {
                 int2 cell = XCellMapSystemRe.GetCell(p, m_MapSize, m_AttractionMapSize);
+                if (cell.x < 0 || cell.x >= m_AttractionMapSize || cell.y < 0 || cell.y >= m_AttractionMapSize) return 0f;
                 int index = cell.y * m_AttractionMapSize + cell.x;
                 if (index < 0 || index >= m_AttractiveMap.Length) return 0f;
 
@@ -504,7 +510,7 @@ namespace MapExtPDX.ModeA
 
         } // job end;
 
-        // Phase 2: Map Rasterization（可视化）
+        // Phase 2: Map Rasterization（热力图 / ZoneSpawn / 1.7.0f 公园叠加区维护费）
         [BurstCompile]
         private struct LandValueToGridJob : IJobParallelFor
         {
@@ -525,6 +531,7 @@ namespace MapExtPDX.ModeA
 
             // ModSetting配置变量
             public float m_SpreadDistance;
+            public float m_EnvDampeningFactor; // 与 EdgeLandValueJob 同源的环境衰减系数
 
             // 读档冷启动：直接写目标值，不做 0.4 插值（见 OnGameLoadingComplete）
             public bool m_DirectWrite;
@@ -543,11 +550,11 @@ namespace MapExtPDX.ModeA
 
                 // =========================================================
                 // A. 计算“自然背景地价”（荒野）
-                // 即使没有道路，污染和风景也应该显示出来
+                // 即使没有道路，污染和风景也应该显示出来；乘以与 Edge 同源的环境衰减系数
                 // =========================================================
                 float envNetValue = m_Sampler.CalculateBaseEnvironmentValue(cellCenter);
                 float baseline = m_Sampler.m_LvParams.m_LandValueBaseline;
-                float backgroundValue = math.max(baseline, baseline + envNetValue);
+                float backgroundValue = math.max(baseline, baseline + envNetValue * m_EnvDampeningFactor);
 
                 // =========================================================
                 // B. 投射地价热力图
@@ -565,9 +572,11 @@ namespace MapExtPDX.ModeA
                     m_RadiusSq = radiusSq,
 
                     m_InvRadiusSq = 1.0f / radiusSq,
-                    m_Baseline = baseline,
 
-                    m_Bounds = new Bounds3(cellCenter - radius, cellCenter + radius),  // 构造查询包围盒 (XZ平面)
+                    // 构造查询包围盒：对齐原版 LandValueSystem Y 轴 ±10000m，避免高海拔道路被截断
+                    m_Bounds = new Bounds3(
+                        cellCenter - new float3(radius, 10000f, radius),
+                        cellCenter + new float3(radius, 10000f, radius)),
 
                     m_LandValueData = m_LandValueData,
                     m_CurveData = m_CurveData,
@@ -639,7 +648,6 @@ namespace MapExtPDX.ModeA
                 public Bounds3 m_Bounds;
                 public float m_RadiusSq;
                 public float m_InvRadiusSq;
-                public float m_Baseline;
 
                 // 数据
                 public ComponentLookup<LandValue> m_LandValueData;
@@ -653,9 +661,9 @@ namespace MapExtPDX.ModeA
                     // Level 1. 基础包围盒检查
                     if (!MathUtils.Intersect(bounds.m_Bounds, this.m_Bounds)) return;
 
-                    // Level 2. 检查地价组件及阈值
+                    // Level 2. 检查地价组件（仅过滤未初始化/0值路段，保留基准价与污染路段在 IDW 中的权重）
                     if (!m_LandValueData.TryGetComponent(entity, out var lv)) return;
-                    if (lv.m_LandValue <= m_Baseline + 0.1f) return;
+                    if (lv.m_LandValue <= 0f) return;
 
                     if (!m_CurveData.TryGetComponent(entity, out var curve)) return;
 
@@ -669,8 +677,9 @@ namespace MapExtPDX.ModeA
                     if (distSqAABB > m_RadiusSq) return;
 
                     // Level 4: Precise Bezier Distance (昂贵操作)
-                    // 计算点到贝塞尔曲线的最近距离
-                    float distSqReal = MathUtils.DistanceSquared(curve.m_Bezier, m_CellCenter, out _);
+                    // 仅按 XZ 平面计算点到贝塞尔曲线的水平距离，避免高海拔道路因 3D Y 差被截断
+                    float distReal = MathUtils.Distance(curve.m_Bezier.xz, m_CellCenter.xz, out _);
+                    float distSqReal = distReal * distReal;
 
                     if (distSqReal < m_RadiusSq)
                     {
