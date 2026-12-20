@@ -34,7 +34,7 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
 
         /// <summary>
         /// 核心入口：应用一组补丁目标
-        /// <para>逐个方法尽力挂载，已挂上的保留；结束时若有挂载失败、解析跳过或注册被拒，
+        /// <para>逐个方法尽力挂载，已挂上的保留；结束时若有挂载失败、解析跳过、注册被拒或替换未命中，
         /// 汇总抛出 <see cref="InvalidOperationException"/>——部分成功也算失败。
         /// 是否降级由调用方决定：地图尺寸 Job（PatchManager 的关键补丁集）会让本会话降级，
         /// 需求 Job（替换声明 DemandJobs）只记入注册表的失败清单。</para>
@@ -71,6 +71,9 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
             // 是欄位結構對不上原版。此時 Transpiler 仍會掛載，同方法內其餘 Job 照常替換。
             var rejected = new List<string>();
 
+            // Transpiler 挂载成功但未在目标方法 IL 中命中的顶层 Job（对应原版 Job 仍在运行）。
+            var missedJobs = new List<string>();
+
             // 2. 按方法应用 Patch
             foreach (var group in methodGroups)
             {
@@ -89,6 +92,13 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
                     harmonyInstance.Patch(method,
                         transpiler: new HarmonyMethod(typeof(GenericJobReplacePatch),
                             nameof(GenericJobReplacePatch.Transpiler)));
+
+                    List<Type> missed = GenericJobReplacePatch.ConsumeMissedJobTypes(method);
+                    foreach (Type missedType in missed)
+                    {
+                        missedJobs.Add($"{method.DeclaringType?.Name}.{method.Name} → {missedType.Name}");
+                    }
+
                     successMethods++;
                     succeededNames.Add($"{method.DeclaringType?.Name}.{method.Name}");
                     ModLog.Debug(Tag, $"已挂载 Patch: {method.DeclaringType?.Name}.{method.Name}");
@@ -107,11 +117,14 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
                 rb.Stat("失败", failMethods);
                 rb.Stat("跳过", skipped.Count);
                 rb.Stat("注册被拒", rejected.Count);
+                rb.Stat("替换未命中", missedJobs.Count);
 #if DEBUG
                 foreach (var name in succeededNames)
                     rb.Item(name);
                 foreach (var s in skipped)
                     rb.Item($"[跳过] {s.Target.TargetTypeName}.{s.Target.TargetMethodName} → {s.SkipReason}");
+                foreach (var m in missedJobs)
+                    rb.Item($"[未命中] {m}");
 #endif
             });
 
@@ -121,6 +134,12 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
             {
                 ModLog.Error(Tag, $"有 {rejected.Count} 个 Job 因结构验证未通过而未注册，" +
                                   $"其所在方法已挂载 Transpiler，可能形成部分替换：{string.Join("、", rejected)}");
+            }
+
+            if (missedJobs.Count > 0)
+            {
+                ModLog.Error(Tag, $"有 {missedJobs.Count} 个 Job 在 Transpiler 阶段未命中目标方法 IL，" +
+                                  $"对应原版 Job 仍在运行：{string.Join("、", missedJobs)}");
             }
 
             // 跳过项在 Release 也必须可见：ModLog.Debug 带 [Conditional("DEBUG")]，
@@ -135,10 +154,10 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
                                  "（多为游戏版本升级导致的类型／方法改名）");
             }
 
-            if (failMethods > 0 || skipped.Count > 0 || rejected.Count > 0)
+            if (failMethods > 0 || skipped.Count > 0 || rejected.Count > 0 || missedJobs.Count > 0)
             {
                 throw new InvalidOperationException(
-                    $"Job 替换不完整：挂载失败 {failMethods}、解析跳过 {skipped.Count}、注册被拒 {rejected.Count}");
+                    $"Job 替换不完整：挂载失败 {failMethods}、解析跳过 {skipped.Count}、注册被拒 {rejected.Count}、替换未命中 {missedJobs.Count}");
             }
         }
 

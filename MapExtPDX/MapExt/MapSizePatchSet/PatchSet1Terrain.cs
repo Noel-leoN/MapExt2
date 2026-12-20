@@ -152,8 +152,9 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
 
             if (patches == 0)
             {
-                ModLog.Warn(Tag,
-                    $"GetTerrainBounds_Transpiler did not find any instructions to patch! (Expected value: {newSize})");
+                string msg = $"GetTerrainBounds_Transpiler 未找到任何 {baseSize}f 常量指令可替换（预期值：{newSize}）";
+                ModLog.Error(Tag, msg);
+                throw new InvalidOperationException(msg);
             }
             else
             {
@@ -202,8 +203,9 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
 
             if (patches == 0)
             {
-                ModLog.Warn(Tag,
-                    $"GetHeightData_Transpiler did not find any instructions to patch! (Expected value: {newSize})");
+                string msg = $"GetHeightData_Transpiler 未找到任何 {baseSize}f 常量指令可替换（预期值：{newSize}）";
+                ModLog.Error(Tag, msg);
+                throw new InvalidOperationException(msg);
             }
             else
             {

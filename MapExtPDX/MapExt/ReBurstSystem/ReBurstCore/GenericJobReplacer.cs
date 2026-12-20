@@ -29,6 +29,12 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
             /// 用來偵測「Patch 掛載成功但一處都沒替換到」的靜默失效。
             /// </summary>
             public HashSet<Type> PrimaryJobTypes { get; } = new HashSet<Type>();
+
+            /// <summary>
+            /// 最近一次 Transpiler 处理后未能在目标方法 IL 中命中的顶层 Job 类型。
+            /// 供 <see cref="ConsumeMissedJobTypes"/> 回传给 <see cref="JobPatchHelper.Apply"/> 汇总抛出。
+            /// </summary>
+            public HashSet<Type> MissedJobTypes { get; } = new HashSet<Type>();
         }
 
         private static Dictionary<MethodBase, MethodPatchContext> activePatchContexts =
@@ -129,6 +135,54 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
         }
 
         /// <summary>
+        /// 取出并清空目标方法最近一次 Transpiler 运行中未命中的顶层 Job 类型列表。
+        /// 供 <see cref="JobPatchHelper.Apply"/> 在 <c>harmonyInstance.Patch</c> 后立即消费并汇总抛出。
+        /// </summary>
+        public static List<Type> ConsumeMissedJobTypes(MethodBase method)
+        {
+            if (method == null) return new List<Type>();
+
+            lock (_contextLock)
+            {
+                MethodPatchContext context = FindContextLocked(method);
+                if (context == null || context.MissedJobTypes.Count == 0)
+                    return new List<Type>();
+
+                var missed = new List<Type>(context.MissedJobTypes);
+                context.MissedJobTypes.Clear();
+                return missed;
+            }
+        }
+
+        /// <summary>在已持有 <c>_contextLock</c> 时查找方法对应的上下文（含完整参数类型回退匹配，避免同参量重载冲突，确保读写同一实例）。</summary>
+        private static MethodPatchContext FindContextLocked(MethodBase method)
+        {
+            if (method == null) return null;
+            if (activePatchContexts.TryGetValue(method, out MethodPatchContext context))
+                return context;
+
+            // 模糊匹配回退策略：逐一比对参数类型以区分同参数数量的不同重载
+            ParameterInfo[] targetParams = method.GetParameters();
+            var fallbackEntry = activePatchContexts.FirstOrDefault(kvp =>
+                kvp.Key.Name == method.Name &&
+                kvp.Key.DeclaringType == method.DeclaringType &&
+                ParametersMatch(kvp.Key.GetParameters(), targetParams));
+            return fallbackEntry.Key != null ? fallbackEntry.Value : null;
+        }
+
+        private static bool ParametersMatch(ParameterInfo[] a, ParameterInfo[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (a[i].ParameterType != b[i].ParameterType)
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Harmony Transpiler 核心逻辑
         /// </summary>
         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator il,
@@ -152,19 +206,14 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
             List<Type> primaryJobs = null;
             lock (_contextLock)
             {
-                if (!activePatchContexts.TryGetValue(originalMethod, out context))
-                {
-                    // 模糊匹配回退策略 (增加参数数量比对以区分重载)
-                    var originalParamCount = originalMethod.GetParameters().Length;
-                    var fallbackEntry = activePatchContexts.FirstOrDefault(kvp =>
-                        kvp.Key.Name == originalMethod.Name &&
-                        kvp.Key.DeclaringType == originalMethod.DeclaringType &&
-                        kvp.Key.GetParameters().Length == originalParamCount);
-                    if (fallbackEntry.Key != null) context = fallbackEntry.Value;
-                }
+                context = FindContextLocked(originalMethod);
 
-                // 在鎖內取快照，供收尾核對；避免與後續註冊並發讀寫
-                if (context != null) primaryJobs = context.PrimaryJobTypes.ToList();
+                // 在锁内清空本次未命中集合并取快照，供收尾核对与 ConsumeMissedJobTypes 回传；避免与后续注册并发读写
+                if (context != null)
+                {
+                    context.MissedJobTypes.Clear();
+                    primaryJobs = context.PrimaryJobTypes.ToList();
+                }
             }
 
             // 无需 Patch，原样返回
@@ -414,6 +463,12 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
                 var missed = primaryJobs.Where(t => !hitTypes.Contains(t)).ToList();
                 if (missed.Count > 0)
                 {
+                    lock (_contextLock)
+                    {
+                        foreach (Type missedType in missed)
+                            context.MissedJobTypes.Add(missedType);
+                    }
+
                     ModLog.Error(Tag,
                         $"替换未命中 | {originalMethod.DeclaringType?.Name}.{originalMethod.Name} " +
                         $"预期 {primaryJobs.Count} 个 Job，实际命中 {primaryJobs.Count - missed.Count} 个 " +
@@ -504,6 +559,14 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
 // 字段对齐预处理系统
     public class JobFieldValidator
     {
+        private static readonly Assembly ModAssembly = typeof(JobFieldValidator).Assembly;
+
+        private static readonly MethodInfo GenericSizeOfMethod = typeof(UnsafeUtility)
+            .GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .FirstOrDefault(m => m.Name == nameof(UnsafeUtility.SizeOf) &&
+                                 m.IsGenericMethodDefinition &&
+                                 m.GetParameters().Length == 0);
+
         public class ValidationResult
         {
             public bool IsValid { get; set; } = true;
@@ -550,12 +613,18 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
         public static ValidationResult ValidateJobReplacement(Type original, Type replacement)
         {
             var result = new ValidationResult();
-            ValidateRecursive(original, replacement, result, new HashSet<Type>());
+            ValidateRecursive(original, replacement, result, new HashSet<Type>(), new Dictionary<(Type, Type), bool>(),
+                checkBinaryLayout: false);
             return result;
         }
 
-        private static void ValidateRecursive(Type original, Type replacement, ValidationResult result,
-            HashSet<Type> visited)
+        private static void ValidateRecursive(
+            Type original,
+            Type replacement,
+            ValidationResult result,
+            HashSet<Type> visited,
+            Dictionary<(Type, Type), bool> visitedPayload,
+            bool checkBinaryLayout)
         {
             if (original == null || replacement == null)
             {
@@ -571,10 +640,11 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
                 return;
             }
 
-            result.ImplicitTypeMapping[original] = replacement;
+            if (checkBinaryLayout && !ValidateStructBinaryLayout(original, replacement, $"克隆结构体 '{original.Name}'", result))
+                return;
 
-            var flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
-                        BindingFlags.DeclaredOnly;
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
+                                       BindingFlags.DeclaredOnly;
             var fields1 = original.GetFields(flags).OrderBy(f => f.MetadataToken).ToArray();
             var fields2 = replacement.GetFields(flags).OrderBy(f => f.MetadataToken).ToArray();
 
@@ -590,25 +660,39 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
                 var f1 = fields1[i];
                 var f2 = fields2[i];
 
+                // RegisterFields 按字段名绑定：名称不匹配必导致 stfld 漏换与 IL 错乱，升级为 Error
                 if (f1.Name != f2.Name)
-                    result.Warning($"索引 {i} 处的字段名称不匹配 原版 '{f1.Name}' vs 替换版 '{f2.Name}'");
+                    result.Error($"索引 {i} 处的字段名称不匹配 原版 '{f1.Name}' vs 替换版 '{f2.Name}'");
+
+                if (checkBinaryLayout && original.IsExplicitLayout)
+                    ValidateExplicitFieldOffset(f1, f2, $"{original.Name}.{f1.Name}", result);
 
                 if (f1.FieldType != f2.FieldType)
                 {
-                    if (AreTypesStructurallyCompatible(f1.FieldType, f2.FieldType))
-                    {
-                        if (!result.ImplicitTypeMapping.ContainsKey(f1.FieldType))
-                        {
-                            result.ImplicitTypeMapping[f1.FieldType] = f2.FieldType;
-                            result.Info($"检测到类型替换 (克隆结构体): {f1.FieldType.Name} -> {f2.FieldType.Name}。已自动建立映射。");
-                        }
+                    Type t1 = f1.FieldType;
+                    Type t2 = f2.FieldType;
 
-                        ValidateRecursive(f1.FieldType, f2.FieldType, result, visited);
+                    // 顶层字段过滤：任何不同的基元、指针或顶层枚举均直接拒绝
+                    if (t1.IsPrimitive || t2.IsPrimitive || t1.IsPointer || t2.IsPointer || t1.IsEnum || t2.IsEnum)
+                    {
+                        result.Error($"字段 '{f1.Name}' 类型不兼容（禁止隐式替换基元/指针/顶层枚举）: {t1} vs {t2}");
                     }
+                    // 分支 A：同定义泛型容器（如 NativeQueue<T>.ParallelWriter、NativeReference<T>、NativeParallelQueue<T>.Writer）
+                    // 仅验证容器尺寸与载荷 T 布局并放行 stfld Bitcast；容器本身与载荷 T 均绝不写入 ImplicitTypeMapping / JobReplacements
+                    else if (IsSameGenericDefinition(t1, t2))
+                    {
+                        ValidateGenericContainerField(f1.Name, t1, t2, result, visitedPayload);
+                    }
+                    // 分支 B：非同定义泛型克隆结构体
                     else
                     {
-                        result.Error($"字段 '{f1.Name}' 类型严重不匹配且无法兼容: {f1.FieldType} vs {f2.FieldType}");
+                        ValidateClonedStructField(f1.Name, t1, t2, result, visited, visitedPayload);
                     }
+                }
+                else if (checkBinaryLayout && !f1.FieldType.IsValueType && !f1.FieldType.IsPointer)
+                {
+                    // Bitcast 通过 MemCpy 拷贝字节，包含托管引用的结构体不可安全位投影
+                    result.Error($"克隆结构体字段 '{original.Name}.{f1.Name}' 包含托管引用类型（不可安全 Bitcast）: {f1.FieldType}");
                 }
 
                 CheckAttribute<NativeDisableUnsafePtrRestrictionAttribute>(f1, f2, result);
@@ -617,25 +701,449 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
             }
         }
 
-        private static bool AreTypesStructurallyCompatible(Type t1, Type t2)
+        /// <summary>
+        /// 分支 A：同定义泛型容器校验。
+        /// 核验容器本身尺寸一致，并对每对不同的泛型实参执行只读布局校验（不写入 <c>ImplicitTypeMapping</c>）。
+        /// </summary>
+        private static void ValidateGenericContainerField(
+            string fieldName,
+            Type t1,
+            Type t2,
+            ValidationResult result,
+            Dictionary<(Type, Type), bool> visitedPayload)
+        {
+            if (!t1.IsValueType || !t2.IsValueType)
+            {
+                result.Error($"字段 '{fieldName}' 同定义泛型容器必须是值类型: {t1} vs {t2}");
+                return;
+            }
+
+            if (!AreTypesSizeEqual(t1, t2))
+            {
+                result.Error($"字段 '{fieldName}' 泛型容器尺寸不匹配: {t1} vs {t2}");
+                return;
+            }
+
+            Type[] args1 = t1.GetGenericArguments();
+            Type[] args2 = t2.GetGenericArguments();
+            if (args1.Length != args2.Length)
+            {
+                result.Error($"字段 '{fieldName}' 泛型容器实参数量不匹配: {t1} vs {t2}");
+                return;
+            }
+
+            bool allPayloadsValid = true;
+            for (int i = 0; i < args1.Length; i++)
+            {
+                if (args1[i] == args2[i]) continue;
+                if (!ValidateClonedPayloadLayout(args1[i], args2[i], $"{fieldName}<T{i}>", result, visitedPayload))
+                    allPayloadsValid = false;
+            }
+
+            if (allPayloadsValid)
+            {
+                result.Info(
+                    $"检测到同定义泛型容器 Bitcast 放行（载荷布局已校验，不写入 JobReplacements）: {fieldName} ({t1.Name} -> {t2.Name})");
+            }
+        }
+
+        /// <summary>
+        /// 分支 B：非同定义泛型克隆结构体校验。
+        /// 拒绝 System / System.* / Unity / Unity.* 命名空间，要求替换侧归属 <see cref="ModAssembly"/> 且双方不在同一程序集，
+        /// 核验尺寸一致后写入 <c>ImplicitTypeMapping</c> 并递归核验其字段。
+        /// </summary>
+        private static void ValidateClonedStructField(
+            string fieldName,
+            Type t1,
+            Type t2,
+            ValidationResult result,
+            HashSet<Type> visited,
+            Dictionary<(Type, Type), bool> visitedPayload)
+        {
+            if (!t1.IsValueType || !t2.IsValueType)
+            {
+                result.Error($"字段 '{fieldName}' 类型严重不匹配（非值类型）: {t1} vs {t2}");
+                return;
+            }
+
+            if (IsForbiddenImplicitNamespace(t1) || IsForbiddenImplicitNamespace(t2))
+            {
+                result.Error($"字段 '{fieldName}' 禁止隐式映射 System/Unity 命名空间类型: {t1} vs {t2}");
+                return;
+            }
+
+            if (t2.Assembly != ModAssembly || t1.Assembly == t2.Assembly)
+            {
+                result.Error(
+                    $"字段 '{fieldName}' 隐式结构体替换归属不合法（替换侧须属 Mod 程序集且与原版异源）: {t1} ({t1.Assembly.GetName().Name}) vs {t2} ({t2.Assembly.GetName().Name})");
+                return;
+            }
+
+            if (!AreTypesSizeEqual(t1, t2))
+            {
+                result.Error($"字段 '{fieldName}' 克隆结构体尺寸不匹配: {t1} vs {t2}");
+                return;
+            }
+
+            if (!ValidateStructBinaryLayout(t1, t2, $"字段 '{fieldName}' 克隆结构体", result))
+                return;
+
+            bool isNewMapping = false;
+            if (result.ImplicitTypeMapping.TryGetValue(t1, out Type existing))
+            {
+                if (existing != t2)
+                {
+                    result.Error($"字段 '{fieldName}' 隐式结构体映射冲突：{t1.Name} 已映射到 {existing.Name}，不可同时映射到 {t2.Name}");
+                    return;
+                }
+            }
+            else
+            {
+                // 先占位以便递归时检测映射冲突；若子字段校验失败则回滚，不残留无效映射与放行 Info
+                result.ImplicitTypeMapping[t1] = t2;
+                isNewMapping = true;
+            }
+
+            int errorsBefore = result.Errors.Count;
+            ValidateRecursive(t1, t2, result, visited, visitedPayload, checkBinaryLayout: true);
+
+            if (isNewMapping)
+            {
+                if (result.Errors.Count > errorsBefore)
+                {
+                    result.ImplicitTypeMapping.Remove(t1);
+                }
+                else
+                {
+                    result.Info($"检测到类型替换 (克隆结构体): {t1.Name} -> {t2.Name}。已自动建立映射。");
+                }
+            }
+        }
+
+        /// <summary>
+        /// 只读校验泛型容器的克隆载荷类型 <paramref name="origPayload"/> 与 <paramref name="replPayload"/> 的内存布局：
+        /// 归属、尺寸、显式布局、字段数量/顺序/名称/类型，以及嵌套克隆枚举的底层类型与全部成员名/数值。
+        /// 绝不向 <c>ImplicitTypeMapping</c> 写入任何条目。
+        /// </summary>
+        private static bool ValidateClonedPayloadLayout(
+            Type origPayload,
+            Type replPayload,
+            string fieldPath,
+            ValidationResult result,
+            Dictionary<(Type, Type), bool> visitedPayload)
+        {
+            if (origPayload == null || replPayload == null)
+            {
+                result.Error($"载荷 '{fieldPath}' 类型为空");
+                return false;
+            }
+
+            if (origPayload == replPayload) return true;
+            var pair = (origPayload, replPayload);
+            if (visitedPayload.TryGetValue(pair, out bool cachedResult))
+                return cachedResult;
+
+            // 先占位 true 打破潜在递归环，校验完成后回写实际结论（防止同类第二个字段误记放行 Info）
+            visitedPayload[pair] = true;
+            bool valid = ValidateClonedPayloadLayoutCore(origPayload, replPayload, fieldPath, result, visitedPayload);
+            visitedPayload[pair] = valid;
+            return valid;
+        }
+
+        private static bool ValidateClonedPayloadLayoutCore(
+            Type origPayload,
+            Type replPayload,
+            string fieldPath,
+            ValidationResult result,
+            Dictionary<(Type, Type), bool> visitedPayload)
+        {
+            if (origPayload.IsPointer || replPayload.IsPointer || origPayload.IsPrimitive || replPayload.IsPrimitive)
+            {
+                result.Error($"载荷 '{fieldPath}' 禁止替换基元或指针类型: {origPayload} vs {replPayload}");
+                return false;
+            }
+
+            if (!origPayload.IsValueType || !replPayload.IsValueType)
+            {
+                result.Error($"载荷 '{fieldPath}' 必须是值类型: {origPayload} vs {replPayload}");
+                return false;
+            }
+
+            // 克隆枚举（如 FactorItem.m_Factor 的 HappinessFactor）
+            if (origPayload.IsEnum || replPayload.IsEnum)
+            {
+                if (!origPayload.IsEnum || !replPayload.IsEnum)
+                {
+                    result.Error($"载荷 '{fieldPath}' 枚举类型不匹配: {origPayload} vs {replPayload}");
+                    return false;
+                }
+
+                if (IsForbiddenImplicitNamespace(origPayload) || IsForbiddenImplicitNamespace(replPayload))
+                {
+                    result.Error($"载荷 '{fieldPath}' 禁止克隆 System/Unity 命名空间枚举: {origPayload} vs {replPayload}");
+                    return false;
+                }
+
+                if (replPayload.Assembly != ModAssembly || origPayload.Assembly == replPayload.Assembly)
+                {
+                    result.Error(
+                        $"载荷 '{fieldPath}' 克隆枚举归属不合法（替换侧须属 Mod 程序集且与原版异源）: {origPayload} vs {replPayload}");
+                    return false;
+                }
+
+                return ValidateClonedEnum(origPayload, replPayload, fieldPath, result);
+            }
+
+            // 载荷本身为嵌套的同定义泛型容器（如 NativeArray<NativeReference<ClonedStruct>>）
+            if (IsSameGenericDefinition(origPayload, replPayload))
+            {
+                if (!AreTypesSizeEqual(origPayload, replPayload))
+                {
+                    result.Error($"载荷 '{fieldPath}' 嵌套泛型容器尺寸不匹配: {origPayload} vs {replPayload}");
+                    return false;
+                }
+
+                Type[] subArgs1 = origPayload.GetGenericArguments();
+                Type[] subArgs2 = replPayload.GetGenericArguments();
+                if (subArgs1.Length != subArgs2.Length)
+                {
+                    result.Error($"载荷 '{fieldPath}' 嵌套泛型实参数量不匹配: {origPayload} vs {replPayload}");
+                    return false;
+                }
+
+                bool ok = true;
+                for (int i = 0; i < subArgs1.Length; i++)
+                {
+                    if (subArgs1[i] == subArgs2[i]) continue;
+                    if (!ValidateClonedPayloadLayout(subArgs1[i], subArgs2[i], $"{fieldPath}<T{i}>", result, visitedPayload))
+                        ok = false;
+                }
+
+                return ok;
+            }
+
+            // 普通克隆结构体载荷
+            if (IsForbiddenImplicitNamespace(origPayload) || IsForbiddenImplicitNamespace(replPayload))
+            {
+                result.Error($"载荷 '{fieldPath}' 禁止克隆 System/Unity 命名空间结构体: {origPayload} vs {replPayload}");
+                return false;
+            }
+
+            if (replPayload.Assembly != ModAssembly || origPayload.Assembly == replPayload.Assembly)
+            {
+                result.Error(
+                    $"载荷 '{fieldPath}' 克隆结构体归属不合法（替换侧须属 Mod 程序集且与原版异源）: {origPayload} ({origPayload.Assembly.GetName().Name}) vs {replPayload} ({replPayload.Assembly.GetName().Name})");
+                return false;
+            }
+
+            if (!AreTypesSizeEqual(origPayload, replPayload))
+            {
+                result.Error($"载荷 '{fieldPath}' 克隆结构体尺寸不匹配: {origPayload} vs {replPayload}");
+                return false;
+            }
+
+            if (!ValidateStructBinaryLayout(origPayload, replPayload, $"载荷 '{fieldPath}'", result))
+                return false;
+
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
+                                       BindingFlags.DeclaredOnly;
+            var fields1 = origPayload.GetFields(flags).OrderBy(f => f.MetadataToken).ToArray();
+            var fields2 = replPayload.GetFields(flags).OrderBy(f => f.MetadataToken).ToArray();
+
+            if (fields1.Length != fields2.Length)
+            {
+                result.Error(
+                    $"载荷 '{fieldPath}' 字段数量不匹配 {origPayload.Name} vs {replPayload.Name} (原版 {fields1.Length} vs 替换版 {fields2.Length})");
+                return false;
+            }
+
+            bool layoutValid = true;
+            for (int i = 0; i < fields1.Length; i++)
+            {
+                FieldInfo pf1 = fields1[i];
+                FieldInfo pf2 = fields2[i];
+
+                if (pf1.Name != pf2.Name)
+                {
+                    result.Error($"载荷 '{fieldPath}' 索引 {i} 处字段名称不匹配 原版 '{pf1.Name}' vs 替换版 '{pf2.Name}'");
+                    layoutValid = false;
+                }
+
+                if (origPayload.IsExplicitLayout)
+                {
+                    if (!ValidateExplicitFieldOffset(pf1, pf2, $"{fieldPath}.{pf1.Name}", result))
+                        layoutValid = false;
+                }
+
+                if (pf1.FieldType != pf2.FieldType)
+                {
+                    if (!ValidateClonedPayloadLayout(pf1.FieldType, pf2.FieldType, $"{fieldPath}.{pf1.Name}", result, visitedPayload))
+                        layoutValid = false;
+                }
+                else if (!pf1.FieldType.IsValueType && !pf1.FieldType.IsPointer)
+                {
+                    result.Error($"载荷 '{fieldPath}.{pf1.Name}' 包含托管引用类型（不可安全 Bitcast）: {pf1.FieldType}");
+                    layoutValid = false;
+                }
+            }
+
+            return layoutValid;
+        }
+
+        /// <summary>
+        /// 校验参与 Bitcast 或共享原生内存的两个值类型在 StructLayout（Auto/Sequential/Explicit）与 Pack 上是否一致，
+        /// 防止总 SizeOf 巧合相同但字段偏移错位（如 Pack=1 Size=12 vs 默认 Sequential Size=12）。
+        /// </summary>
+        private static bool ValidateStructBinaryLayout(Type orig, Type repl, string label, ValidationResult result)
+        {
+            TypeAttributes layout1 = orig.Attributes & TypeAttributes.LayoutMask;
+            TypeAttributes layout2 = repl.Attributes & TypeAttributes.LayoutMask;
+            if (layout1 != layout2)
+            {
+                result.Error($"{label} StructLayout 布局模式不匹配: {orig} ({layout1}) vs {repl} ({layout2})");
+                return false;
+            }
+
+            int pack1 = orig.StructLayoutAttribute?.Pack ?? 0;
+            int pack2 = repl.StructLayoutAttribute?.Pack ?? 0;
+            if (pack1 != pack2)
+            {
+                result.Error($"{label} StructLayout 对齐粒度 (Pack) 不匹配: {orig} (Pack={pack1}) vs {repl} (Pack={pack2})");
+                return false;
+            }
+
+            return true;
+        }
+
+        private static bool ValidateExplicitFieldOffset(FieldInfo f1, FieldInfo f2, string fieldPath, ValidationResult result)
+        {
+            int? off1 = f1.GetCustomAttribute<FieldOffsetAttribute>()?.Value;
+            int? off2 = f2.GetCustomAttribute<FieldOffsetAttribute>()?.Value;
+            if (!off1.HasValue || !off2.HasValue || off1.Value != off2.Value)
+            {
+                result.Error($"显式布局字段 '{fieldPath}' 偏移不匹配: {off1?.ToString() ?? "null"} vs {off2?.ToString() ?? "null"}");
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>校验克隆枚举的底层类型、成员数量、成员名称与底层数值是否逐项一致。</summary>
+        private static bool ValidateClonedEnum(Type origEnum, Type replEnum, string fieldPath, ValidationResult result)
+        {
+            Type underlying1 = Enum.GetUnderlyingType(origEnum);
+            Type underlying2 = Enum.GetUnderlyingType(replEnum);
+            if (underlying1 != underlying2)
+            {
+                result.Error($"载荷 '{fieldPath}' 克隆枚举底层类型不匹配: {origEnum} ({underlying1.Name}) vs {replEnum} ({underlying2.Name})");
+                return false;
+            }
+
+            var map1 = ReadEnumMembers(origEnum);
+            var map2 = ReadEnumMembers(replEnum);
+
+            bool valid = true;
+            if (map1.Count != map2.Count)
+            {
+                result.Error(
+                    $"载荷 '{fieldPath}' 克隆枚举成员数量不匹配 {origEnum.Name} vs {replEnum.Name} (原版 {map1.Count} vs 替换版 {map2.Count})");
+                valid = false;
+            }
+
+            foreach (var kvp in map1)
+            {
+                if (!map2.TryGetValue(kvp.Key, out object replVal))
+                {
+                    result.Error($"载荷 '{fieldPath}' 克隆枚举 {replEnum.Name} 缺少原版成员 '{kvp.Key}' = {kvp.Value}");
+                    valid = false;
+                }
+                else if (!Equals(kvp.Value, replVal))
+                {
+                    result.Error(
+                        $"载荷 '{fieldPath}' 克隆枚举成员 '{kvp.Key}' 数值不匹配: 原版 {kvp.Value} vs 替换版 {replVal}");
+                    valid = false;
+                }
+            }
+
+            foreach (var kvp in map2)
+            {
+                if (!map1.ContainsKey(kvp.Key))
+                {
+                    result.Error($"载荷 '{fieldPath}' 克隆枚举 {replEnum.Name} 存在原版未定义的成员 '{kvp.Key}' = {kvp.Value}");
+                    valid = false;
+                }
+            }
+
+            return valid;
+        }
+
+        private static Dictionary<string, object> ReadEnumMembers(Type enumType)
+        {
+            var members = new Dictionary<string, object>(StringComparer.Ordinal);
+            foreach (FieldInfo f in enumType.GetFields(BindingFlags.Public | BindingFlags.Static))
+            {
+                if (f.IsLiteral)
+                    members[f.Name] = f.GetRawConstantValue();
+            }
+
+            return members;
+        }
+
+        private static bool IsSameGenericDefinition(Type t1, Type t2) =>
+            t1.IsGenericType && t2.IsGenericType && t1.GetGenericTypeDefinition() == t2.GetGenericTypeDefinition();
+
+        private static bool IsForbiddenImplicitNamespace(Type type)
+        {
+            string ns = type.Namespace;
+            if (string.IsNullOrEmpty(ns)) return false;
+            return ns == "System" ||
+                   ns.StartsWith("System.", StringComparison.Ordinal) ||
+                   ns == "Unity" ||
+                   ns.StartsWith("Unity.", StringComparison.Ordinal);
+        }
+
+        private static bool AreTypesSizeEqual(Type t1, Type t2)
         {
             if (!t1.IsValueType || !t2.IsValueType) return false;
+            return TryGetTypeSize(t1, out int size1) && TryGetTypeSize(t2, out int size2) && size1 == size2;
+        }
+
+        private static bool TryGetTypeSize(Type type, out int size)
+        {
+            size = 0;
+            if (type == null || !type.IsValueType) return false;
+
             try
             {
-                int size1 = UnsafeUtility.SizeOf(t1);
-                int size2 = UnsafeUtility.SizeOf(t2);
-                return size1 == size2;
+                size = UnsafeUtility.SizeOf(type);
+                return true;
             }
             catch
             {
+                // 回退至泛型 UnsafeUtility.SizeOf<T>()（纯 IL sizeof，兼容泛型容器及非 Unity 宿主）
+            }
+
+            if (GenericSizeOfMethod != null && !type.ContainsGenericParameters)
+            {
                 try
                 {
-                    return Marshal.SizeOf(t1) == Marshal.SizeOf(t2);
+                    size = (int)GenericSizeOfMethod.MakeGenericMethod(type).Invoke(null, null);
+                    return true;
                 }
                 catch
                 {
-                    return false;
+                    // 继续尝试 Marshal.SizeOf
                 }
+            }
+
+            try
+            {
+                size = Marshal.SizeOf(type);
+                return true;
+            }
+            catch
+            {
+                return false;
             }
         }
 

@@ -6,6 +6,7 @@
 using Game.Simulation;
 using HarmonyLib;
 using MapExtPDX.MapExt.Core;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -294,8 +295,9 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
         {
             if (!FieldsFound)
             {
-                ModLog.Warn(Tag, $"Failed to find kMapSize or kCellSize fields. Cannot patch {methodName}.");
-                return instructions; // Return original instructions
+                string msg = $"无法定位 WaterSystem.kMapSize 或 kCellSize 字段，中止对 {methodName} 的补丁";
+                ModLog.Error(Tag, msg);
+                throw new InvalidOperationException(msg);
             }
 
             // --- Configuration ---
@@ -343,7 +345,9 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
 
             if (!patched)
             {
-                ModLog.Warn(Tag, $"Method {methodName} targeted but no kMapSize/kCellSize found to patch.");
+                string msg = $"方法 {methodName} 未命中任何 kMapSize/kCellSize 加载指令，游戏代码可能已变更";
+                ModLog.Error(Tag, msg);
+                throw new InvalidOperationException(msg);
             }
 
             return codes;

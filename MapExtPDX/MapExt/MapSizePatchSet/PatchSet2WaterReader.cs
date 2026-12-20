@@ -103,43 +103,41 @@ namespace MapExtPDX.MapExt.MapSizePatchSet
 
             if (originalField == null)
             {
-                ModLog.Error(Tag, $"Could not find field WaterSystem.kMapSize. Patch aborted for {original.DeclaringType?.Name}.");
-                foreach (var instruction in instructions) yield return instruction;
-                yield break;
+                string msg = $"无法定位 WaterSystem.kMapSize 字段，中止对 {original?.DeclaringType?.Name}.GetReadbackBounds 的补丁";
+                ModLog.Error(Tag, msg);
+                throw new InvalidOperationException(msg);
             }
 
             if (replacementMethod == null)
             {
-                ModLog.Error(Tag, $"Could not find PatchManager.CurrentMapSize getter. Patch aborted for {original.DeclaringType?.Name}.");
-                foreach (var instruction in instructions) yield return instruction;
-                yield break;
+                string msg = $"无法定位 PatchManager.CurrentMapSize getter，中止对 {original?.DeclaringType?.Name}.GetReadbackBounds 的补丁";
+                ModLog.Error(Tag, msg);
+                throw new InvalidOperationException(msg);
             }
 
+            // 物化为 List 消除 yield 延迟语义歧义，并在原地替换 opcode/operand 以保留跳转标签与异常块
+            var codes = new List<CodeInstruction>(instructions);
             int replaceCount = 0;
 
-            foreach (var instruction in instructions)
+            for (int i = 0; i < codes.Count; i++)
             {
-                // 检查指令是否是加载静态字段 kMapSize
-                if (instruction.LoadsField(originalField))
+                if (codes[i].LoadsField(originalField))
                 {
-                    // 替换为调用 PatchManager.CurrentMapSize 的 getter 方法
-                    yield return new CodeInstruction(OpCodes.Call, replacementMethod);
+                    codes[i].opcode = OpCodes.Call;
+                    codes[i].operand = replacementMethod;
                     replaceCount++;
-                }
-                else
-                {
-                    yield return instruction;
                 }
             }
 
-            if (replaceCount > 0)
+            if (replaceCount == 0)
             {
-                ModLog.Swap(Tag, $"Replaced {replaceCount}× kMapSize → CurrentMapSize in {original.DeclaringType?.Name}");
+                string msg = $"在 {original?.DeclaringType?.Name}.GetReadbackBounds 中未命中任何 kMapSize 加载指令，游戏代码可能已变更";
+                ModLog.Error(Tag, msg);
+                throw new InvalidOperationException(msg);
             }
-            else
-            {
-                ModLog.Warn(Tag, $"No kMapSize found in {original.DeclaringType?.Name}. Game code may have changed.");
-            }
+
+            ModLog.Swap(Tag, $"Replaced {replaceCount}× kMapSize → CurrentMapSize in {original?.DeclaringType?.Name}");
+            return codes;
         }
     }
 }
