@@ -67,7 +67,7 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
 #if DEBUG
                 ModLog.Info(Tag, $"注册信息 | {originalJobType.Name} -> {replacementJobType.Name}\n{validation.GetReport()}");
 #else
-                ModLog.Info(Tag, $"注册映射 | {originalJobType.Name} -> {replacementJobType.Name} ({validation.Infos.Count} implicit type mappings)");
+                ModLog.Info(Tag, $"注册映射 | {originalJobType.Name} -> {replacementJobType.Name}（隐式类型映射 {validation.ImplicitTypeMapping.Count}，容器 Bitcast 放行 {validation.ContainerPassCount}）");
 #endif
             }
 
@@ -575,6 +575,9 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
             public List<string> Warnings { get; } = new List<string>();
             public List<string> Infos { get; } = new List<string>();
 
+            /// <summary>同定义泛型容器 Bitcast 放行次数（不写入 <see cref="ImplicitTypeMapping"/>，供 Release 日志与隐式映射分开计数）。</summary>
+            public int ContainerPassCount { get; set; }
+
             public void Error(string msg)
             {
                 IsValid = false;
@@ -742,6 +745,7 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
 
             if (allPayloadsValid)
             {
+                result.ContainerPassCount++;
                 result.Info(
                     $"检测到同定义泛型容器 Bitcast 放行（载荷布局已校验，不写入 JobReplacements）: {fieldName} ({t1.Name} -> {t2.Name})");
             }
