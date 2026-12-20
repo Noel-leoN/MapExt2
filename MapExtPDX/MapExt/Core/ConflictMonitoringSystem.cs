@@ -199,6 +199,18 @@ namespace MapExtPDX.MapExt.Core
                 // 地圖作者在編輯器載入別的模式製作的地圖，地形取樣同樣錯位，而且比遊戲內更常發生；
                 // 原版系統重禁用與狀態診斷屬遊戲會話專用，編輯器只做錯配提示。
                 ShowMapSizeMismatchDialogIfNeeded(purpose, mode);
+
+                // 编辑器模式下也核验替换系统相位存在性（涵盖 EditorSimulation 的 NaturalResourceSystemMod）
+                UpdateSystem updateSystem = this.World?.GetExistingSystemManaged<UpdateSystem>();
+                if (updateSystem != null)
+                    SystemReplacer.Registrar?.VerifyScheduledPresence(updateSystem);
+            }
+            else if (mode == GameMode.MainMenu)
+            {
+                // 首次进入主菜单时 UpdateSystem.Refresh() 已完成，提前自检锚定替换是否被静默丢弃
+                UpdateSystem updateSystem = this.World?.GetExistingSystemManaged<UpdateSystem>();
+                if (updateSystem != null)
+                    SystemReplacer.Registrar?.VerifyScheduledPresence(updateSystem);
             }
         }
 
@@ -680,6 +692,11 @@ namespace MapExtPDX.MapExt.Core
                     // 收集替换声明诊断异常对应的具体原版类型以供层 1 归因，并将 CellMap 核心替换项提升至严重列表
                     CollectRegistrarFailedTypes(world, registrar, isExpanded, failedSystemTypes, criticalFailedTypes, conflicts, criticalIssues);
                 }
+
+                // === 1b. 替换声明相位存在性核验（须在首次 UpdateSystem.Refresh() 之后执行） ===
+                UpdateSystem updateSystem = world.GetExistingSystemManaged<UpdateSystem>();
+                if (updateSystem != null)
+                    registrar.VerifyScheduledPresence(updateSystem, conflicts);
             }
 
             // === 2. Demand Job 宿主（Transpiler 宿主，须保持启用）===

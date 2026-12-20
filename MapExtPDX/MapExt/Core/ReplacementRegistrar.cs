@@ -4,7 +4,9 @@
 // When using this part of the code, please clearly credit MapExt2 and the author.
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using Game;
 using Game.Pathfind;
 using Game.Serialization;
@@ -23,8 +25,9 @@ namespace MapExtPDX.MapExt.Core
     /// CellOnly 路径曾因注册处漏了禁用原版，导致原版找房／租金系统与替换系统同时运行。
     /// 现在每条声明自带它取代的原版系统，四处共用同一份清单。</para>
     ///
-    /// <para><b>顺序即更新顺序</b>：<see cref="Apply"/> 严格按声明顺序执行，每条声明内部也按链式调用的顺序执行各步骤。
-    /// 引擎 <c>UpdateAt</c> 以递增序号登记，同一 phase 内注册的先后就是更新的先后，调换声明会静默改变更新次序。</para>
+    /// <para><b>锚定与更新次序</b>：经 <see cref="Replace{TMod, TVanilla}"/> 声明的替换系统按 <c>Vanilla[0]</c> 在原版
+    /// <c>SystemOrder</c> 中的原位排序（零反射 <c>UpdateAfter&lt;TMod, TVanilla&gt;</c>）并自动继承同 interval 原版的
+    /// <c>m_Offset</c>；声明顺序仅决定同锚点或无锚点声明的相对次序。</para>
     ///
     /// <para>只登记本会话实际启用的声明：启用条件写在各 Declare 函数里，与原先的 if 结构一一对应。</para>
     /// </summary>
@@ -51,8 +54,15 @@ namespace MapExtPDX.MapExt.Core
 
         #region Fields
 
+        private static readonly Type s_SystemDataType = AccessTools.Inner(typeof(UpdateSystem), "SystemData");
+        private static readonly FieldInfo s_UpdatesField = AccessTools.Field(typeof(UpdateSystem), "m_Updates");
+        private static readonly FieldInfo s_IsDirtyField = AccessTools.Field(typeof(UpdateSystem), "m_IsDirty");
+        private static readonly FieldInfo s_DataPhaseField = s_SystemDataType == null ? null : AccessTools.Field(s_SystemDataType, "m_Phase");
+        private static readonly FieldInfo s_DataSystemField = s_SystemDataType == null ? null : AccessTools.Field(s_SystemDataType, "m_System");
+
         private readonly List<Declaration> m_Declarations = new List<Declaration>();
         private readonly List<string> m_Failures = new List<string>();
+        private readonly List<string> m_MissingFromUpdates = new List<string>();
         private readonly HashSet<Type> m_ReDisabledSinceLastDiag = new HashSet<Type>();
         private bool m_DispatcherBootstrapped;
 
@@ -65,16 +75,53 @@ namespace MapExtPDX.MapExt.Core
         /// <summary>Apply 中执行失败的声明（"分组/名称: 原因"），供诊断与注册表导出显示；CellMap 组的失败另记入健康状态。</summary>
         public IReadOnlyList<string> Failures => m_Failures;
 
+        /// <summary>最近一次 <see cref="VerifyScheduledPresence"/> 检出在 <c>UpdateSystem.m_Updates</c> 中缺失的相位登记。</summary>
+        public IReadOnlyList<string> MissingFromUpdates => m_MissingFromUpdates;
+
         #endregion
 
         // === Declaration API ===
 
         #region Declaration API
 
-        /// <summary>声明替换系统 <typeparamref name="TMod"/>，并列出它取代、须禁用的原版系统。</summary>
+        /// <summary>
+        /// 声明替换系统 <typeparamref name="TMod"/> 并以零反射锚定到原版 <typeparamref name="TVanilla"/> 之后：
+        /// <c>typeof(TVanilla)</c> 自动置于 <c>Vanilla[0]</c>，后续 <c>.At(phase)</c> 执行
+        /// <c>UpdateAfter&lt;TMod, TVanilla&gt;(phase)</c> 以保持原版槽位并继承同 interval 下的 <c>m_Offset</c>。
+        /// 若同时取代其他原版系统（如 <c>Actions</c> 子系统），经 <paramref name="extraVanilla"/> 追加。
+        /// </summary>
+        public Declaration<TMod> Replace<TMod, TVanilla>(string group, params Type[] extraVanilla)
+            where TMod : ComponentSystemBase
+            where TVanilla : ComponentSystemBase
+        {
+            Type primaryVanilla = typeof(TVanilla);
+            var vanillaList = new List<Type>(1 + (extraVanilla?.Length ?? 0)) { primaryVanilla };
+            if (extraVanilla != null)
+            {
+                foreach (Type extra in extraVanilla)
+                {
+                    if (extra != null && !vanillaList.Contains(extra))
+                        vanillaList.Add(extra);
+                }
+            }
+
+            var declaration = new Declaration<TMod>(
+                group,
+                vanillaList.ToArray(),
+                anchorType: primaryVanilla,
+                atRegister: (u, phase) => u.UpdateAfter<TMod, TVanilla>(phase));
+            m_Declarations.Add(declaration);
+            return declaration;
+        }
+
+        /// <summary>
+        /// 声明无锚点系统 <typeparamref name="TMod"/>（<c>Vanilla.Count == 0</c> 时 <c>.At(phase)</c> 执行 <c>UpdateAt&lt;TMod&gt;(phase)</c>）。
+        /// 取代原版系统时请使用 <see cref="Replace{TMod, TVanilla}"/> 以锚定原位并继承 <c>m_Offset</c>。
+        /// </summary>
         public Declaration<TMod> Replace<TMod>(string group, params Type[] vanilla) where TMod : ComponentSystemBase
         {
-            var declaration = new Declaration<TMod>(group, vanilla);
+            Type[] sanitized = SanitizeVanillaTypes(vanilla);
+            var declaration = new Declaration<TMod>(group, sanitized);
             m_Declarations.Add(declaration);
             return declaration;
         }
@@ -130,12 +177,32 @@ namespace MapExtPDX.MapExt.Core
         public void Apply(UpdateSystem updateSystem, Harmony harmony)
         {
             World world = updateSystem.World;
+            var seenPhaseRegistrations = new HashSet<(Type SystemType, SystemUpdatePhase Phase)>();
             int applied = 0;
             foreach (Declaration declaration in m_Declarations)
             {
                 string component = $"{declaration.Group}/{declaration.Name}";
+                declaration.AppliedSuccessfully = false;
                 try
                 {
+                    // UpdateSystem.Register 不去重：同一系统在同一 phase 登记多次会在每个更新周期重复 Update。
+                    // 先在本地集合内完成声明内与跨声明重复校验，避免 DEBUG 抛出时污染跨声明已登记集合。
+                    var declEntries = new HashSet<(Type SystemType, SystemUpdatePhase Phase)>();
+                    foreach (ScheduledEntry entry in declaration.ScheduledEntries)
+                    {
+                        var key = (entry.SystemType, entry.Phase);
+                        if (!declEntries.Add(key) || seenPhaseRegistrations.Contains(key))
+                        {
+                            string dupMsg = $"重复相位登记：{ShortName(entry.SystemType)} 在 {entry.Phase} 被登记了多次（UpdateSystem 不去重，同一周期会重复更新）";
+                            ModLog.Warn(Tag, dupMsg);
+#if DEBUG
+                            throw new InvalidOperationException(dupMsg);
+#endif
+                        }
+                    }
+
+                    seenPhaseRegistrations.UnionWith(declEntries);
+
                     foreach (Type vanilla in declaration.Vanilla)
                         world.GetOrCreateSystemManaged(vanilla).Enabled = false;
                     foreach (var step in declaration.Steps)
@@ -145,6 +212,7 @@ namespace MapExtPDX.MapExt.Core
                     if (MapExtHealth.IsFaultInjected(component))
                         throw new InvalidOperationException("Fault injected (DEBUG self-test)");
 #endif
+                    declaration.AppliedSuccessfully = true;
                     applied++;
                 }
                 catch (Exception ex)
@@ -163,6 +231,88 @@ namespace MapExtPDX.MapExt.Core
                 ModLog.Ok(Tag, $"已按顺序执行 {applied} 条替换声明");
             else
                 ModLog.Error(Tag, $"替换声明 {m_Failures.Count} 条失败、{applied} 条成功：{string.Join("; ", m_Failures)}");
+        }
+
+        /// <summary>
+        /// 核验所有已执行声明的相位登记（<c>.At</c>、<c>.Before</c>、<c>.WithActions</c>、<c>.WithPostDeserialize</c>）
+        /// 确实出现在 <c>UpdateSystem.m_Updates</c> 对应 phase 中，防范因锚点缺席目标 phase 被引擎静默丢弃。
+        /// <para><b>调用时机</b>：必须在首次 <c>UpdateSystem.Update</c> 触发 <c>Refresh()</c> 之后调用（如 <c>OnGameLoadingComplete</c>），
+        /// 不可放在 <see cref="Apply"/> 内调用，因为 <c>Register</c> 仅置 <c>m_IsDirty</c> 而不立即重建 <c>m_Updates</c>。</para>
+        /// </summary>
+        /// <returns>在 <c>m_Updates</c> 中缺失的相位登记数量。</returns>
+        public int VerifyScheduledPresence(UpdateSystem updateSystem, List<string> conflicts = null)
+        {
+            if (updateSystem == null) return 0;
+
+            if (s_UpdatesField == null || s_DataPhaseField == null || s_DataSystemField == null)
+            {
+                ModLog.Warn(Tag, "UpdateSystem.m_Updates 或 SystemData 字段缺失，跳过替换系统相位存在性核验");
+                return 0;
+            }
+
+            var presentCounts = new Dictionary<(Type SystemType, SystemUpdatePhase Phase), int>();
+            try
+            {
+                if (s_IsDirtyField != null && s_IsDirtyField.GetValue(updateSystem) is bool isDirty && isDirty)
+                {
+                    ModLog.Warn(Tag, "UpdateSystem.m_IsDirty 为 true，m_Updates 尚未重建，跳过本次相位存在性核验");
+                    return 0;
+                }
+
+                if (!(s_UpdatesField.GetValue(updateSystem) is IEnumerable updates))
+                {
+                    ModLog.Warn(Tag, "UpdateSystem.m_Updates 为空或不可枚举，跳过本次相位存在性核验");
+                    return 0;
+                }
+
+                foreach (object item in updates)
+                {
+                    if (item == null) continue;
+                    var phase = (SystemUpdatePhase)s_DataPhaseField.GetValue(item);
+                    var system = (ComponentSystemBase)s_DataSystemField.GetValue(item);
+                    if (system == null) continue;
+
+                    var key = (system.GetType(), phase);
+                    presentCounts.TryGetValue(key, out int count);
+                    presentCounts[key] = count + 1;
+                }
+            }
+            catch (Exception ex)
+            {
+                ModLog.Warn(Tag, $"读取 UpdateSystem.m_Updates 异常，跳过本次相位存在性核验：{ex.Message}");
+                return 0;
+            }
+
+            m_MissingFromUpdates.Clear();
+            int checkedEntries = 0;
+
+            foreach (Declaration declaration in m_Declarations)
+            {
+                if (!declaration.AppliedSuccessfully) continue;
+
+                foreach (ScheduledEntry entry in declaration.ScheduledEntries)
+                {
+                    checkedEntries++;
+                    presentCounts.TryGetValue((entry.SystemType, entry.Phase), out int count);
+                    if (count == 0)
+                    {
+                        string anchorDesc = entry.AnchorType == null ? "无锚点" : ShortName(entry.AnchorType);
+                        string detail = $"{ShortName(entry.SystemType)}@{entry.Phase} (锚点: {anchorDesc}) [{declaration.Group}]";
+                        m_MissingFromUpdates.Add(detail);
+                        ModLog.Error(Tag, $"替换系统在 UpdateSystem.m_Updates 中缺失（疑似锚点未注册于目标相位而被静默丢弃）：{detail}");
+                        conflicts?.Add($"{ShortName(entry.SystemType)} [Missing@{entry.Phase}]");
+                    }
+                    else if (count > 1)
+                    {
+                        ModLog.Warn(Tag, $"替换系统在 UpdateSystem.m_Updates 中出现 {count} 次（重复登记）：{ShortName(entry.SystemType)}@{entry.Phase} [{declaration.Group}]");
+                    }
+                }
+            }
+
+            if (m_MissingFromUpdates.Count == 0)
+                ModLog.Debug(Tag, $"UpdateSystem.m_Updates 相位存在性核验通过（共核验 {checkedEntries} 项）");
+
+            return m_MissingFromUpdates.Count;
         }
 
         /// <summary>
@@ -232,9 +382,26 @@ namespace MapExtPDX.MapExt.Core
 
         #region Helpers
 
-        /// <summary>嵌套类型带上外层类名，如 ResidentAISystem.Actions。</summary>
-        private static string ShortName(Type type) =>
-            type.DeclaringType == null ? type.Name : $"{type.DeclaringType.Name}.{type.Name}";
+        private static Type[] SanitizeVanillaTypes(Type[] types)
+        {
+            if (types == null || types.Length == 0) return Array.Empty<Type>();
+            var list = new List<Type>(types.Length);
+            foreach (Type t in types)
+            {
+                if (t != null && !list.Contains(t))
+                    list.Add(t);
+            }
+
+            return list.Count == 0 ? Array.Empty<Type>() : list.ToArray();
+        }
+
+        /// <summary>嵌套类型带上外层类名，如 ResidentAISystem.Actions；封闭泛型展开参数短名，如 PostDeserialize&lt;SoilWaterSystemMod&gt;。</summary>
+        private static string ShortName(Type type)
+        {
+            if (type.IsGenericType)
+                return ModLog.ShortenTypeName(type.FullName ?? type.Name);
+            return type.DeclaringType == null ? type.Name : $"{type.DeclaringType.Name}.{type.Name}";
+        }
 
         #endregion
 
@@ -242,10 +409,27 @@ namespace MapExtPDX.MapExt.Core
 
         #region Declarations
 
+        /// <summary>单次相位登记记录：供防重复登记检查与 <see cref="VerifyScheduledPresence"/> 静默丢失自检共用。</summary>
+        internal readonly struct ScheduledEntry
+        {
+            public readonly Type SystemType;
+            public readonly SystemUpdatePhase Phase;
+            public readonly Type AnchorType;
+
+            public ScheduledEntry(Type systemType, SystemUpdatePhase phase, Type anchorType)
+            {
+                SystemType = systemType;
+                Phase = phase;
+                AnchorType = anchorType;
+            }
+        }
+
         /// <summary>一条声明：分组、取代的原版系统、替换系统类型，以及按调用顺序执行的注册步骤。</summary>
         public class Declaration
         {
             internal readonly List<Action<UpdateSystem, Harmony>> Steps = new List<Action<UpdateSystem, Harmony>>();
+            internal readonly List<ScheduledEntry> ScheduledEntries = new List<ScheduledEntry>();
+            internal bool AppliedSuccessfully;
 
             public string Group { get; }
             public string Name { get; }
@@ -263,29 +447,53 @@ namespace MapExtPDX.MapExt.Core
             }
 
             internal void AddStep(Action<UpdateSystem, Harmony> step) => Steps.Add(step);
+
+            internal void RecordScheduled(Type systemType, SystemUpdatePhase phase, Type anchorType) =>
+                ScheduledEntries.Add(new ScheduledEntry(systemType, phase, anchorType));
         }
 
         /// <summary>替换系统 <typeparamref name="TMod"/> 的声明，链式追加注册步骤。</summary>
         public sealed class Declaration<TMod> : Declaration where TMod : ComponentSystemBase
         {
-            internal Declaration(string group, Type[] vanilla)
+            private readonly Type m_AnchorType;
+            private readonly Action<UpdateSystem, SystemUpdatePhase> m_AtRegister;
+
+            internal Declaration(
+                string group,
+                Type[] vanilla,
+                Type anchorType = null,
+                Action<UpdateSystem, SystemUpdatePhase> atRegister = null)
                 : base(group, typeof(TMod).Name, vanilla, typeof(TMod))
             {
+                m_AnchorType = anchorType;
+                m_AtRegister = atRegister ?? ((u, phase) => u.UpdateAt<TMod>(phase));
             }
 
-            /// <summary><c>UpdateAt&lt;TMod&gt;(phase)</c>。</summary>
+            /// <summary>
+            /// 注册 <typeparamref name="TMod"/> 到 <paramref name="phase"/>：
+            /// 经 <see cref="Replace{TMod, TVanilla}"/> 声明时执行零反射 <c>UpdateAfter&lt;TMod, TVanilla&gt;(phase)</c>；
+            /// 无锚点声明时执行 <c>UpdateAt&lt;TMod&gt;(phase)</c>。
+            /// </summary>
             public Declaration<TMod> At(SystemUpdatePhase phase)
             {
-                AddStep((u, h) => u.UpdateAt<TMod>(phase));
+                if (m_AnchorType == null && Vanilla.Count > 0)
+                {
+                    ModLog.Warn(Tag,
+                        $"声明 {ShortName(typeof(TMod))} 取代 {ShortName(Vanilla[0])} 却经无锚点 Replace<TMod> 调用 .At({phase})，" +
+                        "将退回 UpdateAt 末尾注册；请改用 Replace<TMod, TVanilla>");
+                }
+
+                RecordScheduled(typeof(TMod), phase, m_AnchorType);
+                AddStep((u, h) => m_AtRegister(u, phase));
                 return this;
             }
 
             /// <summary>
-            /// <c>UpdateBefore&lt;TMod, TOther&gt;(phase)</c>：插入到目标系统之前；同 interval 且未显式指定 offset 时继承对方偏移，
-            /// 用于在替换原版系统时保持原版槽位与调度节拍，避免通过 <c>UpdateAt</c> 落到下游系统之后引发同帧竞态。
+            /// <c>UpdateBefore&lt;TMod, TOther&gt;(phase)</c>：显式插入到目标系统之前；同 interval 且未显式指定 offset 时继承对方偏移。
             /// </summary>
             public Declaration<TMod> Before<TOther>(SystemUpdatePhase phase) where TOther : ComponentSystemBase
             {
+                RecordScheduled(typeof(TMod), phase, typeof(TOther));
                 AddStep((u, h) => u.UpdateBefore<TMod, TOther>(phase));
                 return this;
             }
@@ -293,6 +501,7 @@ namespace MapExtPDX.MapExt.Core
             /// <summary><c>UpdateAfter&lt;TActions, TMod&gt;(phase)</c>：Actions 子系统紧跟替换系统更新。</summary>
             public Declaration<TMod> WithActions<TActions>(SystemUpdatePhase phase) where TActions : ComponentSystemBase
             {
+                RecordScheduled(typeof(TActions), phase, typeof(TMod));
                 AddStep((u, h) => u.UpdateAfter<TActions, TMod>(phase));
                 return this;
             }
@@ -319,6 +528,7 @@ namespace MapExtPDX.MapExt.Core
             this ReplacementRegistrar.Declaration<TMod> declaration)
             where TMod : ComponentSystemBase, IPostDeserialize
         {
+            declaration.RecordScheduled(typeof(PostDeserialize<TMod>), SystemUpdatePhase.Deserialize, null);
             declaration.AddStep((u, h) => u.UpdateAfter<PostDeserialize<TMod>>(SystemUpdatePhase.Deserialize));
             return declaration;
         }

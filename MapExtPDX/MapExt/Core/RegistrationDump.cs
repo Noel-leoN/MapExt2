@@ -142,8 +142,9 @@ namespace MapExtPDX.MapExt.Core
         #region Helpers
 
         /// <summary>
-        /// 按 m_Updates 的顺序逐 phase 列出 MapExt 系统：
-        /// "次序 | phase | 相对序号 | 系统类型 | 前接 最近的原版系统"。
+        /// 按 m_Updates 的顺序逐 phase 列出 MapExt 系统，以及替换声明中的原版参照系统与 HouseholdPetSpawnSystem：
+        /// "次序 | phase | 相对序号或参照 | 系统类型 (interval, offset) | 前接 最近的原版系统 (interval, offset)"。
+        /// 参照行不占用 MapExt 相对序号；m_Interval／m_Offset 缺失时独立以 ? 占位，不阻断次序导出。
         /// </summary>
         private static List<string> CollectUpdateOrder(UpdateSystem updateSystem)
         {
@@ -159,10 +160,24 @@ namespace MapExtPDX.MapExt.Core
                 return lines;
             }
 
+            // m_Interval／m_Offset 独立降级：缺失时不阻断原有次序导出
+            FieldInfo intervalField = AccessTools.Field(dataType, "m_Interval");
+            FieldInfo offsetField = AccessTools.Field(dataType, "m_Offset");
+            if (intervalField == null || offsetField == null)
+            {
+                var missing = new List<string>(2);
+                if (intervalField == null) missing.Add("SystemData.m_Interval");
+                if (offsetField == null) missing.Add("SystemData.m_Offset");
+                lines.Add($"次序 | 字段缺失（{string.Join("／", missing)}），调度参数以 ? 占位");
+            }
+
+            HashSet<Type> referenceTypes = CollectReferenceTypes();
+
             // m_Updates 由 Refresh 按 phase 分段生成，同一 phase 的条目连续
             var counts = new Dictionary<SystemUpdatePhase, int>();
             SystemUpdatePhase currentPhase = SystemUpdatePhase.Invalid;
             string anchor = "—";
+            string anchorSchedule = null;
             foreach (object entry in (IEnumerable)updatesField.GetValue(updateSystem))
             {
                 var phase = (SystemUpdatePhase)phaseField.GetValue(entry);
@@ -171,18 +186,27 @@ namespace MapExtPDX.MapExt.Core
                 {
                     currentPhase = phase;
                     anchor = "—";
+                    anchorSchedule = null;
                 }
 
+                string schedule = FormatSchedule(entry, intervalField, offsetField);
                 Type type = system.GetType();
                 if (IsMapExt(type))
                 {
                     counts.TryGetValue(phase, out int n);
                     counts[phase] = ++n;
-                    lines.Add($"次序 | {phase} | {n:D2} | {FormatType(type)} | 前接 {anchor}");
+                    lines.Add($"次序 | {phase} | {n:D2} | {FormatType(type)} {schedule} | 前接 {FormatAnchor(anchor, anchorSchedule)}");
                 }
-                else if (type.Assembly == s_GameAssembly)
+                else
                 {
-                    anchor = FormatType(type);
+                    if (referenceTypes.Contains(type))
+                        lines.Add($"次序 | {phase} | 参照 | {FormatType(type)} {schedule} | 前接 {FormatAnchor(anchor, anchorSchedule)}");
+
+                    if (type.Assembly == s_GameAssembly)
+                    {
+                        anchor = FormatType(type);
+                        anchorSchedule = schedule;
+                    }
                 }
             }
 
@@ -300,6 +324,42 @@ namespace MapExtPDX.MapExt.Core
             if (Mod.InitializationFailed) items.Add("OnLoad 中断");
             return $"降级（{items.Count} 项）：{string.Join("; ", items)}";
         }
+
+        /// <summary>收集需额外输出参照行的原版系统：全部替换声明的 Vanilla 项，外加 HouseholdPetSpawnSystem。</summary>
+        private static HashSet<Type> CollectReferenceTypes()
+        {
+            var types = new HashSet<Type>
+            {
+                typeof(Game.Simulation.HouseholdPetSpawnSystem)
+            };
+
+            ReplacementRegistrar registrar = SystemReplacer.Registrar;
+            if (registrar != null)
+            {
+                foreach (ReplacementRegistrar.Declaration declaration in registrar.Declarations)
+                {
+                    foreach (Type vanilla in declaration.Vanilla)
+                    {
+                        if (vanilla != null)
+                            types.Add(vanilla);
+                    }
+                }
+            }
+
+            return types;
+        }
+
+        /// <summary>格式化 SystemData 的调度参数 (interval, offset)；字段缺失时各自以 ? 占位。</summary>
+        private static string FormatSchedule(object entry, FieldInfo intervalField, FieldInfo offsetField)
+        {
+            string interval = intervalField == null ? "?" : (intervalField.GetValue(entry)?.ToString() ?? "?");
+            string offset = offsetField == null ? "?" : (offsetField.GetValue(entry)?.ToString() ?? "?");
+            return $"({interval}, {offset})";
+        }
+
+        /// <summary>格式化锚点及其调度参数；当前 phase 无前置原版锚点时仅返回 "—"。</summary>
+        private static string FormatAnchor(string anchor, string anchorSchedule) =>
+            anchorSchedule == null ? anchor : $"{anchor} {anchorSchedule}";
 
         /// <summary>类型本身或其泛型参数来自 MapExt 程序集，如 PostDeserialize&lt;ModeA.SoilWaterSystemMod&gt;。</summary>
         private static bool IsMapExt(Type type)

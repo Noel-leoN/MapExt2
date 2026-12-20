@@ -57,7 +57,7 @@ namespace MapExtPDX.MapExt.Core
                 $"ResBuyer={config.ResourceBuyer}, ResidentAI={config.ResidentAI}, " +
                 $"DownAI={config.DownstreamAI}, Demand={config.Demand}");
 
-            // === 替换声明：先模式部分，再各模式共用的经济系统；声明顺序即同一 phase 内的更新顺序 ===
+            // === 替换声明：锚定声明按 Vanilla[0] 在原版 SystemOrder 中的原位排序；声明顺序仅决定同锚点或无锚点声明的相对次序 ===
             var registrar = new ReplacementRegistrar();
             switch (config.CoreValue)
             {
@@ -108,16 +108,16 @@ namespace MapExtPDX.MapExt.Core
             const SystemUpdatePhase sim = SystemUpdatePhase.GameSimulation;
 
             // --- LandValueSystemRemake + UI设置 ---
-            r.Replace<ModeE.LandValueSystemMod>(ReplacementRegistrar.GroupCellMap, typeof(Game.Simulation.LandValueSystem))
+            r.Replace<ModeE.LandValueSystemMod, Game.Simulation.LandValueSystem>(ReplacementRegistrar.GroupCellMap)
                 .At(sim).WithPatches(typeof(ModeE.LandValueSystemMod.Patches));
 
             // --- Mode-specific 经济系统 (C1/D1) ---
             if (c.EconomyFix && c.HouseholdProperty)
             {
                 // FindTargets 补丁先于两个系统注册，保持原有顺序
-                r.Replace<ModeE.HouseholdFindPropertySystemMod>(household, typeof(Game.Simulation.HouseholdFindPropertySystem))
+                r.Replace<ModeE.HouseholdFindPropertySystemMod, Game.Simulation.HouseholdFindPropertySystem>(household)
                     .WithPatches(typeof(ModeE.PathfindSetupSystem_FindTargets_Patch)).At(sim);
-                r.Replace<ModeE.RentAdjustSystemMod>(household, typeof(Game.Simulation.RentAdjustSystem))
+                r.Replace<ModeE.RentAdjustSystemMod, Game.Simulation.RentAdjustSystem>(household)
                     .At(sim);
             }
 
@@ -146,28 +146,27 @@ namespace MapExtPDX.MapExt.Core
 
             if (c.HouseholdProperty)
             {
-                r.Replace<EcoShared.HouseholdBehaviorSystemMod>(AppliedConfig.GroupHouseholdProperty,
-                    typeof(Game.Simulation.HouseholdBehaviorSystem)).At(sim);
+                r.Replace<EcoShared.HouseholdBehaviorSystemMod, Game.Simulation.HouseholdBehaviorSystem>(
+                    AppliedConfig.GroupHouseholdProperty).At(sim);
             }
 
             if (c.JobSearch)
             {
                 const string job = AppliedConfig.GroupJobSearch;
-                r.Replace<EcoShared.CitizenFindJobSystemMod>(job, typeof(Game.Simulation.CitizenFindJobSystem)).At(sim);
-                r.Replace<EcoShared.FindJobSystemMod>(job, typeof(Game.Simulation.FindJobSystem)).At(sim);
+                r.Replace<EcoShared.CitizenFindJobSystemMod, Game.Simulation.CitizenFindJobSystem>(job).At(sim);
+                r.Replace<EcoShared.FindJobSystemMod, Game.Simulation.FindJobSystem>(job).At(sim);
             }
 
             if (c.ResourceBuyer)
             {
                 const string resourceBuyer = AppliedConfig.GroupResourceBuyer;
-                // 寻路优化系统：锚定到原版 TripNeededSystem 槽位（UpdateBefore 紧跟 CitizenTravelPurposeSystem 之后、
-                // 继承原版 offset=5 且早于 HouseholdPetSpawnSystem 的 offset=8），避免 UpdateAt 落到后方同帧触发宠物 CurrentBuilding ECB 竞态
-                r.Replace<EcoShared.TripNeededSystemMod>(resourceBuyer, typeof(Game.Simulation.TripNeededSystem))
-                    .Before<Game.Simulation.TripNeededSystem>(sim);
+                // 寻路优化系统：继承原版 TripNeededSystem 的槽位与 m_Offset，与原版 HouseholdPetSpawnSystem 的帧关系保持原样，
+                // 避免 UpdateAt 落到后方同帧触发宠物 CurrentBuilding ECB 竞态
+                r.Replace<EcoShared.TripNeededSystemMod, Game.Simulation.TripNeededSystem>(resourceBuyer).At(sim);
                 // 补丁拦截 Game.Tools 等外部系统对 SetupPathfindMethods 的调用，只作用于该方法、与系统注册先后无关
-                r.Replace<EcoShared.ServiceCoverageSystemMod>(resourceBuyer, typeof(Game.Simulation.ServiceCoverageSystem))
+                r.Replace<EcoShared.ServiceCoverageSystemMod, Game.Simulation.ServiceCoverageSystem>(resourceBuyer)
                     .At(sim).WithPatches(typeof(EcoShared.ServiceCoverageSystem_SetupPathfindMethods_Patch));
-                r.Replace<EcoShared.ResourceBuyerSystemMod>(resourceBuyer, typeof(Game.Simulation.ResourceBuyerSystem)).At(sim);
+                r.Replace<EcoShared.ResourceBuyerSystemMod, Game.Simulation.ResourceBuyerSystem>(resourceBuyer).At(sim);
 
                 // === ResourceSeller 寻路 Early Exit ===
                 // 只接管 SetupTargetType.ResourceSeller，其餘類型放行（含 C1 各 Mode 的 FindHome patch）。
@@ -177,8 +176,8 @@ namespace MapExtPDX.MapExt.Core
 
             if (c.ResidentAI)
             {
-                r.Replace<EcoShared.ResidentAISystemMod>(AppliedConfig.GroupResidentAI,
-                        typeof(Game.Simulation.ResidentAISystem), typeof(Game.Simulation.ResidentAISystem.Actions))
+                r.Replace<EcoShared.ResidentAISystemMod, Game.Simulation.ResidentAISystem>(
+                        AppliedConfig.GroupResidentAI, typeof(Game.Simulation.ResidentAISystem.Actions))
                     .At(sim).WithActions<EcoShared.ResidentAISystemMod.Actions>(sim);
             }
 
@@ -188,16 +187,16 @@ namespace MapExtPDX.MapExt.Core
                 const SystemUpdatePhase load = SystemUpdatePhase.LoadSimulation;
 
                 // F2: 私家车AI（含 Actions 子系统）；存档加载阶段另注册一份（对齐原版 SystemOrder.Initialize）
-                r.Replace<EcoShared.PersonalCarAISystemMod>(downstream,
-                        typeof(Game.Simulation.PersonalCarAISystem), typeof(Game.Simulation.PersonalCarAISystem.Actions))
+                r.Replace<EcoShared.PersonalCarAISystemMod, Game.Simulation.PersonalCarAISystem>(
+                        downstream, typeof(Game.Simulation.PersonalCarAISystem.Actions))
                     .At(sim).WithActions<EcoShared.PersonalCarAISystemMod.ActionsMod>(sim)
                     .At(load).WithActions<EcoShared.PersonalCarAISystemMod.ActionsMod>(load);
                 // F3: 出租车AI
-                r.Replace<EcoShared.TaxiAISystemMod>(downstream, typeof(Game.Simulation.TaxiAISystem)).At(sim);
+                r.Replace<EcoShared.TaxiAISystemMod, Game.Simulation.TaxiAISystem>(downstream).At(sim);
                 // F5: 休闲系统 — 1.7.0f 休闲与公园叠加区重构后暂退原版引擎，待后续评估是否重写
-                // r.Replace<EcoShared.LeisureSystemMod>(downstream, typeof(Game.Simulation.LeisureSystem)).At(sim);
+                // r.Replace<EcoShared.LeisureSystemMod, Game.Simulation.LeisureSystem>(downstream).At(sim);
                 // F6: 找学校系统
-                r.Replace<EcoShared.FindSchoolSystemMod>(downstream, typeof(Game.Simulation.FindSchoolSystem)).At(sim);
+                r.Replace<EcoShared.FindSchoolSystemMod, Game.Simulation.FindSchoolSystem>(downstream).At(sim);
 
                 // === Leisure 寻路 Early Exit ===
                 // 1.7.0f 休闲与公园叠加区重构后暂退原版引擎，待后续评估是否重写
