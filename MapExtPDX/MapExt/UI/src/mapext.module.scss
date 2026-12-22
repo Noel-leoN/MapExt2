@@ -73,8 +73,7 @@
 
 .closeButton {
     background-color: transparent;
-    /* 不用纯白：打包压缩会把它写成 hsla()，Cohtml 不认，边框整条失效 */
-    border: 1rem solid rgba(200, 215, 240, 0.15);
+    border: none;
     color: #8899bb;
     font-size: 13rem;
     font-weight: 700;
@@ -89,7 +88,6 @@
 .closeButton:hover {
     background-color: rgba(255, 80, 80, 0.3);
     color: #ffaaaa;
-    border-color: rgba(255, 80, 80, 0.4);
 }
 
 /* === 状态栏 === */
@@ -441,7 +439,7 @@
     margin: 8rem 0 4rem;
 }
 
-/* 分段选择器行 (5 段，每行 3 + 2) */
+/* 分段选择器行 (5 段并排，宽度随文字；面板太窄放不下时自动换行) */
 .waterRangeRow {
     display: flex;
     flex-wrap: wrap;
@@ -450,10 +448,6 @@
 }
 
 .waterRangeBtn {
-    /* Cohtml 不支持简写里带 calc，须拆开写，否则整条被丢弃、排不成三列 */
-    flex-grow: 0;
-    flex-shrink: 0;
-    flex-basis: calc(33.33% - 3rem);
     display: flex;
     align-items: center;
     justify-content: center;
