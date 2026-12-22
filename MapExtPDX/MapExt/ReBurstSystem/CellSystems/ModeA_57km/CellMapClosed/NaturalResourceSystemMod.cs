@@ -209,9 +209,6 @@ namespace MapExtPDX.ModeA
             JobHandle waterDep;
             WaterSurfaceData<SurfaceWater> surfaceData = m_WaterSystem.GetSurfaceData(out waterDep);
 
-            // 确保分辨率匹配
-            int2 waterResFactor = surfaceData.resolution.xz / kTextureSize;
-
             // 2. 准备并行写入队列
             NativeQueue<Entity> updateQueue = new NativeQueue<Entity>(Allocator.TempJob);
             NativeList<Entity> updateList = new NativeList<Entity>(Allocator.TempJob);
@@ -225,11 +222,9 @@ namespace MapExtPDX.ModeA
                 m_FertilityRegenerationRate = kFertilityRegenerationRate,
                 m_FishRegenerationRate = kFishRegenerationRate,
                 m_PollutionRate = pollutionParams.m_FertilityGroundMultiplier / 32f,
-                m_WaterCellFactor = 300f / (waterResFactor.x * waterResFactor.y),
                 m_MapOffset = -0.5f * XCellMapSystemRe.kMapSize,
                 m_CellSize = (float)XCellMapSystemRe.kMapSize / kTextureSize,
                 m_RandomSeed = RandomSeed.Next(),
-                m_WaterResolutionFactor = waterResFactor,
                 // m_TextureWidth = m_CellData.m_TextureSize.x,
 
                 // 数据源
@@ -353,11 +348,9 @@ namespace MapExtPDX.ModeA
             [ReadOnly] public int m_FertilityRegenerationRate;
             [ReadOnly] public int m_FishRegenerationRate;
             [ReadOnly] public float m_PollutionRate;
-            [ReadOnly] public float m_WaterCellFactor;
             [ReadOnly] public float m_MapOffset;
             [ReadOnly] public float m_CellSize;
             [ReadOnly] public RandomSeed m_RandomSeed;
-            [ReadOnly] public int2 m_WaterResolutionFactor;
 
             [ReadOnly] public CellMapData<GroundPollution> m_GroundPollutionData;
             [ReadOnly] public CellMapData<NoisePollution> m_NoisePollutionData;
@@ -379,8 +372,15 @@ namespace MapExtPDX.ModeA
                 int zIndex = index + m_ZOffset;
                 int rowStartIndex = zIndex * m_CellData.m_TextureSize.x; //m_TextureWidth;
 
-                // 水面数据的索引偏移计算
-                int waterRowStartIndex = zIndex * m_WaterResolutionFactor.y * m_WaterSurfaceData.resolution.x;
+                // 水面与资源网格按比例对应：第 i 格取水面的 [i*R/N, (i+1)*R/N)，相邻格首尾相接、正好铺满整张水面。
+                // 能整除时每个方向固定取 R/N 个；43km 是 2048/768，每个方向取 2 或 3 个
+                int2 textureSize = m_CellData.m_TextureSize;
+                int2 waterRes = m_WaterSurfaceData.resolution.xz;
+                // 水面未就绪时分辨率只有 2×2 占位，此时不动鱼类资源
+                bool waterReady = m_WaterSurfaceData.isCreated && math.all(waterRes >= textureSize);
+                int waterZ0 = zIndex * waterRes.y / textureSize.y;
+                int waterZ1 = (zIndex + 1) * waterRes.y / textureSize.y;
+                int waterX1 = 0;
 
                 // 准备 QuadTree 迭代器
                 AreaIterator areaIterator = new AreaIterator
@@ -392,9 +392,11 @@ namespace MapExtPDX.ModeA
                 };
 
                 // 遍历这一行的所有列 (X轴)
-                for (int x = 0; x < m_CellData.m_TextureSize.x; x++)
+                for (int x = 0; x < textureSize.x; x++)
                 {
                     int cellIndex = rowStartIndex + x;
+                    int waterX0 = waterX1;
+                    waterX1 = (x + 1) * waterRes.x / textureSize.x;
 
                     // 读取当前单元格数据
                     TargetType cell = m_CellData.m_Buffer[cellIndex];
@@ -413,31 +415,35 @@ namespace MapExtPDX.ModeA
                     cell.m_Fertility.m_Used =
                         (ushort)math.min(cell.m_Fertility.m_Base, math.max(0, recoveredFertility));
 
+                    if (!waterReady)
+                    {
+                        m_CellData.m_Buffer[cellIndex] = cell;
+                        continue;
+                    }
+
                     // --- 2. 鱼类资源计算 (Fish) ---
                     // 采样对应区域的水深和水污染
-                    int currentWaterIndex = waterRowStartIndex;
                     float totalWaterDepth = 0f;
                     float totalPollutedDepth = 0f;
 
-                    // 由于水面分辨率可能高于资源网格，需要进行子采样累加
-                    for (int j = 0; j < m_WaterResolutionFactor.y; j++)
+                    // 逐个累加本格覆盖的水面格
+                    for (int waterZ = waterZ0; waterZ < waterZ1; waterZ++)
                     {
-                        int rowWaterIdx = currentWaterIndex;
-                        for (int k = 0; k < m_WaterResolutionFactor.x; k++)
+                        int waterRowStart = waterZ * waterRes.x;
+                        for (int waterX = waterX0; waterX < waterX1; waterX++)
                         {
-                            SurfaceWater surfaceWater = m_WaterSurfaceData.depths[rowWaterIdx++];
+                            SurfaceWater surfaceWater = m_WaterSurfaceData.depths[waterRowStart + waterX];
                             // 只有深度大于2米才算有效水域
                             float effectiveDepth = math.max(0f, surfaceWater.m_Depth - 2f);
                             totalWaterDepth += effectiveDepth;
                             totalPollutedDepth += effectiveDepth * surfaceWater.m_Polluted;
                         }
-
-                        currentWaterIndex += m_WaterSurfaceData.resolution.x;
                     }
 
-                    // 归一化水深和污染
-                    totalWaterDepth *= m_WaterCellFactor;
-                    totalPollutedDepth *= m_WaterCellFactor;
+                    // 归一化水深和污染：除以本格实际取到的水面格数
+                    float waterCellFactor = 300f / ((waterX1 - waterX0) * (waterZ1 - waterZ0));
+                    totalWaterDepth *= waterCellFactor;
+                    totalPollutedDepth *= waterCellFactor;
 
                     // 噪音污染也会吓跑鱼类 (转换为等效污染值)
                     totalPollutedDepth += totalWaterDepth * (float)noisePollution.m_Pollution * 6.25E-05f;
@@ -480,9 +486,6 @@ namespace MapExtPDX.ModeA
 
                     // 写回数据
                     m_CellData.m_Buffer[cellIndex] = cell;
-
-                    // 水索引X轴推进
-                    waterRowStartIndex += m_WaterResolutionFactor.x;
                 }
             }
         }
