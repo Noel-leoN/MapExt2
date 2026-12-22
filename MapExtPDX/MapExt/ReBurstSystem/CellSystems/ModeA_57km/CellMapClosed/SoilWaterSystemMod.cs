@@ -105,24 +105,32 @@ namespace MapExtPDX.ModeA
             // 确保洪水计数器存在
             CreateFloodCounter();
 
-            // 初始化纹理和Map数据
+            // 初始化默认数据
             // m_Map 已由基类的 CreateTextures 分配，不要再调一次：每次调用都会新分配 Persistent 数组，前一份不会释放
+            // 贴图不在这里创建：本系统与原版一样只登记了 PostDeserialize、不参与更新，也没有代码读取 soilTexture，
+            // 预先分配只会白占内存（57km 1 MiB、114km 4 MiB）；真的更新时由 OnUpdate 创建
+            for (int i = 0; i < m_Map.Length; i++)
+            {
+                m_Map[i] = new TargetType { m_Amount = 1024, m_Max = 8192 };
+            }
+
+            RequireForUpdate(m_SoilWaterParameterQuery);
+        }
+
+        private void CreateSoilWaterTexture()
+        {
             m_SoilWaterTexture = new Texture2D(kTextureSize, kTextureSize, TextureFormat.RFloat, false, true)
             {
                 name = "SoilWaterTexture",
                 hideFlags = HideFlags.HideAndDontSave
             };
 
-            // 初始化默认数据
+            // 新建贴图的像素内容不确定，先清零
             NativeArray<float> rawTextureData = m_SoilWaterTexture.GetRawTextureData<float>();
-            for (int i = 0; i < m_Map.Length; i++)
+            for (int i = 0; i < rawTextureData.Length; i++)
             {
-                m_Map[i] = new TargetType { m_Amount = 1024, m_Max = 8192 };
                 rawTextureData[i] = 0f;
             }
-            m_SoilWaterTexture.Apply();
-
-            RequireForUpdate(m_SoilWaterParameterQuery);
         }
 
         private void CreateFloodCounter()
@@ -157,6 +165,7 @@ namespace MapExtPDX.ModeA
             TerrainHeightData heightData = m_TerrainSystem.GetHeightData();
             if (!heightData.isCreated) return;
 
+            if (m_SoilWaterTexture == null) CreateSoilWaterTexture();
             m_SoilWaterTexture.Apply(); // 应用上一帧的纹理修改
 
             // 获取天气和水面数据
