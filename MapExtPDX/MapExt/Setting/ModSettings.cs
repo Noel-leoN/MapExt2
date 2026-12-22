@@ -906,16 +906,18 @@ namespace MapExtPDX
 
         public void UpdateNoDogsSystemStates()
         {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return;
+
             ModLog.Info(Tag,
                 $"NoDogs 2.0: OnStreet={m_NoDogsOnStreet}, Generation={m_NoDogsGeneration}, Purge={m_NoDogsPurge}");
 
             // 禁止外出：关闭 HouseholdPetSpawnSystem
-            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.HouseholdPetSpawnSystem>()
+            world.GetOrCreateSystemManaged<Game.Simulation.HouseholdPetSpawnSystem>()
                 .Enabled = !m_NoDogsOnStreet;
 
             // 阻止生成 / 清除存量：通知 ECS 系统
-            var patchSystem = World.DefaultGameObjectInjectionWorld
-                .GetExistingSystemManaged<MapExtPDX.EcoShared.P1_NoDogsPatchSystem>();
+            var patchSystem = world.GetExistingSystemManaged<MapExtPDX.EcoShared.P1_NoDogsPatchSystem>();
             if (patchSystem != null)
             {
                 patchSystem.ApplySettings(m_NoDogsGeneration, m_NoDogsPurge);
@@ -975,10 +977,12 @@ namespace MapExtPDX
 
         public void UpdateNoThroughTrafficSystemStates()
         {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return;
+
             bool enabled = !m_NoThroughTrafficSystem;
             ModLog.Info(Tag,
                 $"TrafficSpawnerAISystem & RandomTrafficDispatchSystem Enabled={enabled}");
-            var world = World.DefaultGameObjectInjectionWorld;
             world.GetOrCreateSystemManaged<Game.Simulation.TrafficSpawnerAISystem>()
                 .Enabled = enabled;
             // 与 TrafficSpawnerAISystem 一并停用，避免旧档残留 RandomTrafficRequest 持续空转调度
@@ -986,6 +990,36 @@ namespace MapExtPDX
                 .Enabled = enabled;
 
             ModLog.Patch(Tag, "NoThroughTraffic 补丁已应用 (全局并行)");
+        }
+
+        /// <summary>
+        /// 重新套用已打开的宠物与过境车流开关：启动时一次，之后每次读档开始前一次，
+        /// 防止系统状态或预制体数值中途被改回去。
+        /// <para>关着的开关一律不碰，以免把别处停用的系统又打开；也绝不触发一次性的“清除所有存量”。</para>
+        /// </summary>
+        internal void ReapplyEnabledToggles()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return;
+
+            if (m_NoDogsOnStreet)
+                world.GetOrCreateSystemManaged<Game.Simulation.HouseholdPetSpawnSystem>().Enabled = false;
+
+            if (m_NoDogsGeneration)
+            {
+                world.GetExistingSystemManaged<MapExtPDX.EcoShared.P1_NoDogsPatchSystem>()
+                    ?.ApplySettings(preventGeneration: true, purgeExisting: false);
+            }
+
+            if (m_NoThroughTrafficSystem)
+            {
+                world.GetOrCreateSystemManaged<Game.Simulation.TrafficSpawnerAISystem>().Enabled = false;
+                world.GetOrCreateSystemManaged<Game.Simulation.RandomTrafficDispatchSystem>().Enabled = false;
+            }
+
+            ModLog.Ok(Tag,
+                $"已套用宠物与过境车流开关（只处理打开的）: NoDogsOnStreet={m_NoDogsOnStreet}, " +
+                $"NoDogsGeneration={m_NoDogsGeneration}, NoThroughTraffic={m_NoThroughTrafficSystem}");
         }
 
         #endregion

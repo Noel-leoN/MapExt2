@@ -202,15 +202,6 @@ namespace MapExtPDX
             updateSystem.UpdateAt<VanillaSaveConversionSystem>(SystemUpdatePhase.LoadSimulation);
             ModLog.Patch(Tag, $"{nameof(VanillaSaveConversionSystem)} 已注册到 LoadSimulation");
 
-            // === E. 性能工具 ===
-            // 其他并行的选项补丁
-            // 手动ECS调用Apply方式以应用已保存的设置值
-            // --- 加载NoDogs ---
-            m_Setting.UpdateNoDogsSystemStates();
-
-            // --- 加载NoThroughTraffic(From CS2LiteBooster，含 RandomTrafficDispatchSystem) ---
-            m_Setting.UpdateNoThroughTrafficSystemStates();
-
             // === G. 冲突 Mod 指纹检测 ===
             ModConflictDetector.ScanLoadedMods();
             m_Setting._detectedConflictMods = ModConflictDetector.GetDetectedModsSummary();
@@ -246,6 +237,11 @@ namespace MapExtPDX
             // === H. ECS替换系统补丁 ===
             // CellMapSystem<T> 和 经济系统 的ECS替换补丁
             SystemReplacer.Apply(updateSystem, _globalPatcher, config);
+
+            // === H2. 性能工具开关（宠物、过境车流） ===
+            // 须在 Apply 之后：P1_NoDogsPatchSystem 由它创建。读档前由 ConflictMonitoringSystem 再套用一次
+            m_Setting.NoDogsPurge = false; // 一次性操作：上次勾选后没有执行的，不带进本次会话
+            m_Setting.ReapplyEnabledToggles();
 
             // 录制本会话实际已挂的 Dual Harmony 补丁快照并执行 ConflictTargets 单向子集自检
             ModAttributionHelper.CaptureAndVerifySessionPatches();

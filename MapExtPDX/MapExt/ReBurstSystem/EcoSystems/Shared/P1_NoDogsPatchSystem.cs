@@ -15,6 +15,7 @@ namespace MapExtPDX.EcoShared
 
         private EntityQuery m_HouseholdDataQuery;
         private EntityQuery m_HouseholdPetQuery;
+        private EntityQuery m_HouseholdWithAnimalsQuery;
         private bool m_HasInitializedPrefabs = false;
         
         protected override void OnCreate()
@@ -33,16 +34,19 @@ namespace MapExtPDX.EcoShared
                 All = new[] { ComponentType.ReadOnly<HouseholdPet>() },
                 None = new[] { ComponentType.ReadOnly<Deleted>(), ComponentType.ReadOnly<Temp>() }
             });
+
+            // 查询所有带宠物列表的家庭
+            m_HouseholdWithAnimalsQuery = GetEntityQuery(ComponentType.ReadWrite<HouseholdAnimal>());
         }
 
         protected override void OnUpdate()
         {
-            // 在游戏加载后第一次进入 Update 并发现 Prefab 已就绪时，执行一次初始数据覆写
+            // 兜底：平时由读档前的 ModSettings.ReapplyEnabledToggles 套用，这里只补本 Mod 在城市载入后才加载的情形
             if (!m_HasInitializedPrefabs && !m_HouseholdDataQuery.IsEmptyIgnoreFilter)
             {
-                var settings = Mod.Instance?.CurrentSettings;
-                bool preventGen = settings?.NoDogsGeneration ?? false;
-                ApplyPrefabChanges(preventGen);
+                // 开关没打开时不写：预制体本来就是原版数值，强写会盖掉别处的改动
+                if (Mod.Instance?.CurrentSettings?.NoDogsGeneration ?? false)
+                    ApplyPrefabChanges(true);
                 m_HasInitializedPrefabs = true;
                 
                 // 禁用本系统的循环更新，采用纯事件（UI操作）驱动模式，避免性能浪费
@@ -82,7 +86,8 @@ namespace MapExtPDX.EcoShared
 
             if (m_HouseholdDataQuery.IsEmptyIgnoreFilter)
             {
-                ModLog.Info(Tag, "HouseholdData 预制体尚未加载或查询为空");
+                // 游戏先加载 Mod、后加载预制体，启动时走到这里属正常
+                ModLog.Info(Tag, "HouseholdData 预制体尚未加载，读档时再套用");
                 return;
             }
 
@@ -104,7 +109,10 @@ namespace MapExtPDX.EcoShared
                     }
                 }
             }
-            ModLog.Ok(Tag, $"已更新 {count} 个 HouseholdData 预制体：FirstPet={targetFirst}%，NextPet={targetNext}%");
+
+            // 每次读档都会重新套用，数值已经一致时不写日志
+            if (count > 0)
+                ModLog.Ok(Tag, $"已更新 {count} 个 HouseholdData 预制体：FirstPet={targetFirst}%，NextPet={targetNext}%");
         }
 
         private void PurgeAllPets()
@@ -121,14 +129,9 @@ namespace MapExtPDX.EcoShared
             EntityManager.AddComponent<Deleted>(m_HouseholdPetQuery);
             
             // 同步清理所有家庭的 HouseholdAnimal 动态缓冲，防止 UI 与其它模块读到死 Entity 报错
-            var householdWithAnimalsQuery = GetEntityQuery(new EntityQueryDesc
+            if (!m_HouseholdWithAnimalsQuery.IsEmptyIgnoreFilter)
             {
-                All = new[] { ComponentType.ReadWrite<HouseholdAnimal>() }
-            });
-            
-            if (!householdWithAnimalsQuery.IsEmptyIgnoreFilter)
-            {
-                using var entities = householdWithAnimalsQuery.ToEntityArray(Allocator.Temp);
+                using var entities = m_HouseholdWithAnimalsQuery.ToEntityArray(Allocator.Temp);
                 foreach (var entity in entities)
                 {
                     var buffer = EntityManager.GetBuffer<HouseholdAnimal>(entity);

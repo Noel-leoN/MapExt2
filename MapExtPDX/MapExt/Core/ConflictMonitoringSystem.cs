@@ -169,6 +169,9 @@ namespace MapExtPDX.MapExt.Core
                 // （防范外部 Mod 将其重新启用，消除加载期间原版与替换系统双跑的窗口期）。
                 // 要重新禁用的正是 OnLoad 时各条替换声明取代的那些，与实时设定无关
                 SystemReplacer.ReDisableVanillaSystems(this.World);
+
+                // 宠物与过境车流开关同样重新套用，赶在载入阶段的模拟之前
+                Mod.Instance?.Settings?.ReapplyEnabledToggles();
             }
         }
 
