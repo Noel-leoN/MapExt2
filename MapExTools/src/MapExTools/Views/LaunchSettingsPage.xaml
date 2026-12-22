@@ -43,7 +43,7 @@
         </Style>
     </UserControl.Resources>
 
-    <!-- 启动与设定：首屏常驻快捷启动与 MapExt 11 个核心启动期设定；全部 65 项配置与低频操作一键直达 -->
+    <!-- 启动与设定：首屏常驻快捷启动与 MapExt 11 个核心启动期设定；全部 64 项配置与低频操作一键直达 -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="10,6,10,4">
 

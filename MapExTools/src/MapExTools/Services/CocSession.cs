@@ -15,7 +15,7 @@ using MapExtPDX;
 namespace MapExTools.Services;
 
 /// <summary>
-/// 窗口级共享的 <c>MapExtPDX.coc</c> 编辑会话：维护磁盘基准状态、全部 65 个受管键的内存工作副本、
+/// 窗口级共享的 <c>MapExtPDX.coc</c> 编辑会话：维护磁盘基准状态、全部 64 个受管键的内存工作副本、
 /// 外部改动检测以及保存／重读／恢复默认操作，供「启动与设定」「模组设置」「存档与地图」多页签实时同步。
 /// </summary>
 public sealed class CocSession
@@ -109,7 +109,7 @@ public sealed class CocSession
     /// <summary>恢复某个分组卡片内的键为默认值。</summary>
     public void ResetGroup(OptionGroup group) => SetValues(CocSettingsManager.GetGroupDefaultValues(group));
 
-    /// <summary>恢复全部 65 个受管键为默认值。</summary>
+    /// <summary>恢复全部 64 个受管键为默认值。</summary>
     public void ResetAllDefaults() => SetValues(CocSettingsManager.GetAllDefaultValues());
 
     /// <summary>该键当前工作值是否等于 MapExt 默认值。</summary>

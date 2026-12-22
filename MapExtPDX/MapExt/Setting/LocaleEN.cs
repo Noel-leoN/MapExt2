@@ -276,7 +276,7 @@ namespace MapExtPDX
                     "Are you sure you want to reset all economy system toggles to defaults?"
                 },
                 // --- 首页顶部：推荐配套工具（不显示组名，使用 ValueField 居中并支持悬停说明）---
-                // 注：说明中的“65”与 MapExTools StartupKeys 的受管键数一致，增删设置时需同步更新
+                // 注：说明中的“64”与 MapExTools StartupKeys 的受管键数一致，增删设置时需同步更新
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.CompanionToolTip)),
                     "★ MapExTools: more settings, full conflict checks (see mod page)"
@@ -284,7 +284,7 @@ namespace MapExtPDX
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.CompanionToolTip)),
                     "Optional free, open-source Windows companion app for MapExt.\n\n" +
-                    "★ Edit all 65 MapExt settings offline before starting the game.\n" +
+                    "★ Edit all 64 MapExt settings offline before starting the game.\n" +
                     "★ Switch map size modes and playsets, toggle mods offline, and launch without the Paradox Launcher.\n" +
                     "★ Run full bytecode conflict pre-checks and experimental mod anomaly checks, inspect logs and heightmaps, rename .cok saves, and edit local map titles/descriptions.\n" +
                     "★ Not bundled here — download from GitHub Releases (see the GitHub link on the MapExt mod page)."
@@ -808,14 +808,6 @@ namespace MapExtPDX
 
                 // --- Group: Editor Tool ---
                 { m_Setting.GetOptionGroupLocaleID(ModSettings.kEditorToolGroup), "Editor Tool" },
-                {
-                    m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EditorCollisionSkip)),
-                    "Skip Object Collision (Editor)"
-                },
-                {
-                    m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EditorCollisionSkip)),
-                    "Allows you to bypass normal collision validation checks when placing objects in the Map Editor. 'Trees Only' applies only to single-tree placement (the tree brush still uses vanilla obstacle avoidance), while 'All Objects' disables collision checks for all ploppables."
-                },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.TerrainBrushRoadBlock)),
                     "Terrain Brush Road Block (Test)"

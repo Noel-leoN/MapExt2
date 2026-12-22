@@ -90,7 +90,7 @@ public sealed class CocSettingsManager
     public static Dictionary<string, object> GetDefaultValues() =>
         StartupKeys.Keys.ToDictionary(k => k.Name, k => k.DefaultValue, StringComparer.Ordinal);
 
-    /// <summary>全部 65 个受管键的默认值，供图形界面"全部恢复默认"使用。</summary>
+    /// <summary>全部 64 个受管键的默认值，供图形界面"全部恢复默认"使用。</summary>
     public static Dictionary<string, object> GetAllDefaultValues() =>
         StartupKeys.AllKeys.ToDictionary(k => k.Name, k => k.DefaultValue, StringComparer.Ordinal);
 

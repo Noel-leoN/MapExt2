@@ -36,14 +36,6 @@ namespace MapExtPDX
         High_8192, // 高清 8192×8192
     }
 
-    /// <summary>编辑器碰撞检测跳过选项</summary>
-    public enum EditorCollisionSkipMode
-    {
-        Off, // 不干预
-        TreesOnly, // 仅跳过树木
-        AllObjects // 跳过所有对象
-    }
-
     /// <summary>水纹理分辨率选项</summary>
     public enum WaterResolutionSetting
     {
@@ -1026,7 +1018,7 @@ namespace MapExtPDX
 
         // === Editor Collision ===
 
-        #region EditorCollisionMode
+        #region EditorTool
 
         /// <summary>
         /// 地形笔刷道路阻挡。
@@ -1049,24 +1041,6 @@ namespace MapExtPDX
         public float TerrainBrushRoadMargin { get; set; } = 4f;
 
         public bool IsRoadBlockDisabled => !TerrainBrushRoadBlock;
-
-        /// <summary>
-        /// 编辑器里放置物件时跳过校验的档位。
-        /// 由 P2_EditorCollisionOverrideSystem 每帧读取，改后立即生效，因此编辑器内也可调，不限主菜单。
-        /// </summary>
-        [SettingsUISection(kPerformanceToolTab, kEditorToolGroup)]
-        [SettingsUIDropdown(typeof(ModSettings), nameof(GetEditorCollisionSkipItems))]
-        public EditorCollisionSkipMode EditorCollisionSkip { get; set; }
-
-        public DropdownItem<int>[] GetEditorCollisionSkipItems()
-        {
-            return new DropdownItem<int>[]
-            {
-                new() { value = (int)EditorCollisionSkipMode.Off, displayName = "Off (Vanilla)" },
-                new() { value = (int)EditorCollisionSkipMode.TreesOnly, displayName = "Trees Only" },
-                new() { value = (int)EditorCollisionSkipMode.AllObjects, displayName = "All Objects" }
-            };
-        }
 
         #endregion
 

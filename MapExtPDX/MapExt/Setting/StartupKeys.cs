@@ -189,7 +189,7 @@ namespace MapExtPDX
     }
 
     /// <summary>
-    /// MapExt 持久化设定与存档标签的共享定义：9 个启动期设定键（<see cref="Keys"/>）、全量 65 个 OptionUI
+    /// MapExt 持久化设定与存档标签的共享定义：9 个启动期设定键（<see cref="Keys"/>）、全量 64 个 OptionUI
     /// 设定键（<see cref="AllKeys"/>）、地图尺寸模式与 CoreValue、存档标签、地图面积推断基准。
     ///
     /// <para><b>同一份文件编进两个工程</b>：Mod（<c>MapExt2.csproj</c> 默认通配）与外部工具
@@ -262,9 +262,6 @@ namespace MapExtPDX
         /// <summary><c>SnowSimFreezeSetting</c> 的声明顺序。</summary>
         public static readonly string[] SnowSimFreezeNames = { "Off", "Auto", "Always" };
 
-        /// <summary><c>EditorCollisionSkipMode</c> 的声明顺序。</summary>
-        public static readonly string[] EditorCollisionSkipNames = { "Off", "TreesOnly", "AllObjects" };
-
         /// <summary><c>HeightmapExportOrientation</c> 的声明顺序。</summary>
         public static readonly string[] HeightmapOrientationNames =
         {
@@ -324,7 +321,7 @@ namespace MapExtPDX
         };
 
         /// <summary>
-        /// MapExTools 图形界面受管的全部 65 个持久化键（须与 <c>ModSettings</c> 的属性名、类型及默认值严格对齐）。
+        /// MapExTools 图形界面受管的全部 64 个持久化键（须与 <c>ModSettings</c> 的属性名、类型及默认值严格对齐）。
         /// 前 9 项与 <see cref="Keys"/> 顺序及实例一致，保证追加缺失键时的写入次序向后兼容。
         /// </summary>
         public static readonly StartupKeyInfo[] AllKeys =
@@ -344,7 +341,7 @@ namespace MapExtPDX
             StartupKeyInfo.Bool("EnableVanillaConversion", false, OptionCategory.Core, OptionGroup.ModeAndConvert),
             StartupKeyInfo.Bool("DisableWorldBackdrop", false, OptionCategory.Core, OptionGroup.ModeAndConvert),
 
-            // === 2. 性能、画面与工具（14 项） ===
+            // === 2. 性能、画面与工具（13 项） ===
             StartupKeyInfo.Bool("TerrainBufferPrealloc", true, OptionCategory.Performance, OptionGroup.TerrainWater),
             StartupKeyInfo.Bool("TerrainCascadeThrottle", false, OptionCategory.Performance, OptionGroup.TerrainWater),
             StartupKeyInfo.Bool("TerrainDownsampleThrottle", false, OptionCategory.Performance, OptionGroup.TerrainWater),
@@ -358,8 +355,6 @@ namespace MapExtPDX
             StartupKeyInfo.Bool("NoDogsGeneration", false, OptionCategory.Performance, OptionGroup.EntitiesTraffic),
             StartupKeyInfo.Bool("NoThroughTraffic", false, OptionCategory.Performance, OptionGroup.EntitiesTraffic),
 
-            StartupKeyInfo.Enum("EditorCollisionSkip", "Off", EditorCollisionSkipNames,
-                OptionCategory.Performance, OptionGroup.EditorBrush),
             StartupKeyInfo.Bool("TerrainBrushRoadBlock", false, OptionCategory.Performance, OptionGroup.EditorBrush),
             StartupKeyInfo.Float("TerrainBrushRoadMargin", 4f, 0d, 30d, 1d,
                 OptionCategory.Performance, OptionGroup.EditorBrush, 1d, "m"),
@@ -457,7 +452,7 @@ namespace MapExtPDX
         /// <summary>是否为现行模式之一的 CoreValue。</summary>
         public static bool IsKnownCoreValue(int coreValue) => FindModeByCoreValue(coreValue) != null;
 
-        /// <summary>在全部 65 个受管键中按键名取定义；不认识时返回 null（区分大小写）。</summary>
+        /// <summary>在全部 64 个受管键中按键名取定义；不认识时返回 null（区分大小写）。</summary>
         public static StartupKeyInfo? FindKey(string name)
         {
             foreach (StartupKeyInfo key in AllKeys)

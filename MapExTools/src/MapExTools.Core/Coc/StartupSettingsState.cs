@@ -65,23 +65,23 @@ public sealed class StartupSettingsState
     /// <summary>启动期 9 个核心受管键的值，顺序同 <see cref="StartupKeys.Keys"/>（供命令行与固定样本使用）。</summary>
     public IReadOnlyList<StartupSettingValue> Settings { get; }
 
-    /// <summary>全部 65 个受管键的值，顺序同 <see cref="StartupKeys.AllKeys"/>（供图形界面全量设置中心使用）。</summary>
+    /// <summary>全部 64 个受管键的值，顺序同 <see cref="StartupKeys.AllKeys"/>（供图形界面全量设置中心使用）。</summary>
     public IReadOnlyList<StartupSettingValue> AllSettings { get; }
 
     /// <summary>9 个启动期键里有没有无效值。</summary>
     public bool HasInvalidValues => Settings.Any(s => s.Invalid);
 
-    /// <summary>全部 65 个受管键里有没有无效值或越界值。</summary>
+    /// <summary>全部 64 个受管键里有没有无效值或越界值。</summary>
     public bool HasAnyInvalidValues => AllSettings.Any(s => s.Invalid);
 
-    /// <summary>按键名取值（支持全部 65 个受管键）；不是受管键时抛 <see cref="KeyNotFoundException"/>。</summary>
+    /// <summary>按键名取值（支持全部 64 个受管键）；不是受管键时抛 <see cref="KeyNotFoundException"/>。</summary>
     public StartupSettingValue this[string keyName] => _byName[keyName];
 
     /// <summary>9 个启动期键名到值的对照（供命令行与固定样本使用）。</summary>
     public Dictionary<string, object> GetValues() =>
         Settings.ToDictionary(s => s.Key.Name, s => s.Value, StringComparer.Ordinal);
 
-    /// <summary>全部 65 个受管键名到值的对照（供图形界面工作副本初始化使用）。</summary>
+    /// <summary>全部 64 个受管键名到值的对照（供图形界面工作副本初始化使用）。</summary>
     public Dictionary<string, object> GetAllValues() =>
         AllSettings.ToDictionary(s => s.Key.Name, s => s.Value, StringComparer.Ordinal);
 

@@ -1606,17 +1606,13 @@ public static class Strings
         ["Options.Enum.SnowSimFreeze.Auto"] = ["Auto (snow-free weather)", "自动（无雪天气冻结，推荐）", "自動（無雪天氣凍結，推薦）"],
         ["Options.Enum.SnowSimFreeze.Always"] = ["Always frozen", "始终冻结", "始終凍結"],
 
-        ["Options.Enum.EditorCollisionSkip.Off"] = ["Off (vanilla)", "关闭（原版校验）", "關閉（原版驗證）"],
-        ["Options.Enum.EditorCollisionSkip.TreesOnly"] = ["Trees only", "仅跳过树木", "僅跳過樹木"],
-        ["Options.Enum.EditorCollisionSkip.AllObjects"] = ["All objects", "跳过所有对象", "跳過所有物件"],
-
         ["Options.Enum.HeightmapExportDirection.Native"] = ["Native (no transform)", "原样（不翻转）", "原樣（不翻轉）"],
         ["Options.Enum.HeightmapExportDirection.FlipVertical"] = ["Flip vertical (N–S)", "垂直翻转（南北对调）", "垂直翻轉（南北對調）"],
         ["Options.Enum.HeightmapExportDirection.FlipHorizontal"] = ["Flip horizontal (E–W)", "水平翻转（东西对调）", "水平翻轉（東西對調）"],
         ["Options.Enum.HeightmapExportDirection.Rotate180"] = ["Rotate 180°", "旋转 180°", "旋轉 180°"],
         ["Options.Enum.HeightmapExportDirection.All"] = ["All (export 4 variants)", "全部（一次导出 4 份比对）", "全部（一次匯出 4 份比對）"],
 
-        // === 新增 56 个设定项的显示名（Startup.Key.<Name>） ===
+        // === 新增 55 个设定项的显示名（Startup.Key.<Name>） ===
         ["Startup.Key.EnableVanillaConversion"] = ["Map Extension Conversion (Experimental)", "地图扩展转换（实验性）", "地圖擴展轉換（實驗性）"],
         ["Startup.Key.DisableWorldBackdrop"] = ["Disable World Backdrop Map", "禁用背景世界地图", "停用背景世界地圖"],
 
@@ -1631,7 +1627,6 @@ public static class Strings
         ["Startup.Key.NoDogsGeneration"] = ["NoDogs: Prevent New Generation", "NoDogs：阻止新生成", "NoDogs：阻止新生成"],
         ["Startup.Key.NoThroughTraffic"] = ["No Through-Traffic", "禁止过境交通", "禁止過境交通"],
 
-        ["Startup.Key.EditorCollisionSkip"] = ["Skip Object Collision (Editor)", "跳过碰撞检测（编辑器）", "跳過碰撞偵測（編輯器）"],
         ["Startup.Key.TerrainBrushRoadBlock"] = ["Terrain Brush Road Block (Test)", "地形笔刷道路阻挡（测试）", "地形筆刷道路阻擋（測試）"],
         ["Startup.Key.TerrainBrushRoadMargin"] = ["Road Block Margin (m)", "道路阻挡宽度余量（m）", "道路阻擋寬度餘量（m）"],
 
@@ -1682,7 +1677,7 @@ public static class Strings
         ["Startup.Key.HeightmapExportDirection"] = ["Heightmap Export Orientation", "高度图导出方向", "高度圖匯出方向"],
         ["Startup.Key.HeightmapExportRaw"] = ["Also Export 16-bit RAW (Headerless)", "同时导出 16 位 RAW（无文件头）", "同時匯出 16 位元 RAW（無檔頭）"],
 
-        // === 全部 65 个设定项的悬停提示（Startup.Tip.<Name>） ===
+        // === 全部 64 个设定项的悬停提示（Startup.Tip.<Name>） ===
         ["Startup.Tip.PatchModeChoice"] = [
             "Target map edge scale applied at game startup. In-game changes require a game restart.",
             "游戏启动时应用的地图边长倍率模式。游戏内修改后需重启游戏。",
@@ -1782,11 +1777,6 @@ public static class Strings
             "Stops generating through-traffic that enters from one outside connection and leaves through another, easing pathfinding load and highway congestion (disables TrafficSpawnerAISystem and RandomTrafficDispatchSystem).",
             "不再生成从外部连接进入、又从外部连接离开的过境车流，减轻寻路负载和高速拥堵（关闭 TrafficSpawnerAISystem 与 RandomTrafficDispatchSystem）。",
             "不再產生從外部連接進入、又從外部連接離開的過境車流，減輕尋路負載與高速公路壅塞（關閉 TrafficSpawnerAISystem 與 RandomTrafficDispatchSystem）。",
-        ],
-        ["Startup.Tip.EditorCollisionSkip"] = [
-            "Skips object collision checks when placing objects in the Map Editor; \"Trees only\" applies only to single-tree placement (the tree brush still uses vanilla avoidance). In-game, change it from the main menu; it applies in the Map Editor.",
-            "在地图编辑器中放置物件时跳过碰撞检查；“仅跳过树木”只对单棵放置的树木生效，树木笔刷仍按原版自动避让。游戏内只能在主菜单修改，进入地图编辑器后生效。",
-            "在地圖編輯器中放置物件時跳過碰撞檢查；「僅跳過樹木」只對單棵放置的樹木生效，樹木筆刷仍按原版自動避讓。遊戲內只能在主選單修改，進入地圖編輯器後生效。",
         ],
         ["Startup.Tip.TerrainBrushRoadBlock"] = [
             "Prevents terrain brushes (raise/level/slope/smooth) from propagating across roads.",

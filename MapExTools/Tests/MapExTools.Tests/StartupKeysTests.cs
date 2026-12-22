@@ -94,6 +94,7 @@ public class StartupKeysTests
         Assert.Null(StartupKeys.FindKey("patchmodechoice"));
         Assert.Null(StartupKeys.FindKey("TerrainCullThrottle"));
         Assert.Null(StartupKeys.FindKey("NoDogsPurge"));
+        Assert.Null(StartupKeys.FindKey("EditorCollisionSkip"));
     }
 
     [Fact]
@@ -109,9 +110,9 @@ public class StartupKeysTests
     }
 
     [Fact]
-    public void AllKeys_Has65ValidUniqueDefinitions_AndPreservesLeadingNine()
+    public void AllKeys_Has64ValidUniqueDefinitions_AndPreservesLeadingNine()
     {
-        Assert.Equal(65, StartupKeys.AllKeys.Length);
+        Assert.Equal(64, StartupKeys.AllKeys.Length);
         Assert.Equal(StartupKeys.Keys, StartupKeys.AllKeys.Take(StartupKeys.Keys.Length));
         Assert.Equal(StartupKeys.AllKeys.Length, StartupKeys.AllKeys.Select(k => k.Name).Distinct(StringComparer.Ordinal).Count());
 

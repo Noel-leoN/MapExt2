@@ -129,7 +129,7 @@ public static class StartupSettingsText
         return Format(language, "Options.ChangesMore", head, changes.Count);
     }
 
-    /// <summary>无效或越界那几项的显示名；没有时为 null。<paramref name="allKeys"/> 为 true 时检查全部 65 个键。</summary>
+    /// <summary>无效或越界那几项的显示名；没有时为 null。<paramref name="allKeys"/> 为 true 时检查全部 64 个键。</summary>
     public static string? InvalidList(StartupSettingsState state, string language, bool allKeys = false)
     {
         ArgumentNullException.ThrowIfNull(state);

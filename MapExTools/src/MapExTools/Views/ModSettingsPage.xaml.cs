@@ -13,7 +13,7 @@ using MapExtPDX;
 namespace MapExTools.Views;
 
 /// <summary>
-/// 模组设置页（Master-Detail 全量配置中心）：涵盖 <see cref="StartupKeys.AllKeys"/> 全部 65 个 OptionUI 持久化配置，
+/// 模组设置页（Master-Detail 全量配置中心）：涵盖 <see cref="StartupKeys.AllKeys"/> 全部 64 个 OptionUI 持久化配置，
 /// 支持左侧 6 类导航、关键字实时检索、分组与单项一键重置、上下文联动提示以及 3×3 RCI 租金公式矩阵。
 /// </summary>
 public partial class ModSettingsPage : UserControl

@@ -1,10 +1,10 @@
 # Map Extended Mod (28/43/57 km + vanilla) — Economy Rework, In-Game Tools and Performance
 
-> **🧰 Recommended Companion App — MapExTools (Optional):** A free, open-source Windows app to edit all 65 MapExt settings offline (MapEx settings), switch modes and local playsets, enable or disable playset mods, run conflict pre-checks and manual mod anomaly checks, skip the Paradox Launcher, read logs, inspect or rename local saves, edit local map text, and view heightmaps. Not bundled here — download from [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases) (or via the GitHub icon on this page).
+> **🧰 Recommended Companion App — MapExTools (Optional):** A free, open-source Windows app to edit all 64 MapExt settings offline (MapEx settings), switch modes and local playsets, enable or disable playset mods, run conflict pre-checks and manual mod anomaly checks, skip the Paradox Launcher, read logs, inspect or rename local saves, edit local map text, and view heightmaps. Not bundled here — download from [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases) (or via the GitHub icon on this page).
 
 * **Extended Maps:** 57km (default), 28km, an experimental 43km mode, and a 114km mode (not recommended), alongside the vanilla 14km size.
 * **Economy and Performance:** Reworked demand, job and home search, and consumption to ease pathfinding load at large populations, adjustable in game.
-* **In-Game Tools:** HUD dashboard (stats, rent/pathfinding sliders, and water tools), through-traffic and pet controls, editor collision skipping, and heightmap export.
+* **In-Game Tools:** HUD dashboard (stats, rent/pathfinding sliders, and water tools), through-traffic and pet controls, and heightmap export.
 * **Safeguards:** Color-coded size badges in Load, Save, and New Game menus plus a single-line status banner in Load and New Game details, mismatch load blocking (with deferred-load save-lock fallback), and startup/runtime conflict detection.
 * **Map Extension Conversion (Optional):** Move a vanilla 14km city or map to 28km or 57km, or a 28km city to 57km.
 
@@ -84,7 +84,6 @@ Converted saves unlock all 529 tiles; converted vanilla maps start with the cent
 * **HUD Dashboard:** Click **MAP/EXT** on the in-game HUD for city statistics, rent control, pathfinding sliders, and water tools. Stops collecting statistics when closed (near-zero overhead).
 * **Heightmap Export:** Export the current city terrain from the Debug tab as a 16-bit grayscale PNG, mapped 1:1 for direct import into the Map Editor. Five orientations (Native, flip vertical, flip horizontal, rotate 180, or all four at once) plus optional raw output.
 * **Water Tools:** Sea level adjustment (down to 0.1m slider step, with direct numeric input), apply and lock, flow speed control, and water simulation reset. Pair with **Water Features** to place new water sources or fill water quickly.
-* **Skip Object Collision (Editor):** Bypass collision checks when placing objects in the Map Editor (`Off (Vanilla)` / `Trees Only` / `All Objects`).
 * **Disable World Backdrop Map:** Main Menu only and mutually exclusive with Map Extension Conversion. Prevents loading the background world heightmap on saves to reduce GPU and VRAM overhead. **Saving while enabled permanently discards background worldmap data.**
 * **Terrain-Water Optimization:** GPU buffer pre-allocation, distant terrain throttling, and water/snow simulation optimization.
 
@@ -148,11 +147,11 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 # 地图尺寸扩展模组（28/43/57 km 及原版尺寸）— 经济改良、游戏内工具与性能优化
 
-> **🧰 推荐配套工具 — MapExTools（可选）**：免费开源的独立 Windows 程序——游戏关闭时可一站式编辑 65 项 MapExt 设置（MapEx 设置）、切换模式与本地播放集、启停播放集模组、执行冲突预检与手动异常模组检查、跳过启动器直启游戏、诊断日志、检视或重命名本地存档、编辑本地地图文案及查看高度图。不在本模组包内，请前往 [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases)（或点击本页右侧 GitHub 图标）下载。
+> **🧰 推荐配套工具 — MapExTools（可选）**：免费开源的独立 Windows 程序——游戏关闭时可一站式编辑 64 项 MapExt 设置（MapEx 设置）、切换模式与本地播放集、启停播放集模组、执行冲突预检与手动异常模组检查、跳过启动器直启游戏、诊断日志、检视或重命名本地存档、编辑本地地图文案及查看高度图。不在本模组包内，请前往 [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases)（或点击本页右侧 GitHub 图标）下载。
 
 * **更大的地图**：57km（默认）、28km、43km（实验性）与 114km（不推荐）模式，也可使用原版 14km 尺寸获得其他优化。
 * **经济与性能**：改写需求、求职找房与消费逻辑，缓解大人口规模下的寻路负担，可在游戏内调整。
-* **游戏内工具**：HUD 仪表盘（统计、租金与寻路滑块及水体工具）、过境交通与宠物控制、编辑器跳过碰撞检测与高度图导出。
+* **游戏内工具**：HUD 仪表盘（统计、租金与寻路滑块及水体工具）、过境交通与宠物控制，以及高度图导出。
 * **防错与菜单提示**：在读档、存盘与开新城界面显示按结果着色的尺寸徽标，并在读档与开新城详情区显示单行状态横幅；载入前拦截尺寸不符项（推迟加载时暂停并锁存），支持启动与运行期冲突检测。
 * **地图扩展转换（可选）**：把原版 14km 城市或地图扩展至 28km / 57km，或把 28km 城市扩展至 57km。
 
@@ -232,7 +231,6 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 * **HUD 仪表盘**：点击游戏内 HUD 的 **MAP/EXT** 按钮展开面板，包含城市统计、租金调控、寻路滑块与水体工具；关闭统计面板时停止数据采集（几乎零开销）。
 * **高度图导出**：在 **开发者选项** 中可将当前城市地形导出为 16-bit 灰度 PNG 高度图，像素与高度 1:1 映射，可直接导入地图编辑器。提供五种方位（Native、垂直翻转、水平翻转、旋转 180、一次输出全部四份），并可另存原始 RAW。
 * **水体工具**：海平面调节（最低 0.1m 滑块步进，支持直接输入数值）、应用与锁定、流速调节及水体重置；如需放置新水源或快速注水，请配合 **Water Features**。
-* **跳过碰撞检测（编辑器）**：在地图编辑器中跳过物体放置碰撞检查（游戏内下拉项显示为英文：`Off (Vanilla)` 关闭 / `Trees Only` 仅树木 / `All Objects` 所有物体）。
 * **禁用背景世界地图**：仅主菜单可见，且与“地图扩展转换”互斥。读档时阻止加载背景世界地图以降低 GPU 与显存开销。**开启后保存存档会永久丢弃背景世界地图数据。**
 * **地形-水体优化**：GPU 缓冲预分配、远景地形降频更新与水体/雪模拟优化。
 

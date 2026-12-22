@@ -83,8 +83,6 @@ namespace MapExtPDX.MapExt.Core
 
             // --- NoDogs 2.0 性能工具系统 ---
             updateSystem.UpdateAt<EcoShared.P1_NoDogsPatchSystem>(SystemUpdatePhase.GameSimulation);
-            // P2 Editor Collision Override（须赶在原版 ValidationSystem 收集错误预制体之前）
-            updateSystem.UpdateBefore<EcoShared.P2_EditorCollisionOverrideSystem, Game.Tools.ValidationSystem>(SystemUpdatePhase.ModificationEnd);
             // P3 购车停车救援系统（修复原版 InitializeSystem.FindParkingSpace 失败后无兜底的Bug）
             updateSystem.UpdateAt<EcoShared.P3_VehiclePurchaseRescueSystem>(SystemUpdatePhase.GameSimulation);
             // 扩展模式网络工具单点指引光标精度修正（须在 ToolReadyBarrier 回放后、GuideLinesSystem 绘制前执行）
