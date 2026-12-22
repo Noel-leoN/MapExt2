@@ -124,6 +124,10 @@ namespace MapExtPDX.MapExt.Tools
 
                 foreach (var block in blocks) report.AddRange(block.Lines);
 
+#if DEBUG
+                report.AddRange(EcoShared.PollutionClampStats.Describe());
+#endif
+
                 report.Add("实际参数:");
                 AppendSingleton<PollutionParameterData>(entityManager, report);
                 AppendSingleton<CitizenHappinessParameterData>(entityManager, report);

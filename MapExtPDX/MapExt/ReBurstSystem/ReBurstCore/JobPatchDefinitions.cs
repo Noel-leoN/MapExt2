@@ -54,7 +54,7 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
         // Name Patterns
         private const string PatternCellSystem = "MapExtPDX.Mode{MODE_PLACEHOLDER}";
 
-        // 需求 Job 与地图尺寸无关，各模式共用 EcoSystems/Shared 中的同一份
+        // 需求 Job 与污染写入 Job 都与地图尺寸无关，各模式共用 EcoSystems/Shared 中的同一份
         private const string PatternEcoSystem = "MapExtPDX.EcoShared";
 
         private class BaseJobTargetInfo
@@ -187,6 +187,26 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
         };
 
         // =========================================================================================
+        // LIST C: 污染写入（修复原版单格写入量转 short 溢出，见 G1_PollutionWriteJobsRe.cs）
+        // =========================================================================================
+        // 原版建筑写入 Job 是泛型的，按封闭类型逐个列出，各对应一个非泛型替换体。
+        // 封闭类型按反射的标准写法：`1 之后跟 [[类型实参全名, 程序集名]]。
+        private static readonly List<BaseJobTargetInfo> PollutionTargets = new List<BaseJobTargetInfo>
+        {
+            new BaseJobTargetInfo("Game.Simulation.BuildingPollutionAddSystem", "OnUpdate",
+                "Game.Simulation.BuildingPollutionAddSystem/ApplyBuildingPollutionJob`1[[Game.Simulation.GroundPollution, Game]]",
+                "ApplyBuildingGroundPollutionJob"),
+            new BaseJobTargetInfo("Game.Simulation.BuildingPollutionAddSystem", "OnUpdate",
+                "Game.Simulation.BuildingPollutionAddSystem/ApplyBuildingPollutionJob`1[[Game.Simulation.AirPollution, Game]]",
+                "ApplyBuildingAirPollutionJob"),
+            new BaseJobTargetInfo("Game.Simulation.BuildingPollutionAddSystem", "OnUpdate",
+                "Game.Simulation.BuildingPollutionAddSystem/ApplyBuildingPollutionJob`1[[Game.Simulation.NoisePollution, Game]]",
+                "ApplyBuildingNoisePollutionJob"),
+            new BaseJobTargetInfo("Game.Simulation.NetPollutionSystem", "OnUpdate",
+                "Game.Simulation.NetPollutionSystem/UpdateNetPollutionJob", "UpdateNetPollutionJob"),
+        };
+
+        // =========================================================================================
         // PUBLIC API
         // =========================================================================================
 
@@ -207,6 +227,12 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
         {
             // PatternEcoSystem 不含占位符，mode 已不影响替换 Job 的全名；保留参数是为了不改调用方
             return GenerateConcreteTargets(EcoSystemTargets, mode, PatternEcoSystem);
+        }
+
+        /// <summary>污染写入 Job：各模式（含原版尺寸）都要替换，溢出是原版缺陷、与地图尺寸无关。</summary>
+        public static List<JobPatchTarget> GetPollutionTargets(PatchModeSetting mode)
+        {
+            return GenerateConcreteTargets(PollutionTargets, mode, PatternEcoSystem);
         }
 
         private static List<JobPatchTarget> GenerateConcreteTargets(List<BaseJobTargetInfo> baseList,

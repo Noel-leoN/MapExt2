@@ -152,6 +152,11 @@ namespace MapExtPDX.MapExt.Core
             // Job 帶 [BurstCompile] 且原版 AOT，Harmony 打不到 Execute，只能從系統層關。
             r.DisableOnly(ReplacementRegistrar.GroupEconomy, typeof(Game.Simulation.NetUpkeepSystem));
 
+            // === 污染写入溢出修复 ===
+            // 原版把单格写入量直接转成 short，超过 32767 会绕成负数，噪音图出现负值（None 与扩展模式都有）。
+            // 只置换写入 Job：BuildingPollutionAddSystem 与 NetPollutionSystem 照常运行，不禁用。
+            r.PollutionJobs(JobPatchDefinitions.GetPollutionTargets(c.Mode));
+
             if (c.HouseholdProperty)
             {
                 r.Replace<EcoShared.HouseholdBehaviorSystemMod, Game.Simulation.HouseholdBehaviorSystem>(

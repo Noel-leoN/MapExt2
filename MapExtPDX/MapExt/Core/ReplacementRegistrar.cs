@@ -45,7 +45,7 @@ namespace MapExtPDX.MapExt.Core
         /// </summary>
         public const string GroupCellMap = "CellMap";
 
-        /// <summary>只受经济总开关约束、不属于任何分组的声明（如 NetUpkeep 禁用）。</summary>
+        /// <summary>只受经济总开关约束、不属于任何分组的声明（如 NetUpkeep 禁用、污染写入修复）。</summary>
         public const string GroupEconomy = "Economy";
 
         #endregion
@@ -136,9 +136,19 @@ namespace MapExtPDX.MapExt.Core
         /// 需求 Job 置换：委托给 <see cref="JobPatchHelper"/>。原版需求系统保持启用，作为 Transpiler 宿主。
         /// 挂载不完整时 JobPatchHelper 汇总抛出，记为本声明失败（Demand 组，不降级）。
         /// </summary>
-        public void DemandJobs(IEnumerable<JobPatchTarget> targets)
+        public void DemandJobs(IEnumerable<JobPatchTarget> targets) =>
+            AddJobReplacement(AppliedConfig.GroupDemand, "DemandJobs", targets);
+
+        /// <summary>
+        /// 污染写入 Job 置换：修复原版单格写入量转 short 溢出。做法与 <see cref="DemandJobs"/> 相同，
+        /// 原版系统保持启用；失败时原版 Job 照常运行，记为本声明失败（Economy 组，不降级）。
+        /// </summary>
+        public void PollutionJobs(IEnumerable<JobPatchTarget> targets) =>
+            AddJobReplacement(GroupEconomy, "PollutionJobs", targets);
+
+        private void AddJobReplacement(string group, string name, IEnumerable<JobPatchTarget> targets)
         {
-            var declaration = new Declaration(AppliedConfig.GroupDemand, "DemandJobs", Array.Empty<Type>(), null);
+            var declaration = new Declaration(group, name, Array.Empty<Type>(), null);
             declaration.AddStep((u, h) => JobPatchHelper.Apply(h, targets));
             m_Declarations.Add(declaration);
         }

@@ -37,7 +37,7 @@ namespace MapExtPDX.MapExt.ReBurstSystem.Core
         /// <para>逐个方法尽力挂载，已挂上的保留；结束时若有挂载失败、解析跳过、注册被拒或替换未命中，
         /// 汇总抛出 <see cref="InvalidOperationException"/>——部分成功也算失败。
         /// 是否降级由调用方决定：地图尺寸 Job（PatchManager 的关键补丁集）会让本会话降级，
-        /// 需求 Job（替换声明 DemandJobs）只记入注册表的失败清单。</para>
+        /// 需求 Job 与污染写入 Job（替换声明 DemandJobs、PollutionJobs）只记入注册表的失败清单。</para>
         /// </summary>
         public static void Apply(Harmony harmonyInstance, IEnumerable<JobPatchTarget> targets)
         {
