@@ -1,110 +1,159 @@
 // Copyright (c) 2024 Noel2(Noel-leoN)
 // Licensed under the MIT License.
 
+using System.Collections.Generic;
 using Game;
-using Game.Common;
-using Game.Objects;
 using Game.Prefabs;
 using Game.Tools;
-using Unity.Burst;
+using MapExtPDX.MapExt.Core;
 using Unity.Collections;
 using Unity.Entities;
-using MapExtPDX;
-using MapExtPDX.MapExt.Core;
 
 namespace MapExtPDX.EcoShared
 {
     /// <summary>
     /// P2: Editor Collision Override System
-    /// 独立运行于 ToolUpdate 阶段（原版 ValidationSystem 运行于 ModificationEnd 阶段，且其 ValidationJob 已由 ValidationSystemRe 替换）。
-    /// 当开关启用时，移除匹配待放置对象（Temp）上的全部 Error 和 Warning（不仅限于碰撞错误），
-    /// 由 ModSettings 中的三档开关控制。
+    /// 编辑器里用物件工具放置或移动物件时，按 ModSettings 的三档开关跳过放置校验，让物件能压着既有内容放下。
+    ///
+    /// <para>注册在 ModificationEnd、紧贴 <see cref="ValidationSystem"/> 之前：给错误预制体置上原版自带的
+    /// <see cref="ToolErrorFlags.DisableInEditor"/>，原版收集错误预制体时就会略过这些类型，
+    /// 红框、图标与既有实体上的 Error／Warning 从源头不产生，不需要事后清理。</para>
+    ///
+    /// <para>只管物件工具：笔刷仍按原版自动避让，画路与画区域照常校验。换工具、关闭选项或离开编辑器后，
+    /// 只还原本系统置上的标志。该标志不写入存档，也不影响游戏内（游戏内看的是 DisableInGame）。</para>
     /// </summary>
-    [UpdateAfter(typeof(ValidationSystem))]
     public partial class P2_EditorCollisionOverrideSystem : GameSystemBase
     {
-        private const string Tag = nameof(P2_EditorCollisionOverrideSystem);
-        private ToolSystem m_ToolSystem;
-        private EntityQuery m_ErrorQuery;
-        private ToolOutputBarrier m_ToolOutputBarrier;
+        // === Constants ===
 
+        #region Constants
+
+        private const string Tag = nameof(P2_EditorCollisionOverrideSystem);
+
+        #endregion
+
+        // === Fields ===
+
+        #region Fields
+
+        private ToolSystem m_ToolSystem;
+        private PrefabSystem m_PrefabSystem;
+        private EntityQuery m_ErrorPrefabQuery;
+
+        /// <summary>由本系统置上标志的错误预制体。还原时只动这些，原版或别处已停用的类型不碰。</summary>
+        private readonly List<Entity> m_DisabledErrorPrefabs = new();
+
+        /// <summary>上次写日志时的档位。换工具会反复停用与还原，同一档位只记一次。</summary>
+        private EditorCollisionSkipMode m_LoggedMode = EditorCollisionSkipMode.Off;
+
+        #endregion
+
+        // === Lifecycle ===
+
+        #region Lifecycle
+
+        /// <inheritdoc/>
         protected override void OnCreate()
         {
             base.OnCreate();
             m_ToolSystem = World.GetOrCreateSystemManaged<ToolSystem>();
-            m_ToolOutputBarrier = World.GetOrCreateSystemManaged<ToolOutputBarrier>();
+            m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
 
-            // 只查询工具正在放置的物体 (Temp)，且包含 Error 或 Warning
-            m_ErrorQuery = GetEntityQuery(new EntityQueryDesc
-            {
-                All = new[] { ComponentType.ReadOnly<Temp>(), ComponentType.ReadOnly<PrefabRef>() },
-                Any = new[] { ComponentType.ReadOnly<Error>(), ComponentType.ReadOnly<Warning>() },
-                None = new[] { ComponentType.ReadOnly<Deleted>() } // 忽略已删除
-            });
+            // 与原版 ValidationSystem 收集错误预制体的查询一致
+            m_ErrorPrefabQuery = GetEntityQuery(
+                ComponentType.ReadOnly<NotificationIconData>(),
+                ComponentType.ReadOnly<ToolErrorData>());
 
-            RequireForUpdate(m_ErrorQuery);
             ModLog.Ok(Tag, "System Created.");
         }
 
+        /// <inheritdoc/>
         protected override void OnUpdate()
         {
-            if (!m_ToolSystem.actionMode.IsEditor())
-                return;
-
-            var skipMode = Mod.Instance?.Settings?.EditorCollisionSkip ?? EditorCollisionSkipMode.Off;
-            if (skipMode == EditorCollisionSkipMode.Off)
-                return;
-
-            var job = new OverrideCollisionJob
-            {
-                m_EntityType = SystemAPI.GetEntityTypeHandle(),
-                m_PrefabRefType = SystemAPI.GetComponentTypeHandle<PrefabRef>(true),
-                m_TreeDataLookup = SystemAPI.GetComponentLookup<TreeData>(true),
-                m_SkipMode = skipMode,
-                m_CommandBuffer = m_ToolOutputBarrier.CreateCommandBuffer().AsParallelWriter()
-            };
-
-            Dependency = job.ScheduleParallel(m_ErrorQuery, Dependency);
-            m_ToolOutputBarrier.AddJobHandleForProducer(Dependency);
+            EditorCollisionSkipMode mode = GetActiveSkipMode();
+            if (mode != EditorCollisionSkipMode.Off)
+                DisableErrors(mode);
+            else if (m_DisabledErrorPrefabs.Count > 0)
+                RestoreErrors();
         }
 
-        [BurstCompile]
-        private struct OverrideCollisionJob : IJobChunk
+        #endregion
+
+        // === Helpers ===
+
+        #region Helpers
+
+        /// <summary>当前这一帧要按哪一档跳过校验；不在编辑器、不是物件工具或正在用笔刷时返回 Off。</summary>
+        private EditorCollisionSkipMode GetActiveSkipMode()
         {
-            [ReadOnly] public EntityTypeHandle m_EntityType;
-            [ReadOnly] public ComponentTypeHandle<PrefabRef> m_PrefabRefType;
-            [ReadOnly] public ComponentLookup<TreeData> m_TreeDataLookup;
-            public EditorCollisionSkipMode m_SkipMode;
-            public EntityCommandBuffer.ParallelWriter m_CommandBuffer;
+            if (!m_ToolSystem.actionMode.IsEditor())
+                return EditorCollisionSkipMode.Off;
 
-            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in Unity.Burst.Intrinsics.v128 chunkEnabledMask)
+            EditorCollisionSkipMode mode = Mod.Instance?.Settings?.EditorCollisionSkip ?? EditorCollisionSkipMode.Off;
+            if (mode == EditorCollisionSkipMode.Off)
+                return EditorCollisionSkipMode.Off;
+
+            // 笔刷靠碰撞错误取消压到别物的那几棵，停用后会全部叠着种下去
+            if (m_ToolSystem.activeTool is not ObjectToolBaseSystem tool || tool.brushing)
+                return EditorCollisionSkipMode.Off;
+
+            if (mode == EditorCollisionSkipMode.TreesOnly && !IsPlacingTree(tool))
+                return EditorCollisionSkipMode.Off;
+
+            return mode;
+        }
+
+        private bool IsPlacingTree(ObjectToolBaseSystem tool)
+        {
+            // 移动既有物件时 GetPrefab() 返回空，改取工具里选中的预制体
+            PrefabBase prefab = tool is ObjectToolSystem objectTool ? objectTool.prefab : tool.GetPrefab();
+            return prefab != null
+                   && m_PrefabSystem.TryGetEntity(prefab, out Entity entity)
+                   && EntityManager.HasComponent<TreeData>(entity);
+        }
+
+        /// <summary>每帧确认各错误类型仍处于停用状态：预制体可能重建，标志也可能被别处清掉。</summary>
+        private void DisableErrors(EditorCollisionSkipMode mode)
+        {
+            using var prefabs = m_ErrorPrefabQuery.ToEntityArray(Allocator.Temp);
+            foreach (Entity prefab in prefabs)
             {
-                var entities = chunk.GetNativeArray(m_EntityType);
-                var prefabRefs = chunk.GetNativeArray(ref m_PrefabRefType);
+                var data = EntityManager.GetComponentData<ToolErrorData>(prefab);
 
-                for (int i = 0; i < chunk.Count; i++)
-                {
-                    bool shouldRemove = false;
-                    
-                    if (m_SkipMode == EditorCollisionSkipMode.AllObjects)
-                    {
-                        shouldRemove = true;
-                    }
-                    else if (m_SkipMode == EditorCollisionSkipMode.TreesOnly)
-                    {
-                        if (m_TreeDataLookup.HasComponent(prefabRefs[i].m_Prefab))
-                        {
-                            shouldRemove = true;
-                        }
-                    }
+                // NotEditable 保护只读的内置资产，与放置位置无关，始终保留
+                if (data.m_Error == ErrorType.NotEditable || (data.m_Flags & ToolErrorFlags.DisableInEditor) != 0)
+                    continue;
 
-                    if (shouldRemove)
-                    {
-                        m_CommandBuffer.RemoveComponent<Error>(unfilteredChunkIndex, entities[i]);
-                        m_CommandBuffer.RemoveComponent<Warning>(unfilteredChunkIndex, entities[i]);
-                    }
-                }
+                data.m_Flags |= ToolErrorFlags.DisableInEditor;
+                EntityManager.SetComponentData(prefab, data);
+
+                if (!m_DisabledErrorPrefabs.Contains(prefab))
+                    m_DisabledErrorPrefabs.Add(prefab);
+            }
+
+            if (m_LoggedMode != mode)
+            {
+                m_LoggedMode = mode;
+                ModLog.Info(Tag, $"编辑器放置物件时跳过 {m_DisabledErrorPrefabs.Count} 类校验错误（{mode}），换工具后自动还原");
             }
         }
+
+        private void RestoreErrors()
+        {
+            foreach (Entity prefab in m_DisabledErrorPrefabs)
+            {
+                // 预制体重建后旧实体已不存在，新实体的标志本来就是原值
+                if (!EntityManager.HasComponent<ToolErrorData>(prefab))
+                    continue;
+
+                var data = EntityManager.GetComponentData<ToolErrorData>(prefab);
+                data.m_Flags &= ~ToolErrorFlags.DisableInEditor;
+                EntityManager.SetComponentData(prefab, data);
+            }
+
+            m_DisabledErrorPrefabs.Clear();
+        }
+
+        #endregion
     }
 }
