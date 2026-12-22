@@ -1709,9 +1709,9 @@ public static class Strings
             "最佳化市民購物、企業採購與服務覆蓋尋路；偵測到替換同一系統的已知衝突模組時，本分組在本次執行中自動停用。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableResidentAIEcoSystem"] = [
-            "Mitigates pathfinding wait-time and memory pressure on extended maps. Automatically disabled for this run if a known conflicting mod replacing the same system is detected. In-game changes require a game restart.",
-            "缓解大地图市民寻路等待逻辑与内存压力；检测到替换同一系统的已知冲突模组时，本分组在本次运行中自动停用。游戏内修改后需重启游戏。",
-            "緩解大地圖市民尋路等待邏輯與記憶體壓力；偵測到替換同一系統的已知衝突模組時，本分組在本次執行中自動停用。遊戲內修改後需重新啟動遊戲。",
+            "Spreads citizen pathfinding requests over several frames instead of handling them all in one, which can cause stutter in large cities. Commuting follows \"Max Find Job Pathfind Cost\"; going home, going to school and moving away follow \"Max Find Home Pathfind Cost\" instead of the vanilla limit. Automatically disabled for this run if a known conflicting mod replacing the same system is detected. In-game changes require a game restart.",
+            "把居民的寻路请求分摊到多帧处理，避免挤在同一帧造成卡顿；上班改按“找工作最高寻路成本”，回家、上学和搬离城市改按“找房搬家最高寻路成本”，不再受原版上限限制；检测到替换同一系统的已知冲突模组时，本分组在本次运行中自动停用。游戏内修改后需重启游戏。",
+            "把居民的尋路請求分攤到多幀處理，避免擠在同一幀造成卡頓；上班改依「找工作最高尋路成本」，回家、上學與搬離城市改依「找房搬家最高尋路成本」，不再受原版上限限制；偵測到替換同一系統的已知衝突模組時，本分組在本次執行中自動停用。遊戲內修改後需重新啟動遊戲。",
         ],
         ["Startup.Tip.EnableDownstreamAIEcoSystem"] = [
             "Replaces PersonalCarAI, TaxiAI and FindSchool systems to support configurable MaxCost per trip purpose (LeisureSystem temporarily falls back to vanilla in CS2 1.7.0f). Automatically disabled for this run if a known conflicting mod replacing the same system is detected. In-game changes require a game restart.",

@@ -223,7 +223,7 @@ namespace MapExtPDX
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)), "└─ 居民 AI 尋路最佳化" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)),
-                    "修復市民尋路 AI 等待時間的邏輯缺陷，緩解大地圖底層尋路記憶體溢出的問題。\n\n偵測到替換同一系統的已知衝突模組時，本分組在本次遊戲中自動停用。\n⚠️ 修改後需重啟遊戲生效。"
+                    "把居民的尋路請求分攤到多幀處理，避免擠在同一幀造成卡頓；上班改依「找工作最高尋路成本」，回家、上學與搬離城市改依「找房搬家最高尋路成本」，大地圖上的遠距離出行不再受原版上限限制。\n\n偵測到替換同一系統的已知衝突模組時，本分組在本次遊戲中自動停用。\n⚠️ 修改後需重啟遊戲生效。"
                 },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)), "└─ 載具 AI 與尋路系統組" },
                 {

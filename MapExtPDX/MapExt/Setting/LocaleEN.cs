@@ -256,7 +256,7 @@ namespace MapExtPDX
                 },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableResidentAIEcoSystem)),
-                    "Fixes citizen pathfinding AI wait time logic flaws and mitigates critical memory overflows caused by large map path calculations.\n\nIf a known conflicting mod that replaces the same system is detected, this group is turned off for this session.\n⚠️ Restart Required."
+                    "Spreads citizen pathfinding requests over several frames instead of handling them all in one, which can cause stutter in large cities. Commuting follows 'Max Find Job Pathfind Cost'; going home, going to school and moving away follow 'Max Find Home Pathfind Cost', so long trips on extended maps are no longer held to the vanilla limit.\n\nIf a known conflicting mod that replaces the same system is detected, this group is turned off for this session.\n⚠️ Restart Required."
                 },
                 {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableDownstreamAIEcoSystem)),
