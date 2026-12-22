@@ -1050,9 +1050,12 @@ namespace MapExtPDX
 
         public bool IsRoadBlockDisabled => !TerrainBrushRoadBlock;
 
+        /// <summary>
+        /// 编辑器里放置物件时跳过校验的档位。
+        /// 由 P2_EditorCollisionOverrideSystem 每帧读取，改后立即生效，因此编辑器内也可调，不限主菜单。
+        /// </summary>
         [SettingsUISection(kPerformanceToolTab, kEditorToolGroup)]
         [SettingsUIDropdown(typeof(ModSettings), nameof(GetEditorCollisionSkipItems))]
-        [SettingsUIHideByCondition(typeof(ModSettings), nameof(IsNotInMainMenu))]
         public EditorCollisionSkipMode EditorCollisionSkip { get; set; }
 
         public DropdownItem<int>[] GetEditorCollisionSkipItems()
