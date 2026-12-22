@@ -253,7 +253,8 @@ namespace MapExtPDX.ModeA
             if (m_ToolSystem.actionMode.IsEditor() && !m_UpdateAll)
             {
                 loopCount = EDITOR_ROWS_PER_TICK; // 每次只更新 4 行
-                regenerateJob.m_ZOffset = (int)((m_SimulationSystem.frameIndex * loopCount) & (kTextureSize - 1));
+                // 用取模而非按位与：43km 的边长 768 不是 2 的幂，按位与会让第 256–511 行永远轮不到
+                regenerateJob.m_ZOffset = (int)(m_SimulationSystem.frameIndex * loopCount % kTextureSize);
             }
 
             m_UpdateAll = false;
