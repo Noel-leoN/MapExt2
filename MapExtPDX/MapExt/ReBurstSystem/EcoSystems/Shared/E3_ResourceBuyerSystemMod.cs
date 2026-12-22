@@ -24,6 +24,12 @@ using Unity.Entities;
 using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
+#if DEBUG
+using System.Threading;
+using Game.Debug;
+using Game.Reflection;
+using Unity.Collections.LowLevel.Unsafe;
+#endif
 
 namespace MapExtPDX.EcoShared
 {
@@ -31,6 +37,7 @@ namespace MapExtPDX.EcoShared
 	/// ResourceBuyerSystem 完整替换（System Replacement，基准 1.7.0f）。
 	/// 刻意不跟版項：1.6.0f 新增的 BuyerOutcome / IncrementOutcome 遙測統計體系
 	/// （纯 UI／遥测计数，Mod 无消费端，省略以减少 Job 开销）——版本升级比对时勿误报为遗漏。
+	/// DEBUG 构建按原版 1.7.0f 同口径补回这套计数（只在 Debug 编译，供 BigCity 0.5b 与经济计划 3.1 实测读取）。
 	/// </summary>
 	public partial class ResourceBuyerSystemMod : GameSystemBase
 	{
@@ -71,6 +78,55 @@ namespace MapExtPDX.EcoShared
 		// 1.6.0f: TripPriority 查询（完整系统替换无编译对齐约束；Mod 使用自定义滑块）
 		private EntityQuery m_TripPriorityParametersQuery;
 
+#if DEBUG
+		// === [DEBUG] 原版 1.7.0f 同口径购物计数（Release 不编译）===
+		// 默认开启 ResourceBuyer 组后原版 ResourceBuyerSystem 的计数停更，这里按原版口径补回，供 BigCity 0.5b 与经济计划 3.1 实测。
+		// 字段名与原版相同，BigCityPerfProbeSystem 用同一套反射读两边；计数从系统创建起累加、读档不清零，按差值使用。
+
+		private enum BuyerOutcome
+		{
+			CitizenSearchStarted = 0,
+			CitizenSuccess = 1,
+			CitizenInsufficientStock = 2,
+			CitizenCantAfford = 3,
+			CitizenPathfindFailed = 4,
+			CitizenStaleDestination = 5,
+			CitizenAtOutsideConnection = 6,
+			CompanySearchStarted = 7,
+			CompanySuccess = 8,
+			CompanyInsufficientStock = 9,
+			CompanyPathfindFailed = 10,
+			CompanyStaleDestination = 11,
+			Count = 12
+		}
+
+		private enum FailedShoppingOrigin
+		{
+			NoHome = 0,
+			NoCurrentBuilding = 1,
+			AtHome = 2,
+			AtWorkplace = 3,
+			AtOutsideConnection = 4,
+			AtOther = 5,
+			Count = 6
+		}
+
+		[DebugWatchValue]
+		[EnumArray(typeof(BuyerOutcome))]
+		private NativeArray<int> m_BuyerOutcomes;
+
+		[DebugWatchValue]
+		[EnumArray(typeof(FailedShoppingOrigin))]
+		private NativeArray<int> m_FailedShoppingOrigins;
+
+		[DebugWatchValue]
+		[EnumArray(typeof(ResourceInEditor))]
+		private NativeArray<int> m_FailedShoppingResources;
+
+		[DebugWatchDeps]
+		private JobHandle m_WriteDeps;
+#endif
+
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 
 		#endregion
@@ -90,6 +146,12 @@ namespace MapExtPDX.EcoShared
 			m_CityProductionStatisticSystem = World.GetOrCreateSystemManaged<CityProductionStatisticSystem>();
 			m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
 			m_SalesQueue = new NativeQueue<SalesEvent>(Allocator.Persistent);
+#if DEBUG
+			// 长度对齐原版（12 / 6 / 42）；资源槽位取 max 防止日后资源种类增加时越界写
+			m_BuyerOutcomes = new NativeArray<int>((int)BuyerOutcome.Count, Allocator.Persistent);
+			m_FailedShoppingOrigins = new NativeArray<int>((int)FailedShoppingOrigin.Count, Allocator.Persistent);
+			m_FailedShoppingResources = new NativeArray<int>(math.max(42, EconomyUtils.ResourceCount + 1), Allocator.Persistent);
+#endif
 			m_BuyerQuery = GetEntityQuery(new EntityQueryDesc
 			{
 				All = new[]
@@ -130,6 +192,12 @@ namespace MapExtPDX.EcoShared
 		protected override void OnDestroy()
 		{
 			m_SalesQueue.Dispose();
+#if DEBUG
+			m_WriteDeps.Complete();
+			m_BuyerOutcomes.Dispose();
+			m_FailedShoppingOrigins.Dispose();
+			m_FailedShoppingResources.Dispose();
+#endif
 			base.OnDestroy();
 		}
 
@@ -205,11 +273,20 @@ namespace MapExtPDX.EcoShared
 					m_DynamicShoppingMaxCost = Mod.Instance.Settings.ShoppingMaxCost,
 					m_CompanyShoppingMaxCost = Mod.Instance.Settings.CompanyShoppingMaxCost
 				};
+#if DEBUG
+				jobData.m_BuyerOutcomes = m_BuyerOutcomes;
+				jobData.m_FailedShoppingOrigins = m_FailedShoppingOrigins;
+				jobData.m_FailedShoppingResources = m_FailedShoppingResources;
+#endif
 				Dependency = jobData.ScheduleParallel(m_BuyerQuery,
 					JobHandle.CombineDependencies(Dependency, outJobHandle, jobHandle));
 				m_ResourceSystem.AddPrefabsReader(Dependency);
 				m_EndFrameBarrier.AddJobHandleForProducer(Dependency);
 				m_PathfindSetupSystem.AddQueueWriter(Dependency);
+#if DEBUG
+				// 对齐原版：记录计数写入依赖，读取方（DebugWatch／探针）据此判断计数是否可读
+				m_WriteDeps = JobHandle.CombineDependencies(Dependency, m_WriteDeps);
+#endif
 				JobHandle deps;
 				BuyJob jobData2 = new BuyJob
 				{
@@ -579,6 +656,78 @@ namespace MapExtPDX.EcoShared
 			public float m_DynamicShoppingMaxCost;
 			public float m_CompanyShoppingMaxCost;
 
+#if DEBUG
+			// --- [DEBUG] 原版 1.7.0f 同口径计数 ---
+			// 与原版写法一致：字段标 [ReadOnly]，经缓冲区指针原子自增，并行 Job 内无锁累加
+			[ReadOnly] public NativeArray<int> m_BuyerOutcomes;
+			[ReadOnly] public NativeArray<int> m_FailedShoppingOrigins;
+			[ReadOnly] public NativeArray<int> m_FailedShoppingResources;
+
+			private static unsafe void IncrementSlot(NativeArray<int> array, int index)
+			{
+				Interlocked.Increment(ref UnsafeUtility.ArrayElementAsRef<int>(
+					NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(array), index));
+			}
+
+			private void IncrementOutcome(BuyerOutcome outcome)
+			{
+				IncrementSlot(m_BuyerOutcomes, (int)outcome);
+			}
+
+			/// <summary>[DEBUG] 寻路失败时市民所在位置分类（逐行对照原版 ClassifyShoppingOrigin）。</summary>
+			private FailedShoppingOrigin ClassifyShoppingOrigin(Entity buyerEntity)
+			{
+				Entity home = Entity.Null;
+				if (m_HouseholdMembers.TryGetComponent(buyerEntity, out var member) &&
+				    m_Properties.TryGetComponent(member.m_Household, out var homeRenter))
+				{
+					home = homeRenter.m_Property;
+				}
+
+				if (home == Entity.Null)
+				{
+					return FailedShoppingOrigin.NoHome;
+				}
+
+				if (!m_CurrentBuildings.TryGetComponent(buyerEntity, out var currentBuilding))
+				{
+					return FailedShoppingOrigin.NoCurrentBuilding;
+				}
+
+				Entity current = currentBuilding.m_CurrentBuilding;
+				if (current == home)
+				{
+					return FailedShoppingOrigin.AtHome;
+				}
+
+				if (m_Workers.TryGetComponent(buyerEntity, out var worker))
+				{
+					Entity workplace = m_Properties.TryGetComponent(worker.m_Workplace, out var workRenter)
+						? workRenter.m_Property
+						: worker.m_Workplace;
+					if (current == workplace)
+					{
+						return FailedShoppingOrigin.AtWorkplace;
+					}
+				}
+
+				if (m_OutsideConnections.HasComponent(current))
+				{
+					return FailedShoppingOrigin.AtOutsideConnection;
+				}
+
+				return FailedShoppingOrigin.AtOther;
+			}
+
+			/// <summary>[DEBUG] 记录市民寻路失败的位置与资源（资源槽位 0 = NoResource，与原版一致）。</summary>
+			private void RecordCitizenPathfindFailure(Entity buyerEntity, Resource resource)
+			{
+				IncrementSlot(m_FailedShoppingOrigins, (int)ClassifyShoppingOrigin(buyerEntity));
+				int index = resource != Resource.NoResource ? EconomyUtils.GetResourceIndex(resource) + 1 : 0;
+				IncrementSlot(m_FailedShoppingResources, index);
+			}
+#endif
+
 			public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask,
 				in v128 chunkEnabledMask)
 			{
@@ -676,6 +825,11 @@ namespace MapExtPDX.EcoShared
 								// 虛擬商品分支的症狀；重試負載由 tick 節流閥與 MaxCost 滑塊約束。
 								if (num <= 0 || (!flag2 && num < resourceBuyer.m_AmountNeeded / 2))
 								{
+#if DEBUG
+									IncrementOutcome(citizens.Length > 0
+										? BuyerOutcome.CitizenInsufficientStock
+										: BuyerOutcome.CompanyInsufficientStock);
+#endif
 									RemovePathfindState(unfilteredChunkIndex, entity);
 									continue;
 								}
@@ -711,6 +865,11 @@ namespace MapExtPDX.EcoShared
 							bool flag4 = resourceBuyer.m_AmountNeeded > 0;
 							if (flag4)
 							{
+#if DEBUG
+								IncrementOutcome(citizens.Length > 0
+									? BuyerOutcome.CitizenSuccess
+									: BuyerOutcome.CompanySuccess);
+#endif
 								SalesEvent value = new SalesEvent
 								{
 									m_Amount = resourceBuyer.m_AmountNeeded,
@@ -722,6 +881,13 @@ namespace MapExtPDX.EcoShared
 								};
 								m_SalesQueue.Enqueue(value);
 							}
+#if DEBUG
+							else if (citizens.Length > 0)
+							{
+								// 原版：成交量被预算钳为 0 只计市民
+								IncrementOutcome(BuyerOutcome.CitizenCantAfford);
+							}
+#endif
 
 							// [1.7.0f] 寻路后改为读取寻路前写入的 OnlineShopping 标记，移除旧版随机丢弃门
 							bool flag5 = m_OnlineShoppings.HasComponent(entity);
@@ -760,6 +926,28 @@ namespace MapExtPDX.EcoShared
 							continue;
 						}
 
+#if DEBUG
+						// 目的地既非物业也非外连：负代价为寻路失败，否则为目的地失效（对齐原版 flag7 分支）
+						bool debugPathFailed = pathInformation.m_TotalCost < 0f;
+						if (citizens.Length > 0)
+						{
+							if (debugPathFailed)
+							{
+								IncrementOutcome(BuyerOutcome.CitizenPathfindFailed);
+								RecordCitizenPathfindFailure(entity, resourceBuyer.m_ResourceNeeded);
+							}
+							else
+							{
+								IncrementOutcome(BuyerOutcome.CitizenStaleDestination);
+							}
+						}
+						else
+						{
+							IncrementOutcome(debugPathFailed
+								? BuyerOutcome.CompanyPathfindFailed
+								: BuyerOutcome.CompanyStaleDestination);
+						}
+#endif
 						m_CommandBuffer.RemoveComponent<ResourceBuyer>(unfilteredChunkIndex, entity);
 						RemovePathfindState(unfilteredChunkIndex, entity);
 						if (meetings.IsCreated)
@@ -792,6 +980,9 @@ namespace MapExtPDX.EcoShared
 							m_Flags = flags,
 							m_Distance = 0f
 						};
+#if DEBUG
+						IncrementOutcome(BuyerOutcome.CitizenAtOutsideConnection);
+#endif
 						m_SalesQueue.Enqueue(value3);
 						m_CommandBuffer.RemoveComponent<ResourceBuyer>(unfilteredChunkIndex, entity);
 					}
@@ -862,6 +1053,9 @@ namespace MapExtPDX.EcoShared
 				Entity buyer, Resource resource, int amount, SetupTargetFlags flags, Citizen citizenData,
 				Household householdData, int householdCitizenCount, bool virtualGood, bool onlineShopping)
 			{
+#if DEBUG
+				IncrementOutcome(BuyerOutcome.CitizenSearchStarted);
+#endif
 				// [1.6.0f] 虛擬商品允許以 OC 進口作為賣家（與 ProcessResourceBuyer 的跳過庫存檢查配套）
 				if (virtualGood)
 				{
@@ -1014,6 +1208,9 @@ namespace MapExtPDX.EcoShared
 			private void FindShopForCompany(ArchetypeChunk chunk, int index, Entity buyer, Resource resource,
 				int amount, SetupTargetFlags flags, bool virtualGood)
 			{
+#if DEBUG
+				IncrementOutcome(BuyerOutcome.CompanySearchStarted);
+#endif
 				m_CommandBuffer.AddComponent(index, buyer, in m_PathfindTypes);
 				m_CommandBuffer.SetComponent(index, buyer, new PathInformation
 				{

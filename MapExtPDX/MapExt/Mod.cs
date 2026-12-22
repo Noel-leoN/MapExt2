@@ -250,6 +250,13 @@ namespace MapExtPDX
             // 录制本会话实际已挂的 Dual Harmony 补丁快照并执行 ConflictTargets 单向子集自检
             ModAttributionHelper.CaptureAndVerifySessionPatches();
 
+#if DEBUG
+            // BigCity 0.0／0.5b 计时探针（仅 DEBUG）：独立 Harmony ID，挂在补丁快照之后，不进入上面的自检；
+            // ModsData/MapExt2/PerfProbe.txt 写 Enabled=0 时不挂、不注册采样系统
+            if (MapExt.Tools.BigCityPerfProbe.Install())
+                updateSystem.UpdateAt<MapExt.Tools.BigCityPerfProbeSystem>(SystemUpdatePhase.MainLoop);
+#endif
+
             // === I. 主菜单通知（冲突提醒） ===
             if (disabledGroups.Count > 0)
             {
@@ -499,6 +506,10 @@ namespace MapExtPDX
             // 危害路径：ModManager 在单一 Mod 初始化失败时只 Dispose 该 Mod，
             // 此时此前已载入的 Mod 补丁会被静默清空。
             // （Harmony 2.2.2 無 UnpatchSelf，傳自身 id 是唯一手段。）
+#if DEBUG
+            // 计时探针用自己的 Harmony ID，同样只按自身 id 撤下
+            MapExt.Tools.BigCityPerfProbe.Uninstall();
+#endif
             _globalPatcher?.UnpatchAll(HarmonyIdGlobal);
             _modePatcher?.UnpatchAll(HarmonyIdModes);
             _globalPatcher = null;
