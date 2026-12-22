@@ -35,7 +35,8 @@ namespace MapExtPDX.MapExt.Tools
     ///
     /// <para><b>分段</b>：以读档完成时的模拟帧为基准，每 16384 帧（1/16 天，约 1.5 游戏小时）一个窗口；
     /// 窗口按 PerfProbe.txt 的 WarmupDays／SampleDays 归入预热段、采样段与之后的追加段，
-    /// 采样段结束时自动暂停一次（AutoPause=0 可关）。只在模拟帧前进时采样，暂停期间不计。</para>
+    /// 采样段结束时自动暂停一次（AutoPause=0 可关）。窗口与商业采样按模拟帧推进；运行时间与寻路状态
+    /// 在未暂停的每个画面帧都计，寻路状态按时间计权，模拟被寻路卡住的时间因此也算在内。暂停期间不计。</para>
     ///
     /// <para><b>每个窗口输出</b>：<see cref="BigCityPerfProbe"/> 各目标的耗时与事件归因、step 62／126 未完成率、
     /// 寻路待处理数与帧余量、购物计数差值、商业税收与商业需求；第 1 个窗口另附读档后前几次 W 事件耗时与地价统计。
@@ -110,6 +111,10 @@ namespace MapExtPDX.MapExt.Tools
         private uint m_LastFrame;
         private uint m_LastEconomySlot;
         private long m_LastUpdateTicks;
+
+        /// <summary>上次更新时的寻路状态，按到本次更新为止的时间计权。</summary>
+        private PathfindSample m_LastSample;
+
         private int m_CompletedWindows;
         private int m_PeriodFirstWindow;
         private string m_FilePath;
@@ -196,14 +201,21 @@ namespace MapExtPDX.MapExt.Tools
                 m_LastUpdateTicks = now;
 
                 uint frame = m_SimulationSystem.frameIndex;
-                if (frame != m_LastFrame)
+                uint advanced = unchecked(frame - m_LastFrame);
+                m_LastFrame = frame;
+
+                // 不能只在模拟帧前进时计：寻路卡住时画面照常刷新、模拟帧不动，会漏掉这段时间并高估实际倍速
+                if (m_LastSample.Running || advanced != 0)
                 {
-                    uint advanced = unchecked(frame - m_LastFrame);
-                    m_LastFrame = frame;
                     m_WindowRun.Advance(advanced, elapsed);
                     m_PeriodRun.Advance(advanced, elapsed);
-                    SamplePathfind(frame);
+                    AddPathfind(m_LastSample, elapsed);
+                }
 
+                m_LastSample = TakePathfindSample(frame);
+
+                if (advanced != 0)
+                {
                     uint relative = unchecked(frame - m_BaseFrame);
                     uint economySlot = relative / kEconomySampleFrames;
                     if (economySlot != m_LastEconomySlot)
@@ -260,6 +272,7 @@ namespace MapExtPDX.MapExt.Tools
             m_BaseFrame = m_SimulationSystem.frameIndex;
             m_LastFrame = m_BaseFrame;
             m_LastUpdateTicks = Stopwatch.GetTimestamp();
+            m_LastSample = TakePathfindSample(m_BaseFrame);
             m_LastEconomySlot = 0;
             m_CompletedWindows = 0;
             m_PeriodFirstWindow = 1;
@@ -311,18 +324,29 @@ namespace MapExtPDX.MapExt.Tools
                 ModLog.Info(Tag, $"探针已停止（{reason}），未结束的窗口不输出");
         }
 
-        /// <summary>寻路待处理数与帧余量，口径同开发者菜单（Pending queries、Simulation frame margin）。</summary>
-        private void SamplePathfind(uint frame)
+        /// <summary>
+        /// 寻路待处理数与帧余量，口径同开发者菜单（Pending queries、Simulation frame margin）。
+        /// 本系统在 MainLoop，早于同一画面帧 LateUpdate 的 SimulationSystem，读到的就是它决定步数时用的状态。
+        /// </summary>
+        private PathfindSample TakePathfindSample(uint frame)
         {
-            int pending = m_PathfindResultSystem.pendingRequestCount;
             uint pendingFrame = m_PathfindResultSystem.pendingSimulationFrame;
             bool infinite = pendingFrame == uint.MaxValue;
-            long margin = infinite ? long.MaxValue : (long)pendingFrame - frame - 1;
+            return new PathfindSample
+            {
+                Running = m_SimulationSystem.selectedSpeed > 0f,
+                Pending = m_PathfindResultSystem.pendingRequestCount,
+                Infinite = infinite,
+                Margin = infinite ? long.MaxValue : (long)pendingFrame - frame - 1,
+                Hour = math.clamp((int)(24f * m_TimeSystem.normalizedTime), 0, 23),
+            };
+        }
 
-            m_WindowPathfind.Add(pending, infinite, margin);
-            m_PeriodPathfind.Add(pending, infinite, margin);
-            int hour = math.clamp((int)(24f * m_TimeSystem.normalizedTime), 0, 23);
-            m_PeriodHourly[hour].Add(pending, infinite, margin);
+        private void AddPathfind(in PathfindSample sample, long ticks)
+        {
+            m_WindowPathfind.Add(sample, ticks);
+            m_PeriodPathfind.Add(sample, ticks);
+            m_PeriodHourly[sample.Hour].Add(sample, ticks);
         }
 
         /// <summary>商业税收（CityServiceBudgetSystem 的日估算值）与商业需求。</summary>
@@ -491,8 +515,8 @@ namespace MapExtPDX.MapExt.Tools
 
         private static string PathfindLine(PathfindStats s)
         {
-            if (s.Samples == 0) return "寻路: 无样本";
-            return Invariant($"寻路: 待处理均值 {s.PendingSum / s.Samples:F0}，峰值 {s.PendingMax}｜帧余量 <48 占 {Percent(s.Low, s.Samples)}（其中阻塞 {Percent(s.Blocking, s.Samples)}）｜无限 {Percent(s.Infinite, s.Samples)}｜样本 {s.Samples}");
+            if (s.Ticks == 0) return "寻路: 无样本";
+            return Invariant($"寻路（按时间计权）: 待处理均值 {s.PendingMean:F0}，峰值 {s.PendingMax}｜帧余量 <48 占 {Percent(s.LowTicks, s.Ticks)}（其中阻塞 {Percent(s.BlockingTicks, s.Ticks)}）｜无限 {Percent(s.InfiniteTicks, s.Ticks)}｜画面帧 {s.Samples}");
         }
 
         /// <summary>按游戏小时分组的寻路曲线，每行 8 小时，每项为 均值/峰值/余量&lt;48 占比。</summary>
@@ -504,9 +528,9 @@ namespace MapExtPDX.MapExt.Tools
                 for (int h = start; h < start + 8; h++)
                 {
                     PathfindStats s = m_PeriodHourly[h];
-                    sb.Append(s.Samples == 0
+                    sb.Append(s.Ticks == 0
                         ? Invariant($"｜{h:00} -")
-                        : Invariant($"｜{h:00} {s.PendingSum / s.Samples:F0}/{s.PendingMax}/{Percent(s.Low, s.Samples)}"));
+                        : Invariant($"｜{h:00} {s.PendingMean:F0}/{s.PendingMax}/{Percent(s.LowTicks, s.Ticks)}"));
                 }
 
                 lines.Add(sb.ToString());
@@ -821,7 +845,7 @@ namespace MapExtPDX.MapExt.Tools
             return string.Join(" / ", parts);
         }
 
-        private static string Percent(int part, int total) =>
+        private static string Percent(long part, long total) =>
             total > 0 ? Invariant($"{100.0 * part / total:F1}%") : "-";
 
         private static string FormatPopulation(int population) =>
@@ -898,39 +922,54 @@ namespace MapExtPDX.MapExt.Tools
             }
         }
 
-        /// <summary>寻路待处理数与帧余量的累计。</summary>
+        /// <summary>一次更新时的寻路状态。</summary>
+        private struct PathfindSample
+        {
+            public bool Running;
+            public int Pending;
+            public bool Infinite;
+            public long Margin;
+            public int Hour;
+        }
+
+        /// <summary>寻路待处理数与帧余量的累计，按真实时间计权（只有峰值取单次最大）。</summary>
         private sealed class PathfindStats
         {
             public int Samples;
-            public double PendingSum;
+            public long Ticks;
             public int PendingMax;
-            public int Low;
-            public int Blocking;
-            public int Infinite;
+            public long LowTicks;
+            public long BlockingTicks;
+            public long InfiniteTicks;
+            private double m_PendingTicks;
 
-            public void Add(int pending, bool infinite, long margin)
+            public double PendingMean => Ticks > 0 ? m_PendingTicks / Ticks : 0;
+
+            public void Add(in PathfindSample sample, long ticks)
             {
                 Samples++;
-                PendingSum += pending;
-                if (pending > PendingMax) PendingMax = pending;
-                if (infinite)
+                Ticks += ticks;
+                m_PendingTicks += (double)sample.Pending * ticks;
+                if (sample.Pending > PendingMax) PendingMax = sample.Pending;
+                if (sample.Infinite)
                 {
-                    Infinite++;
+                    InfiniteTicks += ticks;
                     return;
                 }
 
-                if (margin < kSlowdownMargin) Low++;
-                if (margin <= 0) Blocking++;
+                if (sample.Margin < kSlowdownMargin) LowTicks += ticks;
+                if (sample.Margin <= 0) BlockingTicks += ticks;
             }
 
             public void Reset()
             {
                 Samples = 0;
-                PendingSum = 0;
+                Ticks = 0;
                 PendingMax = 0;
-                Low = 0;
-                Blocking = 0;
-                Infinite = 0;
+                LowTicks = 0;
+                BlockingTicks = 0;
+                InfiniteTicks = 0;
+                m_PendingTicks = 0;
             }
         }
 
