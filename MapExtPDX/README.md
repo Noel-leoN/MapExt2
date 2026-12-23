@@ -1,11 +1,11 @@
 # Map Extended Mod (28/43/57 km + vanilla) — Economy Rework, In-Game Tools and Performance
 
-> **🧰 Recommended Companion App — MapExTools (Optional):** A free, open-source Windows app to edit all 64 MapExt settings offline (MapEx settings), switch modes and local playsets, enable or disable playset mods, run conflict pre-checks and manual mod anomaly checks, skip the Paradox Launcher, read logs, inspect or rename local saves, edit local map text, and view heightmaps. Not bundled here — download from [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases) (or via the GitHub icon on this page).
+> **🧰 Recommended Companion App — MapExTools (Optional):** A free, open-source Windows app. Change all 64 MapExt settings without starting the game, switch map sizes and playsets, turn playset mods on or off, check for mod conflicts and anomalies, start the game without the Paradox Launcher, read logs, manage local saves and maps, and view heightmaps. It is a separate download: get it from [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases) or via the GitHub icon on this page.
 
 * **Extended Maps:** 57km (default), 28km, an experimental 43km mode, and a 114km mode (not recommended), alongside the vanilla 14km size.
-* **Economy and Performance:** Reworked demand, job and home search, and consumption to ease pathfinding load at large populations, adjustable in game.
-* **In-Game Tools:** HUD dashboard (stats, rent/pathfinding sliders, and water tools), through-traffic and pet controls, and heightmap export.
-* **Safeguards:** Color-coded size badges in Load, Save, and New Game menus plus a single-line status banner in Load and New Game details, mismatch load blocking (with deferred-load save-lock fallback), and startup/runtime conflict detection.
+* **Economy and Performance:** Reworked demand, job search, home search and shopping that ease the pathfinding load in large cities. Most of it can be adjusted in game.
+* **In-Game Tools:** HUD dashboard (city statistics, rent and pathfinding sliders, water tools), through-traffic and pet controls, and heightmap export.
+* **Safeguards:** Colored size badges in the Load, Save and New Game menus, a check that stops maps and saves of the wrong size before they load, and warnings about conflicting mods.
 * **Map Extension Conversion (Optional):** Move a vanilla 14km city or map to 28km or 57km, or a 28km city to 57km.
 
 ---
@@ -20,35 +20,35 @@ The normal way to play is to start a new city on a map built for your chosen siz
 
 1. In the **Main Menu**, open Options -> 🅼 MapExt -> **MapSize** tab, and pick the size under **"► Map Size Mode"**.
 2. Click **"► Apply Changes"**.
-3. **Completely restart the game.** MapExt applies the map size only once, at startup — until you restart, this session keeps running in the current mode, and saves made for the new mode cannot be loaded.
+3. **Completely restart the game.** The map size is only applied at startup. Until you restart, the game keeps running in the current mode and cannot load saves made for the new one.
 4. After restarting, load a map built for that size and start your city.
 
 Maps for each size can be made yourself (see "Making a 1:1 Map" below) or subscribed from other players.
 
-> **⚠️ Sizes must match:** If a map does not match the active mode, terrain is sampled at the wrong scale. Normal loads check beforehand and block mismatches; if deferred mod loading enters a city first, MapExt warns, pauses, and blocks saving until you return to the main menu.
+> **⚠️ Sizes must match:** Terrain is distorted when a map is loaded in the wrong mode, so MapExt stops mismatched maps and saves before they load. If one still opens because the game loaded its mods late, MapExt warns you, pauses the game and blocks saving until you return to the main menu.
 
 ---
 
 ## 🗺️ Map Extension Conversion (Optional)
 
-Expands a city or vanilla map to 28km or 57km (43km/114km unsupported). The original area stays centered 1:1 while DEM drops to fit the fixed `4096x4096` heightmap; the outer area reuses and edge-blends the existing worldmap (then removes the separate backdrop layer):
+Expands a city or vanilla map to 28km or 57km (43km and 114km are not supported). The original area stays in the center at its real size. The heightmap is always `4096x4096`, so terrain detail (DEM) gets coarser. The new outer area is built from the existing background terrain (worldmap) and blended at the seams; the separate background layer is then removed:
 
-* **14km → 28km:** Center 1/2 width, **DEM 3.5m → 7m**; upsamples the **center 28km** (50% width) of the vanilla 57km worldmap.
-* **14km → 57km:** Center 1/4 width, **DEM 3.5m → 14m**; reuses the **full 57km worldmap** (100%).
-* **28km save → 57km:** Center 1/2 width, **DEM 7m → 14m**; upsamples the **center 57km** of the worldmap (50% width on a 114km backdrop), or uses flat land with straight sea channels if missing/too small.
+* **14km → 28km:** The original area takes up the middle half of the width, **DEM 3.5m → 7m**. The rest comes from the **center 28km** of the vanilla 57km worldmap.
+* **14km → 57km:** The original area takes up the middle quarter, **DEM 3.5m → 14m**. The rest uses the **full 57km worldmap**.
+* **28km save → 57km:** The original area takes up the middle half, **DEM 7m → 14m**. The rest comes from the **center 57km** of the worldmap; if there is none or it is too small, the outer area is flat with straight channels to the sea.
 
-Converted saves unlock all 529 tiles; converted vanilla maps start with the central 9 tiles (author starts not kept). Originals are untouched; output saves as `{Name}_MapExt{Mode}`.
+Converted saves have all 529 tiles unlocked. New cities on converted vanilla maps start with the central 9 tiles; the map author's starting tiles are not kept. Your original file is never changed; the result is saved as `{Name}_MapExt{Mode}`.
 
 ### 🛠️ Steps
 
 1. In the **Main Menu**, open Options -> 🅼 MapExt -> **MapSize**, choose 28km or 57km, click **"► Apply Changes"**, and **restart**.
 2. Enable **"⚠ Map Extension Conversion (Experimental)"** in **MapSize**.
 3. **Load** the save or start a new city on a vanilla map.
-4. Click **"Extend and Load"** (**"Extend and Start"** for a new city). The mod builds the terrain above (flat periphery if a vanilla source lacks a worldmap), keeps central resources and groundwater (plus ground/air pollution and soil water for 28km saves), clears vehicles and residents from saves, resets water to sea level, and saves a copy.
-5. **Restart the game** before playing the new save so the water simulation and map bounds initialize cleanly.
+4. Click **"Extend and Load"** (**"Extend and Start"** for a new city). MapExt builds the new terrain (flat around the edges if a vanilla map has no worldmap), keeps natural resources and groundwater in the center (28km saves also keep pollution and soil water), removes vehicles and residents from saves, resets water to sea level, and saves a copy.
+5. **Restart the game** before playing the new save, so that water and map borders start up correctly.
 6. After restarting:
-   * **Outside Connections** stay at the old border, so trade and immigration continue. Add edge connections via developer mode (`--developerMode`, press Home in game to place objects) or a compatible mod. Do not remove all old connections — leaving none crashes the game when companies export goods.
-   * **Water Sources and Sea Level:** Existing water sources are kept (legacy river, lake, and sea sources are converted; legacy constant sea sources are replaced by the sea level), and the completion message notes any removed source. See **Water Tools** below if you need to tune sea level or add sources.
+   * **Outside Connections** stay at the old border, so trade and immigration continue. To add connections at the new edge, use developer mode (`--developerMode`, press Home in game to place objects) or a suitable mod. Do not remove every old connection: with none left, the game crashes when companies export goods.
+   * **Water Sources and Sea Level:** Existing water sources are kept. Old-style river, lake and sea sources are converted, and old constant sea sources are replaced by the sea level. If a source had to be removed, the completion message says so. To adjust the sea level later, see **Water Tools** below.
 
 > **Without conversion:** If the option is off or you choose "Continue Anyway", a new city on a vanilla map is stretched to the selected size — slopes become flatter and natural resources are randomly generated.
 
@@ -56,8 +56,8 @@ Converted saves unlock all 529 tiles; converted vanilla maps start with the cent
 
 ## ⚠️ Important: Read Before Use
 
-* **Use at Your Own Risk:** This mod makes deep modifications to core game simulation systems.
-* **Mod Compatibility:** Mods that also rework the economy or pathfinding may change the same systems. MapExt detects known ones at startup and disables its overlapping feature groups for that session, and continues reporting overlapping systems or Harmony patches after loading and during play.
+* **Use at Your Own Risk:** This mod changes many of the game's core simulation systems.
+* **Mod Compatibility:** Other mods that rework the economy or pathfinding may change the same systems. When MapExt recognizes one at startup, it turns off its own overlapping features for that session. It also reports other overlaps after loading and while you play.
 * **Backup Saves Frequently:** Always use "Save As" to keep backups. Never overwrite a MapExt save if the mod fails to load or is uninstalled.
 * **Hardware Requirements:** 10GB+ VRAM recommended for extended maps. If you run out of memory during loading, reduce custom assets.
 
@@ -71,21 +71,21 @@ Converted saves unlock all 529 tiles; converted vanilla maps start with the cent
 * **28km:** 2x2 (DEM-7m)
 * **114km (Not Recommended):** 8x8 (DEM-28m)
 * **14km:** Vanilla 1x1 (DEM-3.5m)
-* **Map Tiles:** Fixed at the vanilla 529-tile grid — each tile scales up with the map size rather than the tile count multiplying.
-* **Terrain Precision:** Terrain sampling resolution decreases as map size increases. Coastlines on larger sizes exhibit noticeable jagged edges.
+* **Map Tiles:** Always the vanilla 529 tiles. On bigger maps each tile is bigger; there are not more of them.
+* **Terrain Detail:** DEM is the distance between two terrain height points. The bigger the map, the coarser the terrain; coastlines look visibly jagged on the larger sizes.
 
 ### 💡 Economy and Simulation
-* **Demand Algorithm Rework:** Converts vanilla RCI demand to percentage-based scaling, normalizes industrial labor metrics, and stabilizes household rent affordability evaluations.
-* **Pathfinding Distance Control:** Configurable maximum pathfinding cost per travel purpose (shopping, company procurement, leisure, job search, home search, hospital/crime, and four school levels), candidate caps for home and company procurement searches, and per-cycle limits for job search, home search, and pathfinding requests.
-* **NoDogs 2.0:** Three independent checkboxes (`Disable OnStreet`, `Prevent New Generation`, and `Purge All Existing`; press **► Apply NoDogs Settings** to apply), plus on-demand counting via **Refresh Pet Count**.
-* **No Through-Traffic:** Disables through-traffic vehicle spawning to reduce transit routing pressure.
+* **Demand Rework:** Residential, commercial and industrial demand scales with the size of your city instead of using fixed numbers, so it keeps working in large cities. How households judge whether they can afford their rent is adjusted as well.
+* **Travel Limits:** Set the maximum pathfinding cost (how far a trip may go) for shopping, company deliveries, leisure, job search, home search, hospital/crime and four school levels. You can also limit how many homes or suppliers are compared, and how many job, home and pathfinding requests are handled at a time.
+* **NoDogs 2.0:** Keep pets off the streets (`Disable OnStreet`), stop new ones from appearing (`Prevent New Generation`) or remove all existing ones (`Purge All Existing`), then press **► Apply NoDogs Settings**. **Refresh Pet Count** shows how many pets there are.
+* **No Through-Traffic:** Stops through traffic from spawning, which reduces congestion and pathfinding.
 
 ### 🛠️ In-Game Tools and Performance
-* **HUD Dashboard:** Click **MAP/EXT** on the in-game HUD for city statistics, rent control, pathfinding sliders, and water tools. Stops collecting statistics when closed (near-zero overhead).
-* **Heightmap Export:** Export the current city terrain from the Debug tab as a 16-bit grayscale PNG, mapped 1:1 for direct import into the Map Editor. Five orientations (Native, flip vertical, flip horizontal, rotate 180, or all four at once) plus optional raw output.
-* **Water Tools:** Sea level adjustment (down to 0.1m slider step, with direct numeric input), apply and lock, flow speed control, and water simulation reset. Pair with **Water Features** to place new water sources or fill water quickly.
-* **Disable World Backdrop Map:** Main Menu only and mutually exclusive with Map Extension Conversion. Prevents loading the background world heightmap on saves to reduce GPU and VRAM overhead. **Saving while enabled permanently discards background worldmap data.**
-* **Terrain-Water Optimization:** GPU buffer pre-allocation, distant terrain throttling, and water/snow simulation optimization.
+* **HUD Dashboard:** Click **MAP/EXT** on the in-game HUD for city statistics, rent control, pathfinding sliders and water tools. Statistics are only collected while the panel is open.
+* **Heightmap Export:** Save the current city's terrain from the Debug tab as a 16-bit grayscale PNG that the Map Editor can import directly at 1:1. Pick an orientation (Native, flip vertical, flip horizontal, rotate 180, or all four at once) and save a RAW file as well if you need it.
+* **Water Tools:** Adjust the sea level in steps as small as 0.1m or type a value, apply or lock it, change the water speed, and reset the water simulation. To place new water sources or fill water quickly, use the **Water Features** mod.
+* **Disable World Backdrop Map:** Loads saves without the terrain beyond the map border, which saves GPU time and VRAM. Main Menu only, and not together with Map Extension Conversion. **If you save while it is on, that background terrain is permanently lost from the save.**
+* **Terrain and Water Performance:** Options to update distant terrain and water less often, freeze water while the game is paused, and skip snow simulation when there is no snow.
 
 ---
 
@@ -100,8 +100,8 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 * **57km:** Heightmap 57,344m / Worldmap 229,376m
 * **114km:** Heightmap 114,688m / Worldmap 458,752m
 
-* **Format:** Native `4096x4096` 16-bit grayscale or RGBA PNG/TIFF recommended; sizes up to `8192x8192` are automatically bilinearly resampled to `4096x4096`.
-* **Tip:** Importing a Worldmap is not recommended — it is purely visual and adds extra rendering and VRAM overhead (the mod shows a confirmation warning on import).
+* **Format:** 16-bit grayscale or RGBA PNG/TIFF, ideally `4096x4096`. Other sizes up to `8192x8192` are resized to `4096x4096` automatically.
+* **Tip:** Importing a worldmap is not recommended: it is only visual and costs extra rendering time and VRAM. The mod asks you to confirm before importing one.
 
 ### 📂 Useful Directory Paths
 
@@ -130,8 +130,8 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 ## 🔍 Known Issues and Tips
 
-* **Pathfinding Overhead at Large Populations:** Above 200k-500k population, pathfinding volume rises sharply. Mod optimizations help mitigate lag, but hardware limits still apply.
-* **Map Edge Floating-Point Precision:** Near extreme map edges, floating-point precision limits may cause terrain artifacts and simulation inaccuracies. Keep core urban zones toward the center.
+* **Large Populations:** Pathfinding grows sharply above roughly 200k-500k residents. MapExt eases the lag, but your hardware still sets the limit.
+* **Map Edges:** Very far from the map center, rounding errors can cause terrain glitches and inaccurate simulation. Keep the main city near the center.
 * **Clear Mod Cache:** After a crash, open **Skyve** and click "Clear Mod Cache" to prevent potential save issues on next load.
 
 ---
@@ -147,55 +147,55 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 # 地图尺寸扩展模组（28/43/57 km 及原版尺寸）— 经济改良、游戏内工具与性能优化
 
-> **🧰 推荐配套工具 — MapExTools（可选）**：免费开源的独立 Windows 程序——游戏关闭时可一站式编辑 64 项 MapExt 设置（MapEx 设置）、切换模式与本地播放集、启停播放集模组、执行冲突预检与手动异常模组检查、跳过启动器直启游戏、诊断日志、检视或重命名本地存档、编辑本地地图文案及查看高度图。不在本模组包内，请前往 [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases)（或点击本页右侧 GitHub 图标）下载。
+> **🧰 推荐配套工具 — MapExTools（可选）**：免费开源的 Windows 程序。不进游戏就能修改全部 64 项 MapExt 设置、切换地图尺寸和播放集、开关播放集里的模组、检查模组冲突与异常、跳过 Paradox 启动器进游戏、查看日志、管理本地存档与地图、查看高度图。需要单独下载：前往 [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases)，或点击本页右侧的 GitHub 图标。
 
-* **更大的地图**：57km（默认）、28km、43km（实验性）与 114km（不推荐）模式，也可使用原版 14km 尺寸获得其他优化。
-* **经济与性能**：改写需求、求职找房与消费逻辑，缓解大人口规模下的寻路负担，可在游戏内调整。
-* **游戏内工具**：HUD 仪表盘（统计、租金与寻路滑块及水体工具）、过境交通与宠物控制，以及高度图导出。
-* **防错与菜单提示**：在读档、存盘与开新城界面显示按结果着色的尺寸徽标，并在读档与开新城详情区显示单行状态横幅；载入前拦截尺寸不符项（推迟加载时暂停并锁存），支持启动与运行期冲突检测。
+* **更大的地图**：57km（默认）、28km、43km（实验性）和 114km（不推荐）；也可以保留原版 14km 尺寸，只用其他功能。
+* **经济与性能**：重做了需求、求职、找房与购物，减轻大城市的寻路负担，多数参数可以在游戏里调整。
+* **游戏内工具**：HUD 仪表盘（城市统计、租金与寻路滑块、水体工具）、过境交通与宠物控制、高度图导出。
+* **防止读错尺寸**：读档、存档和开新城界面用颜色标出地图尺寸，尺寸不符的地图和存档会在载入前拦下，遇到冲突的模组会提醒你。
 * **地图扩展转换（可选）**：把原版 14km 城市或地图扩展至 28km / 57km，或把 28km 城市扩展至 57km。
 
 ---
 
 ## 🚀 开始使用
 
-本模组的主线用法是**在大地图上从零建城**：载入一张对应尺寸的地图即可开始。
+最常见的玩法是**在大地图上从头建一座新城**：选一张对应尺寸的地图就能开始。
 
-**沿用 57km（默认模式）**：无需任何设置，直接载入 57km 地图开始建城。
+**使用 57km（默认）**：不用改任何设置，直接载入 57km 地图开始建城。
 
 **改用其他尺寸**（28km / 43km / 114km / 原版 14km）：
 
 1. 在**主菜单**打开 选项 -> 🅜 大地图 -> **地图尺寸** 标签页，用 **“► 地图尺寸模式”** 选择目标尺寸。
 2. 点击 **“► 应用设置”** 应用。
-3. **完全重启游戏。** MapExt 只在启动时应用一次地图尺寸——重启之前，本次游戏仍按当前模式运行，为新模式制作的存档也无法加载。
+3. **完全退出并重启游戏。** 地图尺寸只在启动时应用。重启之前，游戏仍按当前尺寸运行，也读不了新尺寸的存档。
 4. 重启后载入一张**与所选尺寸相符**的地图，即可开始建城。
 
 各尺寸的地图可以自己制作（见下方“制作 1:1 地图”），也可以订阅其他玩家发布的对应尺寸地图。
 
-> **⚠️ 尺寸必须匹配**：地图与所选模式的尺寸不一致时，地形会按错误比例采样。常规读档、继续、开新城与快速读档均会在载入前拦下不符项；若推迟加载模组导致先进入城市，MapExt 会在载入后弹窗暂停并在返回主菜单前阻止保存。
+> **⚠️ 尺寸必须匹配**：用错尺寸时地形会变形，所以 MapExt 会在载入前拦下尺寸不符的地图和存档。如果因为游戏推迟加载模组而先进了城，MapExt 会弹窗提醒、暂停游戏，并在你回到主菜单前禁止保存。
 
 ---
 
 ## 🗺️ 地图扩展转换（可选）
 
-将已有城市或原版地图扩展至 28km 或 57km（不支持 43km / 114km）。原区域 1:1 居中保留，因高度图固定 `4096x4096`，DEM 精度按目标尺寸降低；外围复用原有背景世界地图（Worldmap）校准高度并平滑边缘，转换后移除旧背景层：
+把已有城市或原版地图扩展到 28km 或 57km（不支持 43km 和 114km）。原来的区域按真实大小放在正中央。高度图始终是 `4096x4096`，所以地图变大后，地形精度（DEM）会降低。新增的外围用原有的背景世界地图（Worldmap）补齐并平滑接缝，之后移除单独的背景层：
 
-* **14km 原版存档／地图 → 28km**：嵌入中心 1/2 边长，**DEM 3.5m → 7m**；裁取原 57km 背景**中心 28km（边长 50%）**上采样填充。
-* **14km 原版存档／地图 → 57km**：嵌入中心 1/4 边长，**DEM 3.5m → 14m**；**完整复用整张 57km 背景（100%）**。
-* **28km 存档 → 57km**：嵌入中心 1/2 边长，**DEM 7m → 14m**；裁取背景**中心 57km（标准 114km 背景的边长 50%）**上采样填充，缺失或覆盖不足时改用平地并开出直水道。
+* **14km 原版存档／地图 → 28km**：原区域占中央一半边长，**DEM 3.5m → 7m**；外围取自原版 57km 背景的**中心 28km**。
+* **14km 原版存档／地图 → 57km**：原区域占中央四分之一边长，**DEM 3.5m → 14m**；外围使用**整张 57km 背景**。
+* **28km 存档 → 57km**：原区域占中央一半边长，**DEM 7m → 14m**；外围取自背景的**中心 57km**，没有背景或背景不够大时为平地，并开出通往外海的直水道。
 
-存档转换解锁全部 529 块瓦片，原版地图开新城仅解锁中央 9 块（不保留作者起始瓦片）。原文件不变，另存为 `{名称}_MapExt{模式}`。
+转换后的存档会解锁全部 529 块地图分块；用原版地图开的新城只解锁中央 9 块，不保留地图作者设定的起始分块。原文件不会改动，结果另存为 `{名称}_MapExt{模式}`。
 
 ### 🛠️ 操作步骤
 
 1. 在**主菜单**打开 选项 -> 🅜 大地图 -> **地图尺寸** 标签页，选择目标模式（28km 或 57km），点击 **“► 应用设置”**，然后**完全重启游戏**。
 2. 在“地图尺寸”标签页开启 **“⚠ 地图扩展转换（实验性）”**。
 3. **加载**存档，或用原版地图开新城。
-4. 点击 **“扩展并加载”**（开新城为 **“扩展并开始”**）。模组按上述规则合成扩展地形（原版来源若无背景世界地图则以平地填充），在中央保留自然资源与地下水（28km 存档另保留地面与空气污染及土壤水），清除存档中的车辆与居民，将水体重置到海平面，并另存新档。
-5. **再次完全重启游戏**后再游玩新存档，以便水体模拟与地图边界重新初始化。
+4. 点击 **“扩展并加载”**（开新城为 **“扩展并开始”**）。MapExt 会按上面的规则生成地形（原版地图没有背景世界地图时，外围用平地补齐），保留中央的自然资源和地下水（28km 存档还会保留污染和土壤水），清除存档里的车辆与居民，把水位重置到海平面，然后另存一份。
+5. **再次完全重启游戏**后再玩新存档，让水体和地图边界正常初始化。
 6. 重启后：
    * **外部连接**保留在原边界，贸易与迁入照常。若想让车流从新边缘进出，可用开发者模式（`--developerMode`，游戏内按 Home 键摆放物件）或相关模组添加。请勿删光旧的外部连接：一个都不剩时，公司出口货物会导致闪退。
-   * **水源与海平面**：原有水源会保留（旧版河、湖、海水水源会换算，旧式恒定海源由海平面取代）；若有水源不得不删除，完成提示会说明。后续调整见下方 **水体工具**。
+   * **水源与海平面**：原有水源会保留。旧版的河、湖、海水水源会自动换算，旧版恒定海源改由海平面代替；如果有水源不得不删除，完成提示里会说明。之后想调整海平面，见下方 **水体工具**。
 
 > **不转换时**：选项关闭或选择“仍要继续”时，用原版地图开的新城会按所选尺寸拉伸——坡度变缓，自然资源随机生成。
 
@@ -203,9 +203,9 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 ## ⚠️ 必读注意事项
 
-* **风险自负**：本模组深度修改游戏底层模拟系统。
-* **模组兼容性**：同样改动经济或寻路的模组可能替换相同系统。本模组启动时会识别已知冲突模组并停用重叠的功能分组，进城后与运行期间也会持续诊断并提示系统或 Harmony 重叠。
-* **勤备份存档**：务必使用“另存为”保存副本。切勿在模组未生效或卸载后覆盖 MapExt 存档。
+* **风险自负**：本模组改动了游戏的许多核心模拟系统。
+* **模组兼容性**：其他改动经济或寻路的模组可能与 MapExt 改到同一个系统。启动时识别出这类模组，MapExt 会在本次游戏中关闭自己重叠的功能；进城后和游戏过程中发现其他重叠，也会提示你。
+* **勤备份存档**：多用“另存为”保留副本。模组没有正常加载或已经卸载时，千万不要覆盖 MapExt 存档。
 * **硬件要求**：扩展地图建议显存 10GB 以上。若加载时遇到显存不足，请精简自定义资产。
 
 ---
@@ -218,21 +218,21 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 * **28km**：2x2（DEM-7m）
 * **114km（不推荐）**：8x8（DEM-28m）
 * **14km**：原版 1x1（DEM-3.5m）
-* **地图瓦片**：固定为原版 529 格地图网格——每块瓦片随地图尺寸等比放大，而非数量增殖。
-* **地形精度**：地图尺寸越大，地形采样精度相对降低。大尺寸边缘海岸线存在较多锯齿。
+* **地图分块**：始终是原版的 529 块。地图越大，每块越大，数量不变。
+* **地形精度**：DEM 是相邻两个高度点的间距。地图越大，地形越粗，大尺寸地图的海岸线会有明显锯齿。
 
 ### 💡 经济与模拟
-* **需求算法调整**：将原版 RCI 需求改为百分比制，标准化工业劳动力指标，并调整家庭租金承受力评估机制。
-* **寻路距离控制**：按出行目的（购物、企业采购、休闲、求职、找房、就医/犯罪及四级就学）配置最大寻路成本上限，支持限制找房与企业采购候选数量，以及每轮求职、找房与寻路请求处理上限。
-* **NoDogs 2.0**：3 个独立复选框（`禁止外出`、`阻止新生成`、`清除所有存量`，点击 **► 应用 NoDogs 设置** 生效），另可通过 **刷新宠物统计** 手动统计当前逻辑宠物数。
-* **过境交通控制**：禁止过境交通车辆生成，降低道路寻路计算量。
+* **需求重做**：住宅、商业和工业需求随城市规模按比例计算，不再用固定数值，大城市里也能正常起作用；家庭判断租金是否付得起的方式也做了调整。
+* **出行距离上限**：分别设置购物、企业采购、休闲、求职、找房、就医/犯罪和四级学校的最高寻路成本（也就是最远能走多远）；还可以限制找房和企业采购时比较多少个候选，以及每轮处理多少求职、找房和寻路请求。
+* **NoDogs 2.0**：三个独立选项：`禁止外出`、`阻止新生成`、`清除所有存量`，点击 **► 应用 NoDogs 设置** 生效；**刷新宠物统计** 可以查看当前有多少宠物。
+* **过境交通控制**：不再生成过境车辆，减少拥堵和寻路计算。
 
 ### 🛠️ 游戏内工具与性能
-* **HUD 仪表盘**：点击游戏内 HUD 的 **MAP/EXT** 按钮展开面板，包含城市统计、租金调控、寻路滑块与水体工具；关闭统计面板时停止数据采集（几乎零开销）。
-* **高度图导出**：在 **开发者选项** 中可将当前城市地形导出为 16-bit 灰度 PNG 高度图，像素与高度 1:1 映射，可直接导入地图编辑器。提供五种方位（Native、垂直翻转、水平翻转、旋转 180、一次输出全部四份），并可另存原始 RAW。
-* **水体工具**：海平面调节（最低 0.1m 滑块步进，支持直接输入数值）、应用与锁定、流速调节及水体重置；如需放置新水源或快速注水，请配合 **Water Features**。
-* **禁用背景世界地图**：仅主菜单可见，且与“地图扩展转换”互斥。读档时阻止加载背景世界地图以降低 GPU 与显存开销。**开启后保存存档会永久丢弃背景世界地图数据。**
-* **地形-水体优化**：GPU 缓冲预分配、远景地形降频更新与水体/雪模拟优化。
+* **HUD 仪表盘**：点击游戏内 HUD 的 **MAP/EXT** 按钮打开，包含城市统计、租金调控、寻路滑块和水体工具。统计数据只在面板打开时收集。
+* **高度图导出**：在 **开发者选项** 里把当前城市的地形导出为 16 位灰度 PNG，可以按 1:1 直接导入地图编辑器。方位可选 Native、垂直翻转、水平翻转、旋转 180 或四种一次导出，需要时还能另存 RAW。
+* **水体工具**：调节海平面（最小步进 0.1m，也可以直接输入数值）、应用或锁定海平面、调节流速、重置水体。要放置新水源或快速注水，请搭配 **Water Features**。
+* **禁用背景世界地图**：读档时不加载地图边界外的背景地形，节省 GPU 和显存。只能在主菜单设置，且不能与“地图扩展转换”同时开启。**开启后保存，背景地形会从该存档中永久丢失。**
+* **地形与水体性能**：可以降低远景地形和水体的更新频率、在暂停时冻结水体，以及在没有雪时跳过雪的模拟。
 
 ---
 
@@ -247,8 +247,8 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 * **57km**：高度图 57,344m / 背景世界地图 229,376m
 * **114km**：高度图 114,688m / 背景世界地图 458,752m
 
-* **格式**：推荐原生 `4096x4096` 的 16 位灰度或 RGBA 格式（PNG/TIFF）；不超过 `8192x8192` 的尺寸会自动双线性重采样至 `4096x4096`。
-* **提示**：不建议导入背景世界地图，其仅为视觉装饰，会增加额外渲染与显存开销（导入时模组会弹窗警告确认）。
+* **格式**：16 位灰度或 RGBA 图片（PNG/TIFF），推荐 `4096x4096`；其他不超过 `8192x8192` 的尺寸会自动缩放到 `4096x4096`。
+* **提示**：不建议导入背景世界地图。它只影响远景外观，却会占用更多渲染时间和显存；导入前模组会弹窗请你确认。
 
 ### 📂 常用路径
 
@@ -263,23 +263,23 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 * **Image Overlay** — 叠加真实地图参考。
 * **Free Range Camera** — 解除相机视角限制。
 * **Water Features** — 大地图水源放置与快速注水。
-* **529 Tiles** — 解锁全部 529 块瓦片（原版仅允许 441 块）并提供额外瓦片功能。
-* **Anarchy** — 无碰撞建造。
+* **529 Tiles** — 解锁全部 529 块地图分块（原版最多 441 块），并提供其他分块功能。
+* **Anarchy** — 解除放置限制。
 
 ### 🔗 作者的其他模组
 
 * **[SimpleRadio](https://mods.paradoxplaza.com/mods/145663/Windows)：** 将音乐文件放入文件夹即可成为游戏内电台，无需任何配置。
 * **[SimpleBrush](https://mods.paradoxplaza.com/mods/145932/Windows)：** 解锁游戏内置的自然资源笔刷，并可一键恢复已耗尽的资源。
 
-> **关于 EconomyEX**：独立版 [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) 已暂停更新，其全部经济与性能优化功能均已整合至 **MapExt**（含原版 14km 地图模式），无需单独安装。
+> **关于 EconomyEX**：独立版 [EconomyEX](https://mods.paradoxplaza.com/mods/137149/Windows) 已暂停更新，其全部经济与性能优化功能均已整合至 **MapExt**（含原版 14km 地图模式），无需单独安装。作者的 Paradox Mods 页面还有示例地图和存档可供参考。
 
 ---
 
 ## 🔍 已知问题与技巧
 
-* **大人口寻路开销**：人口超过 20 万至 50 万后，寻路计算量显著增加。模组优化可缓解卡顿，但仍受硬件性能约束。
-* **地图边缘浮点精度**：在地图极大边缘区域，浮点精度可能引起地形伪影和模拟不准确，建议核心城区尽量偏向中心建设。
-* **清理模组缓存**：若遇异常崩溃，可在 Skyve 中执行“清理模组缓存”。
+* **大人口城市**：人口超过大约 20 万至 50 万后，寻路计算量会急剧增加。MapExt 可以减轻卡顿，但上限仍取决于硬件。
+* **地图边缘**：离地图中心非常远的地方，计算误差可能造成地形瑕疵和模拟不准。核心城区尽量建在中央附近。
+* **清理模组缓存**：游戏崩溃后，建议在 **Skyve** 里点一次“清理模组缓存”，避免下次读档出问题。
 
 ---
 

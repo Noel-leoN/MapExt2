@@ -2,19 +2,19 @@
 
 **English** | **[简体中文](#-mapextools--mapext都市天际线-2桌面配套工具)** | **[ChangeLog](ChangeLog.md)**
 
-`MapExTools` is a standalone Windows desktop app (`WPF`, `.NET 11`) distributed exclusively via GitHub Releases (not bundled inside the Paradox Mods package). It combines six tools for **Map Extended (MapExt)** players and map creators:
+`MapExTools` is a free Windows app for **Map Extended (MapExt)** players and map creators. It is a separate download from GitHub Releases, not part of the Paradox Mods package. It has six pages:
 
-1. **Launch & setup:** Switch MapExt's map size mode (`57km` / `43km` / `28km` / `114km` / vanilla `14km`), toggle the 10 quick switches (economy master switch, 6 economy system groups, and 3 save conversion / load check / world backdrop options), and launch `Cities2.exe` straight to the Main Menu while skipping the Paradox Launcher — no Steam `%command%` setup required.
-2. **MapEx settings:** Edit all 64 persistent MapExt OptionUI settings offline (including 4 retained keys temporarily paused in CS2 `1.7.0f`) across 6 categories (`Core & conversion` / `Performance & tools` / `Pathfinding limits` / `Economy behavior` / `Land value & rent` / `UI & developer`), with search by label or key, per-item/per-group/full reset, and atomic writes to `MapExtPDX.coc` (changes apply on next launch).
-3. **Mod Manager** (defaulting to **Mod list**, followed by **Conflict check** and **Mod anomaly check**):
-   * **Playsets & offline mod toggling:** Preview any local playset alongside the local `Mods\` folder; while the game is closed, switch the active playset or enable/disable mods (batch check-and-apply in **Mod list** or quick-disable on conflict cards; see *Playset Edits, Backups & Sync* below).
-   * **Mod list & conflict check:** Browse a virtualized mod list (filter by status, type, or source plus keyword search, and one-click Markdown copy to clipboard) and run static conflict pre-checks against MapExt's replaced systems, patch targets, and lifecycle rules (dynamically re-evaluated for the selected mode and economy groups, with one-click disables for avoidable groups and pre-launch hard-conflict confirmation).
-   * **Mod anomaly check (experimental):** Separate, manual-only sub-view (zero startup or routine conflict-check overhead) that read-only scans enabled mod DLLs in the selected playset and local `Mods\` folder (within user data) for static traits such as obfuscation or packing, damaged structure, misused game or Harmony file names, unofficial `0Harmony 2.2.2`, native memory API declarations, runtime code-loading calls, etc., with one-click Markdown copy. *Experimental: results are based on static traits and may include false positives or misses. For reference only.*
-4. **Log diagnostics:** One-screen run summary (`MapExtPDX.log` active settings / CoreValue, Burst compiler state, runtime conflicts and diagnostics, auto-disabled groups, last load check, `SceneFlow.log` command line, and `Player.log` errors/exit state), auto-scroll viewer with level/keyword filtering, and one-click `%USERPROFILE%`-redacted Markdown diagnostic summary copy.
-5. **Saves & maps (`.cok`):** Scan local `.cok` saves and maps with ZSTD preview rendering, unescaped save names, localized map titles and descriptions, compatibility status (`Match` / `Convertible` / `Stretched` / `Mismatch`, etc.), and one-click mode switching. While the game is closed, also rename local saves, add or update `[XXkm]` mode tags, and edit local map `.loc` text (see details below).
-6. **Heightmaps:** Inspect 16-bit unsigned grayscale/RGBA `.png` and `.tif`/`.tiff` heightmaps before importing into the Map Editor — checking native `4096x4096` files and sizes up to `8192x8192` that MapExt automatically bilinearly resamples (noting possible detail softening) — with raw grayscale, 0.5%–99.5% auto-stretch, sea-level hypsometric tinting, zoom/pan, and per-pixel elevation readout.
+1. **Launch & setup:** Pick the map size mode (`57km` / `43km` / `28km` / `114km` / vanilla `14km`), set the 10 most-used switches (the economy master switch and its 6 system groups, map extension conversion, world backdrop and load check), and start `Cities2.exe` straight to the Main Menu without the Paradox Launcher. No Steam `%command%` setup is needed.
+2. **MapEx settings:** Change all 64 MapExt settings while the game is closed, grouped into 6 categories (`Core & conversion` / `Performance & tools` / `Pathfinding limits` / `Economy behavior` / `Land value & rent` / `UI & developer`). Search by name or key, and reset one setting, a group or everything. Changes are backed up, saved to `MapExtPDX.coc`, and apply the next time you start the game. Four settings are kept but have no effect in CS2 `1.7.0f`.
+3. **Mod Manager** (opens on **Mod list**; the other two views are **Conflict check** and **Mod anomaly check**):
+   * **Playsets:** Look through any local playset and the local `Mods\` folder. While the game is closed, you can switch the active playset and turn mods on or off: tick several in **Mod list** and apply them together, or disable one directly on a conflict card (see *Playset Edits, Backups & Sync* below).
+   * **Mod list & conflict check:** Filter and search the mod list, and copy it as Markdown. The conflict check compares your mods with the game systems MapExt changes, based on the map size and economy groups you selected. Where a MapExt group can be turned off to avoid a conflict, one click does it. With a serious conflict, you are asked to confirm before the game starts.
+   * **Mod anomaly check (experimental):** Runs only when you start it. It reads the DLL files of enabled mods in the selected playset and of the local `Mods\` folder without changing anything, and lists unusual traits: obfuscated or packed code, damaged structure, misused game or Harmony file names, unofficial `0Harmony 2.2.2`, native memory API declarations, calls that load code at runtime, and so on. The report can be copied as Markdown. *Experimental: results are based on static traits and may include false positives or misses. For reference only.*
+4. **Log diagnostics:** A one-page summary of your last session: active settings, mod conflicts, groups that were turned off, the last load check, launch options, errors, and whether the game exited normally. You can also follow the logs live, filter them by level or keyword, and copy a report with your Windows user folder hidden.
+5. **Saves & maps (`.cok`):** Browse local saves and maps with preview images, names, titles and descriptions. See whether each one fits the current mode (`Match` / `Convertible` / `Stretched` / `Mismatch`, etc.) and switch to the right mode with one click. While the game is closed, you can also rename saves, add or update `[XXkm]` mode tags, and edit the title and description of local maps (details below).
+6. **Heightmaps:** Check 16-bit grayscale or RGBA `.png` and `.tif`/`.tiff` heightmaps before importing them into the Map Editor. The page tells you whether the size works (`4096x4096` is best; other sizes up to `8192x8192` are resized by MapExt and may lose some detail), offers raw, auto-stretched and sea-level color views with zoom and pan, and shows the elevation under the cursor.
 
-> **Compatible Mod Version:** MapExTools v1.2.1 is built for **MapExt v4.12.0 and later** (setting names and CS2 `1.7.0f` conflict rules are synced with **MapExt v4.14.0**). Features introduced in v4.12.0 require MapExt v4.12.0+.
+> **Compatible MapExt versions:** MapExTools v1.2.2 works with **MapExt v4.12.0 and later**. Setting names, defaults and conflict rules match **MapExt v4.15.0**; a few defaults are different in older versions.
 
 ---
 
@@ -24,8 +24,8 @@ Download from [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases) (
 
 | Package | Who Should Pick It | Requirements |
 |:---|:---|:---|
-| **`MapExTools-v1.2.1-win-x64-portable.zip` (Recommended)** | Most players — works out of the box with zero runtime installation | Windows 10 / 11 (64-bit) |
-| **`MapExTools-v1.2.1-win-x64-lite.zip`** | Smaller download if you already have the .NET 11 Desktop Runtime installed | Windows 10 / 11 (64-bit) + [.NET 11 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| **`MapExTools-v1.2.2-win-x64-portable.zip` (Recommended)** | Most players — works out of the box with zero runtime installation | Windows 10 / 11 (64-bit) |
+| **`MapExTools-v1.2.2-win-x64-lite.zip`** | Smaller download if you already have the .NET 11 Desktop Runtime installed | Windows 10 / 11 (64-bit) + [.NET 11 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/11.0) |
 
 Both archives contain a **single `MapExTools.exe` file** — no installer, no registry entries, no background services, and no administrator privileges required. On first launch the portable package unpacks its bundled runtime to `%TEMP%\.net\MapExTools\` (about 120 MB); the lite package does not.
 
@@ -43,7 +43,7 @@ Both archives contain a **single `MapExTools.exe` file** — no installer, no re
 
 ### Non-Steam Builds (Xbox / Microsoft Store / Game Pass)
 
-If the game cannot be located automatically via Steam, click **Choose Cities2.exe…** on the Launch card and select your game executable manually (for example, `C:\XboxGames\Cities Skylines II\Content\Cities2.exe`). Non-Steam builds use the **Direct launch** channel only. Even without a game executable configured, `.coc` settings editing, Mod Manager (including offline toggling and mod anomaly check), log diagnostics, `.cok` save/map inspection and editing, and heightmap viewing all work normally.
+If the game cannot be located automatically via Steam, click **Choose Cities2.exe…** on the Launch card and select your game executable manually (for example, `C:\XboxGames\Cities Skylines II\Content\Cities2.exe`). Non-Steam builds use the **Direct launch** channel only. Everything else, such as changing settings, managing mods, reading logs, and working with saves, maps and heightmaps, works even if no game executable is set.
 
 ---
 
@@ -66,9 +66,9 @@ If you double-click `MapExTools.exe` directly inside a `.zip` viewer (`%TEMP%`) 
 
 ## 🧩 Playset Edits, Backups & Sync
 
-* **Preconditions & safety:** Close the game and other mod management tools before switching the active playset or toggling mods. Every write backs up `.cache\Mods\playset_config.json.bak` first, runs SDK lock and version checks, and prompts for confirmation before disabling dependencies or MapExt itself.
-* **Scope:** Subscribed playsets and `local`-source entries are edited locally only (not synced). Local `Mods\` folders are not toggled here.
-* **Cloud sync for your own playsets:** Enabling or disabling `pdx_mods` entries advances `modifiedAt` so Paradox Mods syncs the change on your next online launch. If the cloud copy also changed — or if consecutive offline edits trigger a sync conflict dialog — the game asks which copy to keep (choosing local is safe when only your offline edits changed).
+* **Before you start:** Close the game and any other mod manager. Every change first backs up the playset file to `.cache\Mods\playset_config.json.bak` and checks that no other program is using it. You are asked to confirm before turning off MapExt itself or a mod that other mods depend on.
+* **What stays on this PC:** Changes to subscribed playsets and to `local` entries are not synced. Mods in the local `Mods\` folder cannot be turned on or off here.
+* **Cloud sync for your own playsets:** Changes to Paradox Mods entries sync the next time you start the game online. If the cloud copy has changed too, or you edited offline twice in a row, the game may ask which copy to keep. If only your offline edits matter, keep the local one.
 
 ---
 
@@ -77,16 +77,16 @@ If you double-click `MapExTools.exe` directly inside a `.zip` viewer (`%TEMP%`) 
 On the **Saves & maps** page, MapExTools can edit **local** `.cok` files under `{UserData}\Saves\` and `{UserData}\Maps\` **only while the game is closed** (editing is disabled if `Cities2.exe` is running; built-in game assets and subscribed Paradox Mods packages are not modified).
 
 * **Save renaming (`Rename…` / `Add mode tag`):**
-  * Renames only the outer `.cok` file and its paired `.cok.cid` (if present); it does **not** alter internal save data or the city name, and auto-escapes reserved filename characters (`%XX`) to match the game's display rules.
-  * Rejects empty names, control characters, names over 85 characters (or escaped `.cok.cid` longer than 255 characters), leading `~`, Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM0`–`COM9`, `LPT0`–`LPT9`, `COM¹`–`COM³`, `LPT¹`–`LPT³`), and collisions with an existing `.cok` or orphan `.cok.cid`. Case-only renames (e.g., `city` -> `City`) are supported directly.
-  * **Add mode tag** prepends or replaces the `[14km]` / `[28km]` / `[43km]` / `[57km]` / `[114km]` prefix based on the save's detected MapExt mode.
-  * **Autosave boundary:** Renaming an autosave does **not** clear its internal `autoSave` flag. The game still rotates and may overwrite it during subsequent autosaves across cities (a warning is shown before applying).
+  * Only the file name changes: the `.cok` file and its `.cok.cid`, if there is one. The save data and the city name stay the same. Characters that are not allowed in file names are stored as `%XX`, the same way the game does it.
+  * Not allowed: empty names, names longer than 85 characters, names starting with `~`, control characters, names reserved by Windows (such as `CON`, `NUL`, `COM1` or `LPT1`), and names already in use. Names with many special characters may have to be shorter. Changing only upper and lower case (`city` -> `City`) works.
+  * **Add mode tag** puts `[14km]` / `[28km]` / `[43km]` / `[57km]` / `[114km]` in front of the name, or replaces an existing tag, based on the save's map size mode.
+  * **Autosaves:** A renamed autosave still counts as an autosave, so the game may overwrite or remove it when it makes new autosaves, even in another city. You are warned before renaming one.
 * **Local map title & description editing (`Edit text…`):**
-  * Updates `Maps.MAP_TITLE[<displayName>]` and `Maps.MAP_DESCRIPTION[<displayName>]` in embedded `.loc` assets (staging multi-locale edits in memory and writing once on save). Supports editing existing locales and creating any of the 12 official game locales; line breaks are normalized to LF; clearing a field removes its key so the game falls back to `en-US` or the internal `displayName` (*note: clearing the `en-US` title may disable the Save button in the Map Editor*).
-  * Repacks entries uncompressed (`Stored`), verifies CRC32 and readability, replaces atomically via `File.Replace`, and preserves the file's `LastWriteTime`. Malformed or duplicate `.loc` entries are locked read-only.
-  * **Duplicate map names:** The game indexes map titles and descriptions globally by internal `displayName`. Two maps with the same `displayName` share the same in-game text keys; MapExTools checks duplicates among **local `Maps\` files only** and shows a notice (subscribed maps are not checked).
+  * Edit the texts in any language the map already has, or add any of the game's 12 official languages. You can switch languages while editing; everything is written once when you save. If you clear a field, the game shows the `en-US` text or the map's internal name instead (*note: clearing the `en-US` title may disable the Save button in the Map Editor*).
+  * The new file is verified before it replaces the old one, and its modified date is kept. Damaged or duplicate language entries are shown as read-only.
+  * **Maps with the same internal name:** The game looks up titles and descriptions by a map's internal name (`displayName`), so two maps with the same internal name show the same text. MapExTools points out duplicates among your **local `Maps\` files only**; subscribed maps are not checked.
 * **Backup location & how to restore:**
-  * Before replacing a local map `.cok`, MapExTools writes a single backup beside it named `.<originalFileName>.mapextools.bak` (overwriting the previous backup for that file). The leading `.` causes both the game and MapExTools to skip it without setting the Windows Hidden attribute. If an existing `.bak` is marked read-only, the edit is refused.
+  * Before changing a local map, MapExTools saves one backup beside it, named `.<originalFileName>.mapextools.bak` (replacing the previous backup of that map). The game and MapExTools skip this file because its name starts with a dot. If the existing backup is read-only, the edit is refused.
   * **To restore:** Close the game, delete or move the modified `.cok`, and rename `.<originalFileName>.mapextools.bak` back to `<originalFileName>`.
 
 ---
@@ -162,10 +162,10 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 ## 🔒 Source Code, Building from Source, and SHA-256
 
-* **Source directory:** [`MapExTools/`](https://github.com/Noel-leoN/MapExt2/tree/mapextools-v1.2.1/MapExTools) in the [Noel-leoN/MapExt2](https://github.com/Noel-leoN/MapExt2) repository (tag `mapextools-v1.2.1`).
-* **Verify SHA-256:** Compare your downloaded `.zip` against `MapExTools-v1.2.1-SHA256SUMS.txt` attached to the GitHub Release:
+* **Source directory:** [`MapExTools/`](https://github.com/Noel-leoN/MapExt2/tree/mapextools-v1.2.2/MapExTools) in the [Noel-leoN/MapExt2](https://github.com/Noel-leoN/MapExt2) repository (tag `mapextools-v1.2.2`).
+* **Verify SHA-256:** Compare your downloaded `.zip` against `MapExTools-v1.2.2-SHA256SUMS.txt` attached to the GitHub Release:
   ```powershell
-  Get-FileHash .\MapExTools-v1.2.1-win-x64-portable.zip -Algorithm SHA256
+  Get-FileHash .\MapExTools-v1.2.2-win-x64-portable.zip -Algorithm SHA256
   ```
 * **Build from source** (requires .NET 11 SDK on Windows):
   ```powershell
@@ -182,19 +182,19 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 # 🧰 MapExTools — MapExt（都市：天际线 2）桌面配套工具
 
-`MapExTools` 是在 GitHub Releases 单独发布的 Windows 桌面配套程序（`WPF` + `.NET 11`，不随 Paradox Mods 模组包分发），集成了 **MapExt** 常用的六项外部能力：
+`MapExTools` 是给 **MapExt** 玩家和地图作者用的免费 Windows 程序，需要在 GitHub Releases 单独下载，不包含在 Paradox Mods 的模组包里。它有六个页面：
 
-1. **启动与设置**：在游戏关闭时修改 `MapExtPDX.coc` 的常用设置（5 个地图尺寸模式 + 10 个快捷开关：经济总开关、6 个经济子系统分组，以及地图扩展转换、禁用背景世界地图与读档检查开关），并可**跳过 Paradox 启动器直接启动 `Cities2.exe` 进入游戏主菜单**（无需在 Steam 中配置 `%command%`）。
-2. **MapEx 设置**：游戏外一站式编辑 MapExt 全部 64 项持久化 OptionUI 设置（含 4 项在 CS2 `1.7.0f` 暂不生效的保留键），分为 6 类（核心模式与转换／性能、画面与工具／寻路成本上限／经济行为／地价与租金管控／面板外观与开发），支持按名称或键名实时搜索、单项/分组/全量重置及带备份的安全原子写入；保存后下次启动游戏生效。
-3. **模组管理**（默认打开 **模组列表**，其余依次为 **冲突预检**、**异常模组检查**）：
-   * **播放集与模组离线启停**：只读预览任意本地播放集与本地 `Mods\` 目录；游戏关闭时可切换当前播放集，或启停播放集中的模组（**模组列表** 批量勾选应用，亦可在冲突卡片快捷禁用；备份与同步规则见下文 *播放集编辑、备份与云同步*）。
-   * **模组列表与冲突预检**：提供虚拟化模组列表（按状态／类型／来源筛选、关键词搜索及一键复制 Markdown 列表），并针对 MapExt 替换的系统、补丁目标与生命周期规则执行静态冲突预检（随所选地图模式与经济分组动态重算，支持一键关闭可规避的经济分组及启动前硬冲突确认）。
-   * **异常模组检查（实验性）**：独立、仅手动触发的子视图（不影响游戏启动和冲突预检），只读检查用户数据目录中所选播放集已启用模组与本地 `Mods\` 目录的 DLL，列出混淆或加壳、结构损坏、冒用游戏或 Harmony 文件名、非官方 `0Harmony 2.2.2`、底层原生内存接口声明、运行时代码加载调用等静态特征，并支持一键复制 Markdown 报告。*实验性功能：结果基于静态特征，可能误报或漏报，仅供参考。*
-4. **日志诊断**：单屏汇总上次运行摘要（`MapExtPDX.log` 生效设置与 CoreValue、Burst 编译状态、运行期冲突与诊断、自动停用分组、最近一次读档检查，`SceneFlow.log` 启动参数，`Player.log` 异常与退出状态），支持自动滚到最新、按级别/关键词过滤及一键复制脱敏 Markdown 诊断摘要。
-5. **存档与地图（`.cok`）**：扫描本地存档与地图，解码 ZSTD 预览图、反转义存档显示名与多语言 `.loc` 地图标题及描述摘要，显示与当前模式的兼容状态（`匹配` / `可转换` / `会拉伸` / `不符` 等），并支持一键切到对应模式；游戏关闭时还可重命名本地存档、添加或更新 `[XXkm]` 模式前缀，以及离线编辑本地地图 `.loc` 文案（规则见下文）。
-6. **高度图**：在导入地图编辑器前检视 16 位无符号灰度 / RGBA `.png`、`.tif`/`.tiff` 高度图，校验原生 `4096x4096` 与 `1..8192` 自动双线性重采样尺寸（超 `8192x8192` 不可导入，重采样会提示可能损失细节），提供原始灰度、0.5%–99.5% 自动拉伸与海平面分层着色三种视图，支持缩放平移与悬停坐标/海拔读数。
+1. **启动与设置**：选择地图尺寸模式（`57km` / `43km` / `28km` / `114km` / 原版 `14km`），调整 10 个最常用的开关（经济总开关及其 6 个分组、地图扩展转换、禁用背景世界地图、读档检查），然后**跳过 Paradox 启动器，直接启动 `Cities2.exe` 进入主菜单**，不需要在 Steam 里设置 `%command%`。
+2. **MapEx 设置**：在游戏关闭时修改全部 64 项 MapExt 设置，分为 6 类（核心模式与转换／性能、画面与工具／寻路成本上限／经济行为／地价与租金管控／面板外观与开发）。可以按名称或键名搜索，也可以单项、整组或全部重置。保存时先备份再写入 `MapExtPDX.coc`，下次启动游戏生效。其中 4 项在 CS2 `1.7.0f` 暂不生效，仅作保留。
+3. **模组管理**（默认打开 **模组列表**，另有 **冲突预检** 和 **异常模组检查**）：
+   * **播放集**：查看任意本地播放集和本地 `Mods\` 目录。游戏关闭时可以切换当前播放集，也可以启用或停用其中的模组：在 **模组列表** 里勾选多个一起应用，或者直接在冲突卡片上停用（备份与同步规则见下文 *播放集编辑、备份与云同步*）。
+   * **模组列表与冲突预检**：模组列表可以按状态、类型、来源筛选和搜索，并一键复制为 Markdown。冲突预检对照 MapExt 改动的游戏系统检查你的模组，结果随所选的地图尺寸和经济分组变化；能靠关闭 MapExt 某个分组避开的冲突，点一下就能关闭；有严重冲突时，启动游戏前会先请你确认。
+   * **异常模组检查（实验性）**：只在你手动点击时运行，不影响游戏启动和冲突预检。它只读取用户数据目录中所选播放集已启用的模组和本地 `Mods\` 目录里的 DLL，不做任何改动，列出混淆或加壳、结构损坏、冒用游戏或 Harmony 文件名、非官方 `0Harmony 2.2.2`、声明底层原生内存接口、运行时加载代码等特征，结果可以复制为 Markdown 报告。*实验性功能：结果基于静态特征，可能误报或漏报，仅供参考。*
+4. **日志诊断**：一页看完上次运行的情况，包括生效的设置、模组冲突、自动停用的分组、最近一次读档检查、启动参数、报错以及是否正常退出。也可以实时跟随日志、按级别或关键词筛选，并一键复制诊断报告（自动隐去你的 Windows 用户目录）。
+5. **存档与地图（`.cok`）**：浏览本地存档和地图的预览图、名称、标题与描述，查看它们与当前模式是否相符（`匹配` / `可转换` / `会拉伸` / `不符` 等），并一键切到对应模式。游戏关闭时还可以给存档改名、添加或更新 `[XXkm]` 模式前缀，以及编辑本地地图的标题和描述（规则见下文）。
+6. **高度图**：导入地图编辑器之前，先检查 16 位灰度或 RGBA 的 `.png`、`.tif`/`.tiff` 高度图。它会告诉你尺寸能不能用（`4096x4096` 最合适；不超过 `8192x8192` 的其他尺寸由 MapExt 自动缩放，可能损失一些细节），提供原始灰度、自动拉伸和按海平面着色三种视图，可以缩放平移，悬停时显示坐标和海拔。
 
-> **配套的模组版本**：MapExTools v1.2.1 适用于 **MapExt v4.12.0 及以上版本**（设置名称与 CS2 `1.7.0f` 冲突规则已同步至 **MapExt v4.14.0**）。
+> **适用的 MapExt 版本**：MapExTools v1.2.2 适用于 **MapExt v4.12.0 及以上版本**。设置名称、默认值和冲突规则与 **MapExt v4.15.0** 一致；更早的版本有几项默认值不同。
 
 ---
 
@@ -204,8 +204,8 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 | 发布包 | 适用场景 | 运行环境要求 |
 |:---|:---|:---|
-| **`MapExTools-v1.2.1-win-x64-portable.zip`（推荐）** | 开箱即用，自带运行时，无需额外安装任何组件 | Windows 10 / 11（64 位） |
-| **`MapExTools-v1.2.1-win-x64-lite.zip`** | 体积更小，适合本机已安装 .NET 11 桌面运行时的玩家 | Windows 10 / 11（64 位）+ [.NET 11 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| **`MapExTools-v1.2.2-win-x64-portable.zip`（推荐）** | 开箱即用，自带运行时，无需额外安装任何组件 | Windows 10 / 11（64 位） |
+| **`MapExTools-v1.2.2-win-x64-lite.zip`** | 体积更小，适合本机已安装 .NET 11 桌面运行时的玩家 | Windows 10 / 11（64 位）+ [.NET 11 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/11.0) |
 
 两个压缩包解压后都**只有一个 `MapExTools.exe` 单文件**——绿色免安装、不写注册表、不装后台服务、不需要管理员权限。portable 包首次运行时会把自带的运行时解压到 `%TEMP%\.net\MapExTools\`（约 120 MB）；lite 包不会。
 
@@ -223,7 +223,7 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 ### 非 Steam 版本（Xbox / Microsoft Store / Game Pass）
 
-若工具未能通过 Steam 自动找到游戏，请在“启动游戏”卡片点击 **“选择 Cities2.exe…”** 手动指定游戏程序路径（例如 `C:\XboxGames\Cities Skylines II\Content\Cities2.exe`）；非 Steam 版仅支持“直接启动 Cities2.exe”通道。即使未指定游戏路径，MapExt 设置修改、模组管理（含离线启停与异常模组检查）、日志诊断、`.cok` 存档与地图检视／编辑及高度图等模块仍可照常使用。
+若工具未能通过 Steam 自动找到游戏，请在“启动游戏”卡片点击 **“选择 Cities2.exe…”** 手动指定游戏程序路径（例如 `C:\XboxGames\Cities Skylines II\Content\Cities2.exe`）；非 Steam 版仅支持“直接启动 Cities2.exe”通道。没有指定游戏路径时，修改设置、管理模组、查看日志、存档、地图和高度图等功能仍可照常使用。
 
 ---
 
@@ -246,9 +246,9 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 
 ## 🧩 播放集编辑、备份与云同步
 
-* **前提与安全**：切换当前播放集或启停模组前，请先关闭游戏和其他模组管理工具。每次写入前都会自动备份 `.cache\Mods\playset_config.json.bak`，执行 SDK 锁与版本校验，并在禁用依赖项或 MapExt 自身前弹出高危确认。
-* **作用范围**：订阅播放集与 `local` 来源条目仅保存在本机（不同步）；本地 `Mods\` 目录不纳入启停。
-* **自有播放集云同步**：修改自有播放集的 `pdx_mods` 启用状态会同步更新 `modifiedAt`，下次联网启动游戏时自动同步至 Paradox 账号。若云端也有改动，或连续两轮离线修改（中间仅联网同步过一次），游戏可能弹出同步冲突提示；确认仅需保留本机离线改动时，选保留本地即可。
+* **开始之前**：先关闭游戏和其他模组管理工具。每次改动前都会先把播放集文件备份为 `.cache\Mods\playset_config.json.bak`，并确认没有其他程序正在使用它。停用 MapExt 自身或其他模组依赖的模组时，会先请你确认。
+* **只留在本机的改动**：订阅的播放集和 `local` 来源的条目不会同步。本地 `Mods\` 目录里的模组不能在这里启用或停用。
+* **自有播放集会同步到云端**：对 Paradox Mods 模组的启用或停用，会在下次联网启动游戏时自动同步。如果云端也有改动，或者连续两次离线修改（中间只联网同步过一次），游戏可能会问你保留哪一份；只需要本机的改动时，选保留本地即可。
 
 ---
 
@@ -257,16 +257,16 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 在 **存档与地图** 页面，MapExTools 支持**仅在游戏关闭时**修改用户数据目录 `{UserData}\Saves\` 与 `{UserData}\Maps\` 下的**本地** `.cok` 文件（检测到 `Cities2.exe` 运行时自动禁用；不会修改游戏内置文件或 Paradox Mods 订阅文件）。
 
 * **存档改名（`重命名…` / `标记模式前缀`）：**
-  * 仅重命名外层 `.cok` 及其伴随的 `.cok.cid`（若存在），**不改**存档内部数据与城市名；保留字符会自动按游戏规则做 `%XX` 转义。
-  * 拦截空名、控制字符、超过 85 字符（或转义后 `.cok.cid` 超过 255 字符）、`~` 开头、Windows 保留设备名（`CON`、`PRN`、`AUX`、`NUL`、`COM0`–`COM9`、`LPT0`–`LPT9`、`COM¹`–`COM³`、`LPT¹`–`LPT³`），以及与已有 `.cok` 或孤立 `.cok.cid` 同名的目标。支持仅大小写改名（如 `city` -> `City`）。
-  * **标记模式前缀**会根据存档识别到的 MapExt 模式，在显示名前添加或原地替换 `[14km]` / `[28km]` / `[43km]` / `[57km]` / `[114km]` 前缀。
-  * **自动存档边界**：给自动存档改名**不会**清除其内部的 `autoSave` 标记，游戏仍会按该标记进行跨城市自动存档轮转，后续自动保存时可能覆盖该文件（操作前会弹出警示）。
+  * 只改文件名：`.cok` 文件以及同名的 `.cok.cid`（如果有）。存档内容和城市名都不变。文件名里不允许的字符会按游戏的规则写成 `%XX`。
+  * 不能使用：空名称、超过 85 个字符的名称、以 `~` 开头的名称、控制字符、Windows 保留的名称（如 `CON`、`NUL`、`COM1`、`LPT1`），以及已被占用的名称。特殊字符较多时，允许的长度会更短。只改大小写（如 `city` -> `City`）没有问题。
+  * **标记模式前缀**会按存档的地图尺寸模式，在名称前加上 `[14km]` / `[28km]` / `[43km]` / `[57km]` / `[114km]`，已有前缀时直接替换。
+  * **自动存档**：改名后的自动存档仍然是自动存档，游戏之后自动保存时（即使在别的城市）可能会覆盖或清理它。改名前会有提醒。
 * **本地地图标题与描述编辑（`编辑文案…`）：**
-  * 修改 `.cok` 内嵌 `.loc` 中的 `Maps.MAP_TITLE[<displayName>]` 与 `Maps.MAP_DESCRIPTION[<displayName>]`（弹窗内可切换多语言暂存草稿，点保存一次性重写）。支持编辑包内已有语言或新建 12 种官方游戏语言；换行符自动统一为 LF；清空字段会删除对应键，让游戏回退到 `en-US` 或内部 `displayName`（*注意：清空 `en-US` 标题可能导致游戏内地图编辑器的保存按钮不可用*）。
-  * 写出时全部条目保持无压缩（`Stored`），完成 CRC32 与可读性校验后通过 `File.Replace` 替换，并保留原文件修改时间；损坏或重复语言代码的 `.loc` 会锁定为只读。
-  * **同名地图共享文案键**：游戏按地图内部名称（`displayName`）全局索引标题与描述。两张内部名称相同的地图在游戏里会共享同一套文本；工具**仅检查本地 `Maps\` 目录**中的同名副本并提示（不检查订阅地图）。
+  * 可以编辑地图已有语言的文案，也可以新增游戏的 12 种官方语言。编辑时可以来回切换语言，点保存时一次写入。清空某一项后，游戏会改为显示 `en-US` 文案或地图的内部名称（*注意：清空 `en-US` 标题可能导致游戏内地图编辑器的保存按钮不可用*）。
+  * 新文件通过校验后才会替换旧文件，并保留原来的修改时间。损坏或重复的语言条目只能查看，不能编辑。
+  * **内部名称相同的地图**：游戏按地图的内部名称（`displayName`）查找标题和描述，所以两张内部名称相同的地图会显示同一套文案。工具**只检查本地 `Maps\` 目录**里的重名并提示，不检查订阅的地图。
 * **备份位置与还原方法：**
-  * 每次改写本地地图前，都会在**同目录**生成单份备份 `.<原文件名>.mapextools.bak`（覆盖该地图上一次的备份）。文件名以 `.` 开头，游戏与 MapExTools 列表都会自动跳过，不额外设置 Windows 隐藏属性；若已有同名 `.bak` 被设为只读，工具会直接拒绝写入。
+  * 每次修改本地地图前，都会在**同一目录**保存一份备份 `.<原文件名>.mapextools.bak`（覆盖这张地图的上一份备份）。文件名以 `.` 开头，游戏和 MapExTools 都会跳过它。如果已有的备份被设为只读，工具会拒绝修改。
   * **还原方法**：先关闭游戏，删除或移走改写后的 `.cok`，再将同目录的 `.<原文件名>.mapextools.bak` 重命名为 `<原文件名>` 即可。
 
 ---
@@ -342,10 +342,10 @@ MapExt 启动设置（写入 MapExtPDX.coc；游戏运行时拒绝）：
 
 ## 🔒 源码位置、从源码构建与 SHA-256 校验
 
-* **源码目录**：位于公开仓库 [Noel-leoN/MapExt2](https://github.com/Noel-leoN/MapExt2) 的 [`MapExTools/`](https://github.com/Noel-leoN/MapExt2/tree/mapextools-v1.2.1/MapExTools) 目录（标签 `mapextools-v1.2.1`）。
-* **核对 SHA-256**：下载后可与 Release 附件中的 `MapExTools-v1.2.1-SHA256SUMS.txt` 比对哈希：
+* **源码目录**：位于公开仓库 [Noel-leoN/MapExt2](https://github.com/Noel-leoN/MapExt2) 的 [`MapExTools/`](https://github.com/Noel-leoN/MapExt2/tree/mapextools-v1.2.2/MapExTools) 目录（标签 `mapextools-v1.2.2`）。
+* **核对 SHA-256**：下载后可与 Release 附件中的 `MapExTools-v1.2.2-SHA256SUMS.txt` 比对哈希：
   ```powershell
-  Get-FileHash .\MapExTools-v1.2.1-win-x64-portable.zip -Algorithm SHA256
+  Get-FileHash .\MapExTools-v1.2.2-win-x64-portable.zip -Algorithm SHA256
   ```
 * **从源码构建发布包**（需 Windows 与 .NET 11 SDK）：
   ```powershell
