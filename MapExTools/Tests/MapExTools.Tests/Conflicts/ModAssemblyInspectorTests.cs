@@ -794,6 +794,66 @@ public sealed class ModAssemblyInspectorTests
         }
     }
 
+    [Fact]
+    public void PollutionWriterPatchOverlap_InVanillaMode_FollowsEconomyMasterSwitch()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "MapExTools_PollutionTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var paths = new UserDataPaths(tempDir);
+            string modDir = Path.Combine(paths.ModsDir, "NoiseTweakMod");
+            Directory.CreateDirectory(modDir);
+
+            // 模拟对 BuildingPollutionAddSystem.OnUpdate 挂载拦截型 Prefix (bool) 的模组
+            byte[] dllBytes = SyntheticModBuilder.BuildModAssembly("NoiseTweakMod", new Version(1, 0, 0), (mod, env) =>
+            {
+                Type pollutionType = env.GameAsm.GetType("Game.Simulation.BuildingPollutionAddSystem")!;
+                TypeBuilder patchTb = mod.DefineType("NoiseTweak.PollutionPatch", TypeAttributes.Public | TypeAttributes.Class);
+                patchTb.SetCustomAttribute(new CustomAttributeBuilder(env.HarmonyPatchTypeAndMethodCtor, [pollutionType, "OnUpdate"]));
+                MethodBuilder prefix = patchTb.DefineMethod("Prefix", MethodAttributes.Public | MethodAttributes.Static, typeof(bool), Type.EmptyTypes);
+                ILGenerator il = prefix.GetILGenerator();
+                il.Emit(OpCodes.Ldc_I4_1);
+                il.Emit(OpCodes.Ret);
+                patchTb.CreateType();
+            });
+            File.WriteAllBytes(Path.Combine(modDir, "NoiseTweakMod.dll"), dllBytes);
+
+            ScannedModWorkspace workspace = ConflictAnalyzer.ScanWorkspace(paths, gameDir: null);
+
+            // 1. 扩展地图模式：改写地图尺寸的补丁必挂，与总开关无关
+            var modeA = new ConflictEvalSettings("ModeA", economyFix: false, false, false, false, false, false, false);
+            ModConflictItem modeAItem = Assert.Single(ConflictAnalyzer.Evaluate(workspace, modeA).Items);
+            Assert.Equal(ConflictSeverity.Warning, modeAItem.Severity);
+            Assert.Equal(ConflictScope.ExpandedMapModes, Assert.Single(modeAItem.Findings, f => f.Kind == ConflictFindingKind.HarmonyPatchOverlap).Scope);
+
+            // 2. 原版尺寸模式、总开关开启：各经济分组都关着也要列出，说明里点名总开关，不提供一键关闭
+            var vanillaOn = new ConflictEvalSettings("None", economyFix: true, false, false, false, false, false, false);
+            ModConflictItem vanillaItem = Assert.Single(ConflictAnalyzer.Evaluate(workspace, vanillaOn).Items);
+            Assert.Equal(ConflictSeverity.Warning, vanillaItem.Severity);
+            Assert.False(vanillaItem.CanOneClickMitigate);
+            ConflictFinding finding = Assert.Single(vanillaItem.Findings, f => f.Kind == ConflictFindingKind.HarmonyPatchOverlap);
+            Assert.Equal(ConflictScope.EconomyGroups, finding.Scope);
+            Assert.Equal([ConflictTargets.KeyEconomyFix], finding.ScopeGroupKeys!);
+            Assert.Null(finding.MitigatingToggleKeys);
+            string masterName = Strings.Get(UiLanguage.SimplifiedChinese, "Startup.Key." + ConflictTargets.KeyEconomyFix);
+            Assert.Contains(masterName, ConflictText.DescribeFinding(finding, vanillaOn, UiLanguage.SimplifiedChinese), StringComparison.Ordinal);
+
+            // 3. 原版尺寸模式、总开关关闭：MapExt 不改这个方法，记为已规避
+            var vanillaOff = new ConflictEvalSettings("None", economyFix: false, true, true, true, true, true, true);
+            ModConflictItem offItem = Assert.Single(ConflictAnalyzer.Evaluate(workspace, vanillaOff).Items);
+            Assert.Equal(ConflictSeverity.Mitigated, offItem.Severity);
+        }
+        finally
+        {
+            foreach (string f in Directory.GetFiles(tempDir, "*", SearchOption.AllDirectories))
+                File.Delete(f);
+            foreach (string d in Directory.GetDirectories(tempDir, "*", SearchOption.AllDirectories).OrderByDescending(s => s.Length))
+                Directory.Delete(d, recursive: false);
+            Directory.Delete(tempDir, recursive: false);
+        }
+    }
+
     /// <summary>
     /// 按 RealisticPathFinding 0.7.6 的 <c>Mod.OnLoad</c> 形态构造程序集：停用居民 AI 与消费采购的 4 个原版系统，
     /// 并把 <c>UpdateGroupSystem</c> 注册在 <paramref name="phaseCode"/> 阶段（12 = GameSimulation 为跨阶段，8 = Modification5 为合法）。

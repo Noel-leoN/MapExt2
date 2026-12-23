@@ -1102,6 +1102,7 @@ internal static class SyntheticModBuilder
 
         DefineSimpleSystem(gameMod, "Game.Simulation.TerrainSystem", gsbCreated);
         DefineSimpleSystem(gameMod, "Game.Simulation.PathfindSetupSystem", gsbCreated);
+        DefineSimpleSystem(gameMod, "Game.Simulation.BuildingPollutionAddSystem", gsbCreated);
         DefineSimpleSystem(gameMod, "Game.Tools.AreaToolSystem", gsbCreated);
 
         TypeBuilder carNavTb = gameMod.DefineType("Game.Simulation.CarNavigationSystem", TypeAttributes.Public | TypeAttributes.Class, gsbCreated);

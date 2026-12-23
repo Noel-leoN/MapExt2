@@ -554,6 +554,8 @@ public static class ConflictAnalyzer
     {
         PatchTargetScope.AllModes => (ConflictScope.AllModes, null),
         PatchTargetScope.ExpandedModesOnly => (ConflictScope.ExpandedMapModes, null),
+        PatchTargetScope.ExpandedModesOrEconomyFix when settings.IsExpandedMode => (ConflictScope.ExpandedMapModes, null),
+        PatchTargetScope.ExpandedModesOrEconomyFix => (ConflictScope.EconomyGroups, [ConflictTargets.KeyEconomyFix]),
         PatchTargetScope.EconomyDemand => (ConflictScope.EconomyGroups, [ConflictTargets.KeyDemand]),
         PatchTargetScope.EconomyHouseholdProperty => (ConflictScope.EconomyGroups, [ConflictTargets.KeyHouseholdProperty]),
         PatchTargetScope.EconomyResourceBuyer => (ConflictScope.EconomyGroups, [ConflictTargets.KeyResourceBuyer]),

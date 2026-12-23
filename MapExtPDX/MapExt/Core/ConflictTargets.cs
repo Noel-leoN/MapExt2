@@ -75,6 +75,9 @@ namespace MapExtPDX.MapExt.Core
         /// <summary>仅扩展模式（<c>ModeA–D</c>）挂载（含地形分辨率 &gt; 4096 或仅 <c>ModeA</c> 的条件项）。</summary>
         ExpandedModesOnly,
 
+        /// <summary>扩展模式（<c>ModeA–D</c>）必挂；<c>None</c> 模式下随 <c>isEnableEconomyFix</c> 总开关挂载（污染写入溢出修复）。</summary>
+        ExpandedModesOrEconomyFix,
+
         /// <summary>受 <c>isEnableEconomyFix &amp;&amp; EnableDemandEcoSystem</c> 控制。</summary>
         EconomyDemand,
 
@@ -588,9 +591,9 @@ namespace MapExtPDX.MapExt.Core
                 new PatchedMethodTarget("Game.Net.AirwaySystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
                 new PatchedMethodTarget("Colossal.Serialization.Entities.SystemSerializerLibrary", "Initialize", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
 
-                // CellMap 字段关键污染写入者
-                new PatchedMethodTarget("Game.Simulation.BuildingPollutionAddSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
-                new PatchedMethodTarget("Game.Simulation.NetPollutionSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
+                // CellMap 字段关键污染写入者：扩展模式改写地图尺寸；另由 MapExtPDX_global 置换写入 Job（溢出修复，None 模式也挂）
+                new PatchedMethodTarget("Game.Simulation.BuildingPollutionAddSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOrEconomyFix),
+                new PatchedMethodTarget("Game.Simulation.NetPollutionSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOrEconomyFix),
 
                 // 31 个 CellMap ReBurst 宿主目标方法
                 new PatchedMethodTarget("Game.Simulation.TelecomCoverageSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
@@ -1024,6 +1027,10 @@ namespace MapExtPDX.MapExt.Core
                 case PatchTargetScope.ExpandedModesOnly:
                     active = settings.IsExpandedMode;
                     break;
+                case PatchTargetScope.ExpandedModesOrEconomyFix:
+                    // 总开关牵涉全部经济分组，不提供一键关闭，规避键留空
+                    active = settings.IsExpandedMode || settings.EconomyFix;
+                    break;
                 case PatchTargetScope.EconomyDemand:
                     active = settings.IsToggleEffective(KeyDemand);
                     mitigatingKey = KeyDemand;
@@ -1064,7 +1071,9 @@ namespace MapExtPDX.MapExt.Core
                 bool isEcoScope = target.Scope == PatchTargetScope.EconomyDemand
                                   || target.Scope == PatchTargetScope.EconomyHouseholdProperty
                                   || target.Scope == PatchTargetScope.EconomyResourceBuyer
-                                  || (target.Scope == PatchTargetScope.FindTargets && !settings.IsExpandedMode);
+                                  || ((target.Scope == PatchTargetScope.FindTargets
+                                       || target.Scope == PatchTargetScope.ExpandedModesOrEconomyFix)
+                                      && !settings.IsExpandedMode);
                 return new SystemConflictEvaluation(isEcoScope ? ConflictSeverity.Mitigated : ConflictSeverity.None, null);
             }
 

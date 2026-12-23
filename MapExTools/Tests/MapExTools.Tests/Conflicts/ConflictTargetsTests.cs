@@ -127,6 +127,30 @@ public sealed class ConflictTargetsTests
         Assert.Equal(ConflictSeverity.Mitigated, ConflictTargets.EvaluatePatchOverlap(demandPatch, ecoOff, isTranspilerOrBlockingPrefix: true).Severity);
     }
 
+    [Theory]
+    [InlineData("Game.Simulation.BuildingPollutionAddSystem")]
+    [InlineData("Game.Simulation.NetPollutionSystem")]
+    public void EvaluatePatchOverlap_PollutionWriters_FollowEconomyFixInVanillaMode(string typeName)
+    {
+        PatchedMethodTarget patch = ConflictTargets.FindPatchedMethod(typeName, "OnUpdate")!;
+        Assert.Equal(PatchTargetScope.ExpandedModesOrEconomyFix, patch.Scope);
+
+        // 扩展模式改写地图尺寸，与经济修复总开关无关
+        var modeA = new ConflictEvalSettings("ModeA", economyFix: false, false, false, false, false, false, false);
+        Assert.Equal(ConflictSeverity.Warning, ConflictTargets.EvaluatePatchOverlap(patch, modeA, isTranspilerOrBlockingPrefix: true).Severity);
+
+        // 原版尺寸：只看总开关，与各经济分组无关，也不提供一键关闭
+        var vanillaOn = new ConflictEvalSettings("None", economyFix: true, false, false, false, false, false, false);
+        SystemConflictEvaluation on = ConflictTargets.EvaluatePatchOverlap(patch, vanillaOn, isTranspilerOrBlockingPrefix: true);
+        Assert.Equal(ConflictSeverity.Warning, on.Severity);
+        Assert.Null(on.MitigatingToggleKey);
+        Assert.Equal(ConflictSeverity.Info, ConflictTargets.EvaluatePatchOverlap(patch, vanillaOn, isTranspilerOrBlockingPrefix: false).Severity);
+
+        var vanillaOff = new ConflictEvalSettings("None", economyFix: false, true, true, true, true, true, true);
+        Assert.Equal(ConflictSeverity.Mitigated, ConflictTargets.EvaluatePatchOverlap(patch, vanillaOff, isTranspilerOrBlockingPrefix: true).Severity);
+        Assert.Equal(ConflictSeverity.None, ConflictTargets.EvaluatePatchOverlap(patch, vanillaOff, isTranspilerOrBlockingPrefix: false).Severity);
+    }
+
     [Fact]
     public void FromDictionary_EmptyInput_DefaultsAllSixEconomyGroupsToTrue()
     {
