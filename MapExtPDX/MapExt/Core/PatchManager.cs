@@ -132,6 +132,9 @@ namespace MapExtPDX.MapExt.Core
                 // 始终注册，由 Prefix 内部 Settings 开关控制启停，实现实时切换
                 { "TerrainBrushRoadBlock", new PatchSet(Optional, (h) => h.CreateClassProcessor(typeof(Tools.TerrainBrushBlockPatch)).Patch()) },
 
+                // 编辑器层级列表按需收集：树木很多时，原版每次变动都整表重建
+                { "EditorHierarchyRefresh", new PatchSet(Optional, (h) => Tools.EditorHierarchyRefresh.Apply(h)) },
+
                 // PatchSet6:SaveLoad — 28→57 存档扩展的类型路由
                 // 只在 ModeA 挂（委托内判断，其余模式跳过不算失败）；失败只让 28→57 不可用，存档闸门照常按模式不符拦下
                 { "SaveExpansionTypeMap", new PatchSet(Optional, (h) => SaveLoadSystem.SaveExpansionTypeMapPatch.Apply(h)) },
@@ -171,6 +174,7 @@ namespace MapExtPDX.MapExt.Core
             "CellMapSystemValuesPatch",
             "AirwaySystemPatch",
             "TerrainBrushRoadBlock",
+            "EditorHierarchyRefresh",
             "SaveExpansionTypeMap",
             "ReBurstSystemsPatches",
         };
@@ -185,6 +189,7 @@ namespace MapExtPDX.MapExt.Core
             "WaterTerrainWillChangeFix",
             "SnowOptRuntimePatch",
             "TerrainBrushRoadBlock",
+            "EditorHierarchyRefresh",
         };
 
         private static IReadOnlyList<string> GetRecipeForMode(PatchModeSetting mode) =>

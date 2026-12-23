@@ -538,7 +538,7 @@ namespace MapExtPDX.MapExt.Core
         {
             var list = new List<PatchedMethodTarget>(128)
             {
-                // === A. MapExtPDX_modes：VanillaRecipe 与 ExpandedRecipe 共挂（10 个目标方法） ===
+                // === A. MapExtPDX_modes：VanillaRecipe 与 ExpandedRecipe 共挂（14 个目标方法） ===
                 new PatchedMethodTarget("Game.Simulation.TerrainSystem", "IsValidHeightmapFormat", HarmonyOwnerModes, PatchTargetScope.AllModes),
                 new PatchedMethodTarget("Game.Simulation.TerrainSystem", "CreateDefaultHeightmap", HarmonyOwnerModes, PatchTargetScope.AllModes),
                 new PatchedMethodTarget("Game.Simulation.TerrainSystem", "ToR16", HarmonyOwnerModes, PatchTargetScope.AllModes),
@@ -549,6 +549,10 @@ namespace MapExtPDX.MapExt.Core
                 new PatchedMethodTarget("Game.Simulation.WaterSystem", "TerrainWillChange", HarmonyOwnerModes, PatchTargetScope.AllModes),
                 new PatchedMethodTarget("Game.Simulation.SnowSystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.AllModes),
                 new PatchedMethodTarget("Game.Simulation.TerrainSystem", "ApplyBrush", HarmonyOwnerModes, PatchTargetScope.AllModes),
+                new PatchedMethodTarget("Game.UI.Editor.EditorHierarchyUISystem", "OnUpdate", HarmonyOwnerModes, PatchTargetScope.AllModes),
+                new PatchedMethodTarget("Game.UI.Editor.EditorHierarchyUISystem", "OnBulldoze", HarmonyOwnerModes, PatchTargetScope.AllModes),
+                new PatchedMethodTarget("Game.UI.Editor.EditorHierarchyUISystem", "UpdateHierarchy", HarmonyOwnerModes, PatchTargetScope.AllModes),
+                new PatchedMethodTarget("Game.UI.Editor.EditorHierarchyUISystem", "CollectObjects", HarmonyOwnerModes, PatchTargetScope.AllModes),
 
                 // === B. MapExtPDX_modes：仅 ExpandedRecipe 挂载（地形、水模拟、航线、28→57 类型路由） ===
                 new PatchedMethodTarget("Game.Simulation.TerrainSystem", "FinalizeTerrainData", HarmonyOwnerModes, PatchTargetScope.ExpandedModesOnly),
