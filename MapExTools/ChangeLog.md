@@ -6,7 +6,7 @@ Download packages and SHA-256 checksums are attached to each release on [GitHub 
 
 ---
 
-## v1.2.2 (2026-12-23) - MapExt v4.15.0 Sync
+## v1.2.2 (2026-12-24) - MapExt v4.15.0 Sync
 
 Works with **MapExt v4.12.0+** (synced with **v4.15.0**).
 
@@ -14,18 +14,17 @@ Works with **MapExt v4.12.0+** (synced with **v4.15.0**).
 
 #### Improved
 
-* **Rent factors:** The note that they have no effect now shows in every map size mode while **Household, Property and Rent Systems** is off.
-* **Conflict check:** In vanilla size mode with the economy master switch on, mods that change building or road pollution are now listed as well.
+* **Rent factors:** The inactive-setting notice now appears in all map size modes whenever **Household, Property and Rent Systems** is off.
+* **Conflict check:** When the economy master switch is on in vanilla 14km mode, mods that modify building or road pollution are now reported as well.
 
 #### Changed
 
-* **New defaults:** As in MapExt v4.15.0, **Consumer and Service Pathing Systems**, **Resident AI Pathing** and **Vehicle AI and Pathfind Systems** are on by default. **Max Hospital/Crime Pathfind Cost** defaults to 17000 and can go up to 200000.
-* **With an older MapExt:** Those three groups stay off in the game unless you turned them on yourself, even though MapExTools shows them as on.
-* **Setting descriptions:** Several were updated to match MapExt v4.15.0.
+* **Synced defaults:** Matched **MapExt v4.15.0** — **Consumer and Service Pathing Systems**, **Resident AI Pathing** and **Vehicle AI and Pathfind Systems** now default to on, and **Max Hospital/Crime Pathfind Cost** defaults to 17000 (up to 200000). With older MapExt versions, those three groups stay off in game unless you enabled them explicitly.
+* **Setting descriptions:** Updated several tooltips to match **MapExt v4.15.0**.
 
 #### Removed
 
-* **Skip Object Collision (Editor):** Removed along with the MapExt option. 64 settings remain.
+* **Skip Object Collision (Editor):** Removed to match **MapExt v4.15.0** (64 managed settings total).
 
 ### 主要更新
 
@@ -33,18 +32,17 @@ Works with **MapExt v4.12.0+** (synced with **v4.15.0**).
 
 #### 改进
 
-* **租金系数：** 关闭 **找房与租金系统组** 后，“不生效”的提示现在在所有地图尺寸模式下都会显示。
-* **冲突预检：** 原版尺寸模式下开启经济总开关时，改动建筑或道路污染的模组现在也会列出。
+* **租金系数：** 关闭 **找房与租金系统组** 后，“不生效”提示现会在所有地图尺寸模式下显示。
+* **冲突预检：** 原版 14km 模式下开启经济修复总开关时，修改建筑或道路污染的模组现也会纳入冲突提示。
 
 #### 改动
 
-* **新默认值：** 与 MapExt v4.15.0 一致，**消费采购与服务覆盖寻路系统组**、**居民 AI 寻路优化**、**载具 AI 与寻路系统组** 默认开启；**就医/犯罪最高寻路成本** 默认 17000，最高可调到 200000。
-* **搭配旧版 MapExt 时：** 这三组如果没有手动开启过，在游戏里仍是关闭的，尽管本工具显示为开启。
-* **设置说明：** 几项说明已按 MapExt v4.15.0 更新。
+* **同步默认值：** 与 **MapExt v4.15.0** 保持一致，**消费采购与服务覆盖寻路系统组**、**居民 AI 寻路优化**、**载具 AI 与寻路系统组** 改为默认开启，**就医/犯罪最高寻路成本** 默认 17000（上限 200000）。若搭配旧版 MapExt，这三组如未手动开启，在游戏内仍保持关闭。
+* **设置说明：** 已同步更新多项设置提示，与 **MapExt v4.15.0** 一致。
 
 #### 移除
 
-* **跳过碰撞检测（编辑器）：** 随 MapExt 的同名选项一起移除，设置共 64 项。
+* **跳过碰撞检测（编辑器）：** 随 **MapExt v4.15.0** 移除该选项（当前共管理 64 项设置）。
 
 ---
 
