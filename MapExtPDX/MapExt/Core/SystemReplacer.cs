@@ -85,6 +85,13 @@ namespace MapExtPDX.MapExt.Core
             updateSystem.UpdateAt<EcoShared.P1_NoDogsPatchSystem>(SystemUpdatePhase.GameSimulation);
             // P3 购车停车救援系统（修复原版 InitializeSystem.FindParkingSpace 失败后无兜底的Bug）
             updateSystem.UpdateAt<EcoShared.P3_VehiclePurchaseRescueSystem>(SystemUpdatePhase.GameSimulation);
+            // E4 货款悬空宽限（修复原版把货款已付、货未装车的企业误当成破产清退）。须用 UpdateBefore：
+            // 更新间隔相同时沿用原版清退系统的执行帧，总在同一帧、排在它前面，也不挪动其他系统的错峰
+            if (config.EconomyFix)
+            {
+                updateSystem.UpdateBefore<EcoShared.E4_PrepaidCargoGraceSystem, Game.Simulation.CompanyMoveAwaySystem>(SystemUpdatePhase.GameSimulation);
+                ModLog.Patch(Tag, $"{nameof(EcoShared.E4_PrepaidCargoGraceSystem)} 已注册到 GameSimulation（CompanyMoveAwaySystem 之前）");
+            }
             // 扩展模式网络工具单点指引光标精度修正（须在 ToolReadyBarrier 回放后、GuideLinesSystem 绘制前执行）
             if (config.CoreValue > 1)
             {
