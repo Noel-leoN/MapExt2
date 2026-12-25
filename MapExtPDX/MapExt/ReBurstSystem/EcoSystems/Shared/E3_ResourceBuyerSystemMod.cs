@@ -1025,11 +1025,34 @@ namespace MapExtPDX.EcoShared
 						}
 						else
 						{
+							// [MOD EXT] 同种原料去重：已有一单付过钱、在排队等车时，不再找卖家重复下单。
+							// 原版补货检查只数 Shopping，看不到向仓储类卖家下的 CompanyShopping，会一单接一单地付款。
+							// 移除请求、不留着等：BuyingCompanySystem 每 4,096 帧重新检查，到时还缺会按新的缺口再下单。
+							if (HasQueuedCompanyOrder(dynamicBuffer, resourceBuyer.m_ResourceNeeded))
+							{
+								m_CommandBuffer.RemoveComponent<ResourceBuyer>(unfilteredChunkIndex, entity);
+								continue;
+							}
+
 							FindShopForCompany(chunk, unfilteredChunkIndex, entity, resourceBuyer.m_ResourceNeeded,
 								resourceBuyer.m_AmountNeeded, resourceBuyer.m_Flags, flag);
 						}
 					}
 				}
+			}
+
+			/// <summary>队列里是否已有向仓储类卖家（仓库、货运站、外部连接）下的同一种原料订单。</summary>
+			private static bool HasQueuedCompanyOrder(DynamicBuffer<TripNeeded> trips, Resource resource)
+			{
+				for (int i = 0; i < trips.Length; i++)
+				{
+					if (trips[i].m_Purpose == Purpose.CompanyShopping && trips[i].m_Resource == resource)
+					{
+						return true;
+					}
+				}
+
+				return false;
 			}
 
 			private bool IsOnlineShopping(ref Unity.Mathematics.Random random)
