@@ -929,6 +929,18 @@ namespace MapExtPDX
                     "Always backup your saves before using this feature."
                 },
                 {
+                    m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableCrashRecorder)),
+                    "• Crash Recorder"
+                },
+                {
+                    m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableCrashRecorder)),
+                    "Records what the game is doing, so that a crash can be traced to its cause. Useful when the game closes without any error message.\n\n" +
+                    "★ Default: OFF. Takes effect immediately. While it stays on, every launch is recorded from the start.\n" +
+                    "★ Each session writes two files to the Logs folder, MapExtCrashRecorder-<time>.log and .bin. The last 10 sessions are kept. When reporting a crash, send both files from the session that crashed.\n" +
+                    "★ If the crash came from writing data to an object that no longer exists or is not ready, the record names the system at fault. For other crashes it only shows the last thing the game did.\n" +
+                    "★ Read-only: your city and saves are not changed. It costs about 0.1 ms per frame, with occasional spikes of a few ms, so turn it off when you don't need it."
+                },
+                {
                     m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableVehicleRescue)),
                     "• Enable Stuck Vehicle Rescue"
                 },

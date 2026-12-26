@@ -1,6 +1,6 @@
 # Map Extended Mod (28/43/57 km + vanilla) — Economy Rework, In-Game Tools and Performance
 
-> **🧰 Recommended Companion App — MapExTools (Optional):** A free, open-source Windows app. Change all 64 MapExt settings without starting the game, switch map sizes and playsets, turn playset mods on or off, check for mod conflicts and anomalies, start the game without the Paradox Launcher, read logs, manage local saves and maps, and view heightmaps. It is a separate download: get it from [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases) or via the GitHub icon on this page.
+> **🧰 Recommended Companion App — MapExTools (Optional):** A free, open-source Windows app. Change all 65 MapExt settings without starting the game, switch map sizes and playsets, turn playset mods on or off, check for mod conflicts and anomalies, start the game without the Paradox Launcher, read logs, manage local saves and maps, and view heightmaps. It is a separate download: get it from [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases) or via the GitHub icon on this page.
 
 * **Extended Maps:** 57km (default), 28km, an experimental 43km mode, and a 114km mode (not recommended), alongside the vanilla 14km size.
 * **Economy and Performance:** Reworked demand, job search, home search and shopping that ease the pathfinding load in large cities. Most of it can be adjusted in game.
@@ -132,6 +132,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 * **Large Populations:** Pathfinding grows sharply above roughly 200k-500k residents. MapExt eases the lag, but your hardware still sets the limit.
 * **Map Edges:** Very far from the map center, rounding errors can cause terrain glitches and inaccurate simulation. Keep the main city near the center.
+* **Unexplained Crashes:** Turn on **Crash Recorder** in the Debug tab. After the next crash, attach that session's two `MapExtCrashRecorder-*` files (in the `Logs` folder) to your report.
 * **Clear Mod Cache:** After a crash, open **Skyve** and click "Clear Mod Cache" to prevent potential save issues on next load.
 
 ---
@@ -147,7 +148,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 # 地图尺寸扩展模组（28/43/57 km 及原版尺寸）— 经济改良、游戏内工具与性能优化
 
-> **🧰 推荐配套工具 — MapExTools（可选）**：免费开源的 Windows 程序。不进游戏就能修改全部 64 项 MapExt 设置、切换地图尺寸和播放集、开关播放集里的模组、检查模组冲突与异常、跳过 Paradox 启动器进游戏、查看日志、管理本地存档与地图、查看高度图。需要单独下载：前往 [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases)，或点击本页右侧的 GitHub 图标。
+> **🧰 推荐配套工具 — MapExTools（可选）**：免费开源的 Windows 程序。不进游戏就能修改全部 65 项 MapExt 设置、切换地图尺寸和播放集、开关播放集里的模组、检查模组冲突与异常、跳过 Paradox 启动器进游戏、查看日志、管理本地存档与地图、查看高度图。需要单独下载：前往 [GitHub Releases](https://github.com/Noel-leoN/MapExt2/releases)，或点击本页右侧的 GitHub 图标。
 
 * **更大的地图**：57km（默认）、28km、43km（实验性）和 114km（不推荐）；也可以保留原版 14km 尺寸，只用其他功能。
 * **经济与性能**：重做了需求、求职、找房与购物，减轻大城市的寻路负担，多数参数可以在游戏里调整。
@@ -279,6 +280,7 @@ Import heightmaps and worldmaps corresponding to your chosen mode in the Map Edi
 
 * **大人口城市**：人口超过大约 20 万至 50 万后，寻路计算量会急剧增加。MapExt 可以减轻卡顿，但上限仍取决于硬件。
 * **地图边缘**：离地图中心非常远的地方，计算误差可能造成地形瑕疵和模拟不准。核心城区尽量建在中央附近。
+* **不明闪退**：在 **开发者选项** 里打开 **闪退记录器**，下次闪退后，反馈时附上 `Logs` 文件夹里那一次的两个 `MapExtCrashRecorder-*` 文件。
 * **清理模组缓存**：游戏崩溃后，建议在 **Skyve** 里点一次“清理模组缓存”，避免下次读档出问题。
 
 ---

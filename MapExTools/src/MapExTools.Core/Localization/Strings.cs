@@ -1558,7 +1558,7 @@ public static class Strings
         ["Options.Group.RentMatrix"] = ["Residential, commercial and industrial rent factors", "住宅、商业、工业租金系数", "住宅、商業、工業租金係數"],
         ["Options.Group.PanelSize"] = ["In-game floating panel dimensions", "游戏内悬浮面板尺寸", "遊戲內懸浮面板尺寸"],
         ["Options.Group.DashboardSections"] = ["Dashboard default expanded sections", "仪表盘打开时默认展开区块", "儀表板開啟時預設展開區塊"],
-        ["Options.Group.DebugExport"] = ["Heightmap export presets (debug)", "游戏内高度图导出预设", "遊戲內高度圖匯出預設"],
+        ["Options.Group.DebugExport"] = ["Heightmap export & crash recorder (debug)", "高度图导出与闪退记录", "高度圖匯出與閃退記錄"],
 
         // 上下文智能提示
         ["Options.Note.VanillaTerrain"] = [
@@ -1612,7 +1612,7 @@ public static class Strings
         ["Options.Enum.HeightmapExportDirection.Rotate180"] = ["Rotate 180°", "旋转 180°", "旋轉 180°"],
         ["Options.Enum.HeightmapExportDirection.All"] = ["All (export 4 variants)", "全部（一次导出 4 份比对）", "全部（一次匯出 4 份比對）"],
 
-        // === 新增 55 个设定项的显示名（Startup.Key.<Name>） ===
+        // === 新增 56 个设定项的显示名（Startup.Key.<Name>） ===
         ["Startup.Key.EnableVanillaConversion"] = ["Map Extension Conversion (Experimental)", "地图扩展转换（实验性）", "地圖擴展轉換（實驗性）"],
         ["Startup.Key.DisableWorldBackdrop"] = ["Disable World Backdrop Map", "禁用背景世界地图", "停用背景世界地圖"],
 
@@ -1676,8 +1676,9 @@ public static class Strings
         ["Startup.Key.DashboardDefaultMisc"] = ["Misc", "其他", "其他"],
         ["Startup.Key.HeightmapExportDirection"] = ["Heightmap Export Orientation", "高度图导出方向", "高度圖匯出方向"],
         ["Startup.Key.HeightmapExportRaw"] = ["Also Export 16-bit RAW (Headerless)", "同时导出 16 位 RAW（无文件头）", "同時匯出 16 位元 RAW（無檔頭）"],
+        ["Startup.Key.EnableCrashRecorder"] = ["Crash Recorder", "闪退记录器", "閃退記錄器"],
 
-        // === 全部 64 个设定项的悬停提示（Startup.Tip.<Name>） ===
+        // === 全部 65 个设定项的悬停提示（Startup.Tip.<Name>） ===
         ["Startup.Tip.PatchModeChoice"] = [
             "Target map edge scale applied at game startup. In-game changes require a game restart.",
             "游戏启动时应用的地图边长倍率模式。游戏内修改后需重启游戏。",
@@ -1997,6 +1998,11 @@ public static class Strings
             "Also write a headerless 16-bit .raw file when exporting a heightmap in-game (Map Editor imports .png only).",
             "游戏内导出高度图时额外输出一份无文件头的 16-bit .raw 文件（注：地图编辑器只接受 .png）。",
             "遊戲內匯出高度圖時額外輸出一份無檔頭 16-bit .raw 檔案（註：地圖編輯器只接受 .png）。",
+        ],
+        ["Startup.Tip.EnableCrashRecorder"] = [
+            "Records what the game is doing, so that a crash can be traced to its cause. Useful when the game closes without any error message; off by default. Each session writes MapExtCrashRecorder-*.log and .bin to the game's Logs folder, and the last 10 sessions are kept. It adds a small cost to every frame, so turn it off when you don't need it.",
+            "记录游戏正在做什么，闪退后用来查找原因。适合游戏突然关闭、又没有任何报错的情况，默认关闭。每次运行在游戏的 Logs 目录写 MapExtCrashRecorder-*.log 与 .bin，只留最近 10 次。会略微增加每帧开销，不用时请关闭。",
+            "記錄遊戲正在做什麼，閃退後用來查找原因。適合遊戲突然關閉、又沒有任何錯誤訊息的情況，預設關閉。每次執行在遊戲的 Logs 資料夾寫 MapExtCrashRecorder-*.log 與 .bin，只留最近 10 次。會略微增加每幀開銷，不用時請關閉。",
         ],
 
         // === 冲突预检（MapExTools v1.1 静态元数据扫描） ===

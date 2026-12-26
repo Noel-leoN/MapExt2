@@ -778,6 +778,15 @@ namespace MapExtPDX
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.DisableLoadGameValidation)),
                     "⚠️ 警告！預設(不勾選)為啟用遊戲讀取存檔驗證，以防止錯誤設定地圖尺寸模式而讀取不同尺寸的存檔造成損壞存檔！\n該選項勾選後將取消驗證，僅用於使用舊版 MapExt mod 特殊尺寸模式而無法正確識別的情況。使用舊版存檔請務必確認 '地圖尺寸模式' 是否設定正確，否則可能損壞存檔！\n務必在使用該功能前備份您的存檔"
                 },
+                { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableCrashRecorder)), "• 閃退記錄器" },
+                {
+                    m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableCrashRecorder)),
+                    "記錄遊戲正在做什麼，閃退後用來查找原因。適合遊戲突然關閉、又沒有任何錯誤訊息的情況。\n\n" +
+                    "★ 預設關閉，切換後立即生效。保持開啟時，每次啟動都從頭開始記錄。\n" +
+                    "★ 每次執行在 Logs 資料夾寫兩個檔案：MapExtCrashRecorder-時間.log 與 .bin，只留最近 10 次。回報閃退時，請傳送閃退那一次的兩個檔案。\n" +
+                    "★ 如果閃退是因為往已經不存在、或還沒準備好的物件裡寫資料，記錄會指出是哪個系統；其他閃退只能看到遊戲最後在做什麼。\n" +
+                    "★ 只讀取，不改動城市和存檔。平均每幀約 0.1 毫秒，偶爾幾毫秒，不用時請關閉。"
+                },
                 { m_Setting.GetOptionLabelLocaleID(nameof(ModSettings.EnableVehicleRescue)), "• 啟用卡住車輛救援" },
                 {
                     m_Setting.GetOptionDescLocaleID(nameof(ModSettings.EnableVehicleRescue)),

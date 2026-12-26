@@ -321,7 +321,7 @@ namespace MapExtPDX
         };
 
         /// <summary>
-        /// MapExTools 图形界面受管的全部 64 个持久化键（须与 <c>ModSettings</c> 的属性名、类型及默认值严格对齐）。
+        /// MapExTools 图形界面受管的全部 65 个持久化键（须与 <c>ModSettings</c> 的属性名、类型及默认值严格对齐）。
         /// 前 9 项与 <see cref="Keys"/> 顺序及实例一致，保证追加缺失键时的写入次序向后兼容。
         /// </summary>
         public static readonly StartupKeyInfo[] AllKeys =
@@ -404,7 +404,7 @@ namespace MapExtPDX
             StartupKeyInfo.Int("LevelFactorCommercial", 100, 0, 200, 5, OptionCategory.RentControl, OptionGroup.RentMatrix, "%"),
             StartupKeyInfo.Int("LevelFactorIndustrial", 100, 0, 200, 5, OptionCategory.RentControl, OptionGroup.RentMatrix, "%"),
 
-            // === 6. 游戏内面板外观与开发预设（10 项） ===
+            // === 6. 游戏内面板外观与开发者选项（11 项） ===
             StartupKeyInfo.Int("UIMenuPanelWidth", 200, 160, 320, 10, OptionCategory.Interface, OptionGroup.PanelSize, "rem"),
             StartupKeyInfo.Int("UIDetailPanelWidth", 220, 200, 450, 10, OptionCategory.Interface, OptionGroup.PanelSize, "rem"),
             StartupKeyInfo.Int("UIPanelHeight", 1000, 300, 1000, 20, OptionCategory.Interface, OptionGroup.PanelSize, "rem"),
@@ -418,6 +418,7 @@ namespace MapExtPDX
             StartupKeyInfo.Enum("HeightmapExportDirection", "Native", HeightmapOrientationNames,
                 OptionCategory.Interface, OptionGroup.DebugExport),
             StartupKeyInfo.Bool("HeightmapExportRaw", false, OptionCategory.Interface, OptionGroup.DebugExport),
+            StartupKeyInfo.Bool("EnableCrashRecorder", false, OptionCategory.Interface, OptionGroup.DebugExport),
         };
 
         #endregion
@@ -452,7 +453,7 @@ namespace MapExtPDX
         /// <summary>是否为现行模式之一的 CoreValue。</summary>
         public static bool IsKnownCoreValue(int coreValue) => FindModeByCoreValue(coreValue) != null;
 
-        /// <summary>在全部 64 个受管键中按键名取定义；不认识时返回 null（区分大小写）。</summary>
+        /// <summary>在全部 65 个受管键中按键名取定义；不认识时返回 null（区分大小写）。</summary>
         public static StartupKeyInfo? FindKey(string name)
         {
             foreach (StartupKeyInfo key in AllKeys)

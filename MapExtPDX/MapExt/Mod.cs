@@ -13,6 +13,7 @@ using Game.SceneFlow;
 using Game.UI.Localization;
 using HarmonyLib;
 using MapExtPDX.MapExt.Core;
+using MapExtPDX.MapExt.Tools.CrashRecording;
 using MapExtPDX.SaveLoadSystem;
 using Unity.Jobs.LowLevel.Unsafe;
 
@@ -141,6 +142,10 @@ namespace MapExtPDX
 
             // 此後 setter 的呼叫一律來自使用者操作而非反序列化，撞名探測才有意義
             ModSettings.s_settingsLoaded = true;
+
+            // === B2. 闪退记录器 ===
+            // 开关已打开时从这里开始记录，后面的全部加载过程都在内；失败只写警告
+            CrashRecorder.Initialize(updateSystem, m_Setting.EnableCrashRecorder);
 
 #if DEBUG
             // === 设置值验证日志（仅 DEBUG 编译有效） ===
@@ -490,6 +495,8 @@ namespace MapExtPDX
             ModLog.Info(Tag, nameof(OnDispose));
 
             IsUnloading = true;
+            // 闪退记录器最先收尾并撤下自己的补丁（独立的 Harmony ID）：没有走到这一步的记录，下次启动时会被当作闪退留下的
+            CrashRecorder.Shutdown();
             VanillaConversionState.Clear("Mod 卸载");
             SaveEntryGate.ResetTransientFlags();
             GameManagerSaveGuardPatch.Clear();

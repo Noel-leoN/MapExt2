@@ -6,6 +6,26 @@ Download packages and SHA-256 checksums are attached to each release on [GitHub 
 
 ---
 
+## v1.3.0 (Unreleased) - MapExt v4.16.0 Sync
+
+Works with **MapExt v4.12.0+** (synced with **v4.16.0**).
+
+### What's New
+
+#### New
+
+* **Crash Recorder:** Added this new **MapExt v4.16.0** setting under **UI & developer** (65 managed settings total). It has no effect with older MapExt versions.
+
+### 主要更新
+
+适用于 **MapExt v4.12.0+**（已同步至 **v4.16.0**）。
+
+#### 新增
+
+* **闪退记录器：** 加入 **MapExt v4.16.0** 的这项新设置，位于 **面板外观与开发**（当前共管理 65 项设置）。搭配旧版 MapExt 时不起作用。
+
+---
+
 ## v1.2.2 (2026-12-24) - MapExt v4.15.0 Sync
 
 Works with **MapExt v4.12.0+** (synced with **v4.15.0**).

@@ -15,6 +15,7 @@ using Game.UI.Widgets;
 using Unity.Entities;
 using MapExtPDX.MapExt.Core;
 using MapExtPDX.MapExt.Tools;
+using MapExtPDX.MapExt.Tools.CrashRecording;
 
 // 保持与Mod.cs同一命名空间
 namespace MapExtPDX
@@ -1199,6 +1200,26 @@ namespace MapExtPDX
         [SettingsUISection(kDebugTab, kDebugGroup)]
         public bool DisableLoadGameValidation { get; set; } = false;
 
+        private bool m_EnableCrashRecorder;
+
+        /// <summary>
+        /// 闪退记录器开关，改动后立即启停，不用重启；读取设置时只存值，由 <c>Mod.OnLoad</c> 按读到的值启动。
+        /// 见 <see cref="CrashRecorder"/>。
+        /// </summary>
+        [SettingsUISection(kDebugTab, kDebugGroup)]
+        public bool EnableCrashRecorder
+        {
+            get => m_EnableCrashRecorder;
+            set
+            {
+                if (m_EnableCrashRecorder == value)
+                    return;
+                m_EnableCrashRecorder = value;
+                if (s_settingsLoaded)
+                    CrashRecorder.SetEnabled(value);
+            }
+        }
+
         // 购车救援系统主开关（默认关闭；CS2 1.7.0f 临时停用并隐藏，保留键以兼容既有 .coc，待 master 修复后恢复）
         [SettingsUIHidden]
         [SettingsUISection(kDebugTab, kDebugGroup)]
@@ -1415,6 +1436,7 @@ namespace MapExtPDX
             EnableDownstreamAIEcoSystem = true;
             EnableVehicleRescue = false;
             EnableRescueDebugLog = false;
+            EnableCrashRecorder = false; // 默认关闭：只在查闪退时打开
 
             // 地形优化
             TerrainBufferPrealloc = true;

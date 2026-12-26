@@ -5,7 +5,7 @@
 `MapExTools` is a free Windows app for **Map Extended (MapExt)** players and map creators. It is a separate download from GitHub Releases, not part of the Paradox Mods package. It has six pages:
 
 1. **Launch & setup:** Pick the map size mode (`57km` / `43km` / `28km` / `114km` / vanilla `14km`), set the 10 most-used switches (the economy master switch and its 6 system groups, map extension conversion, world backdrop and load check), and start `Cities2.exe` straight to the Main Menu without the Paradox Launcher. No Steam `%command%` setup is needed.
-2. **MapEx settings:** Change all 64 MapExt settings while the game is closed, grouped into 6 categories (`Core & conversion` / `Performance & tools` / `Pathfinding limits` / `Economy behavior` / `Land value & rent` / `UI & developer`). Search by name or key, and reset one setting, a group or everything. Changes are backed up, saved to `MapExtPDX.coc`, and apply the next time you start the game. Four settings are kept but have no effect in CS2 `1.7.0f`.
+2. **MapEx settings:** Change all 65 MapExt settings while the game is closed, grouped into 6 categories (`Core & conversion` / `Performance & tools` / `Pathfinding limits` / `Economy behavior` / `Land value & rent` / `UI & developer`). Search by name or key, and reset one setting, a group or everything. Changes are backed up, saved to `MapExtPDX.coc`, and apply the next time you start the game. Four settings are kept but have no effect in CS2 `1.7.0f`.
 3. **Mod Manager** (opens on **Mod list**; the other two views are **Conflict check** and **Mod anomaly check**):
    * **Playsets:** Look through any local playset and the local `Mods\` folder. While the game is closed, you can switch the active playset and turn mods on or off: tick several in **Mod list** and apply them together, or disable one directly on a conflict card (see *Playset Edits, Backups & Sync* below).
    * **Mod list & conflict check:** Filter and search the mod list, and copy it as Markdown. The conflict check compares your mods with the game systems MapExt changes, based on the map size and economy groups you selected. Where a MapExt group can be turned off to avoid a conflict, one click does it. With a serious conflict, you are asked to confirm before the game starts.
@@ -185,7 +185,7 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 `MapExTools` 是给 **MapExt** 玩家和地图作者用的免费 Windows 程序，需要在 GitHub Releases 单独下载，不包含在 Paradox Mods 的模组包里。它有六个页面：
 
 1. **启动与设置**：选择地图尺寸模式（`57km` / `43km` / `28km` / `114km` / 原版 `14km`），调整 10 个最常用的开关（经济总开关及其 6 个分组、地图扩展转换、禁用背景世界地图、读档检查），然后**跳过 Paradox 启动器，直接启动 `Cities2.exe` 进入主菜单**，不需要在 Steam 里设置 `%command%`。
-2. **MapEx 设置**：在游戏关闭时修改全部 64 项 MapExt 设置，分为 6 类（核心模式与转换／性能、画面与工具／寻路成本上限／经济行为／地价与租金管控／面板外观与开发）。可以按名称或键名搜索，也可以单项、整组或全部重置。保存时先备份再写入 `MapExtPDX.coc`，下次启动游戏生效。其中 4 项在 CS2 `1.7.0f` 暂不生效，仅作保留。
+2. **MapEx 设置**：在游戏关闭时修改全部 65 项 MapExt 设置，分为 6 类（核心模式与转换／性能、画面与工具／寻路成本上限／经济行为／地价与租金管控／面板外观与开发）。可以按名称或键名搜索，也可以单项、整组或全部重置。保存时先备份再写入 `MapExtPDX.coc`，下次启动游戏生效。其中 4 项在 CS2 `1.7.0f` 暂不生效，仅作保留。
 3. **模组管理**（默认打开 **模组列表**，另有 **冲突预检** 和 **异常模组检查**）：
    * **播放集**：查看任意本地播放集和本地 `Mods\` 目录。游戏关闭时可以切换当前播放集，也可以启用或停用其中的模组：在 **模组列表** 里勾选多个一起应用，或者直接在冲突卡片上停用（备份与同步规则见下文 *播放集编辑、备份与云同步*）。
    * **模组列表与冲突预检**：模组列表可以按状态、类型、来源筛选和搜索，并一键复制为 Markdown。冲突预检对照 MapExt 改动的游戏系统检查你的模组，结果随所选的地图尺寸和经济分组变化；能靠关闭 MapExt 某个分组避开的冲突，点一下就能关闭；有严重冲突时，启动游戏前会先请你确认。
