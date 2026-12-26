@@ -77,7 +77,10 @@ namespace MapExtPDX.MapExt.Tools.CrashRecording
             public int Frame;
             public int Phase;
             public int Findings;
+
+            /// <summary>最后一条的时间；一次回放都没有时是开始记录的时间。</summary>
             public DateTime TimeUtc;
+
             public string System;
             public string Note;
         }
@@ -215,6 +218,7 @@ namespace MapExtPDX.MapExt.Tools.CrashRecording
             tail.ClosedNormally = BitConverter.ToInt32(data, 28) != 0;
             tail.Note = ReadText(data, kNoteOffset, SlotSize - kNoteOffset);
             tail.Sequence = BitConverter.ToInt32(data, 24);
+            tail.TimeUtc = new DateTime(BitConverter.ToInt64(data, 16), DateTimeKind.Utc);
             if (tail.Sequence <= 0)
                 return true;
 

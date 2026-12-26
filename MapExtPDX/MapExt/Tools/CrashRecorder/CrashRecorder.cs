@@ -279,7 +279,7 @@ namespace MapExtPDX.MapExt.Tools.CrashRecording
                 Directory.CreateDirectory(folder);
                 string previous = DescribeUncleanExit(folder, out bool diedWhileScanning);
 
-                string path = Path.Combine(folder, kFilePrefix + DateTime.Now.ToString(kStampFormat, CultureInfo.InvariantCulture));
+                string path = Path.Combine(folder, kFilePrefix + DateTime.Now.ToString(kStampFormat, CultureInfo.InvariantCulture)).Replace('\\', '/');
                 var stream = new FileStream(path + ".log", FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
                 s_Log = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true };
                 WriteLine("MapExt " + MapExtPDX.Mod.ModVersion + "，游戏 " + Application.version
@@ -671,18 +671,21 @@ namespace MapExtPDX.MapExt.Tools.CrashRecording
             {
                 string path = OwnFiles(folder).Where(f => f.EndsWith(".bin", StringComparison.OrdinalIgnoreCase))
                     .OrderBy(Path.GetFileName, StringComparer.Ordinal).LastOrDefault();
-                if (path == null || !PlaybackTrail.TryReadTail(path, out PlaybackTrail.Tail tail) || tail.ClosedNormally || tail.Sequence <= 0)
+                if (path == null || !PlaybackTrail.TryReadTail(path, out PlaybackTrail.Tail tail) || tail.ClosedNormally)
                     return null;
+
+                string head = "上次没有正常退出（闪退、被强行结束或断电），记录在 " + Path.GetFileNameWithoutExtension(path) + "。";
+                string time = tail.TimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                if (tail.Sequence <= 0)
+                    return head + "从 " + time + " 开始记录，还没有任何回放就结束了，多半停在启动加载途中";
 
                 diedWhileScanning = tail.State == PlaybackTrail.Scanning;
                 string state = tail.State == PlaybackTrail.Done ? "已放完，闪退多半不在命令缓冲回放里"
                     : tail.State == PlaybackTrail.Playing ? "停在回放途中，很可能就是这里闪退"
                     : "停在记录器扫描途中";
                 string faults = tail.Findings > 0 ? "，踩空 " + tail.Findings + " 处" : tail.Findings < 0 ? "，有踩空疑点" : "";
-                return "上次没有正常退出（闪退、被强行结束或断电），记录在 " + Path.GetFileNameWithoutExtension(path) + "。最后一次回放："
-                    + tail.System + "，阶段 " + (SystemUpdatePhase)tail.Phase + "，帧 " + tail.Frame + faults + "，" + state + "。时间 "
-                    + tail.TimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
-                    + (string.IsNullOrEmpty(tail.Note) ? "" : "。当时的工具：" + tail.Note);
+                return head + "最后一次回放：" + tail.System + "，阶段 " + (SystemUpdatePhase)tail.Phase + "，帧 " + tail.Frame + faults + "，" + state
+                    + "。时间 " + time + (string.IsNullOrEmpty(tail.Note) ? "" : "。当时的工具：" + tail.Note);
             }
             catch (Exception e)
             {

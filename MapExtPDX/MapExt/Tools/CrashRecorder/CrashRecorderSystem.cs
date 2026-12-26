@@ -27,7 +27,7 @@ namespace MapExtPDX.MapExt.Tools.CrashRecording
 
         #region Constants
 
-        /// <summary>一次会话最多往文本日志写多少行预览；循环记录照常更新。</summary>
+        /// <summary>一次会话最多往文本日志写多少行预览，到了上限后只更新循环记录。</summary>
         private const int kMaxPreviewLines = 2000;
 
         /// <summary>一行预览最多列几个对象。</summary>
@@ -115,14 +115,19 @@ namespace MapExtPDX.MapExt.Tools.CrashRecording
 
         #region Helpers
 
-        /// <summary>记下工具这一帧要预览的对象，与上一帧相同就不重复写。</summary>
+        /// <summary>
+        /// 记下工具这一帧要预览的对象，与上一帧相同就不重复写。
+        /// 平时移动鼠标只是悬停选中，不写进文本日志，免得很快用完行数；循环记录里总有最近一次。
+        /// </summary>
         private void NotePreview(string tool)
         {
             NativeArray<Entity> entities = m_DefinitionQuery.ToEntityArray(Allocator.Temp);
             m_Text.Clear().Append(tool).Append(" 预览 ").Append(entities.Length).Append(" 个：");
+            bool hoverOnly = true;
             for (int i = 0; i < entities.Length && i < kMaxPreviewItems; i++)
             {
                 CreationDefinition definition = EntityManager.GetComponentData<CreationDefinition>(entities[i]);
+                hoverOnly &= definition.m_Flags == CreationFlags.Select;
                 m_Text.Append(i == 0 ? "" : "；").Append(definition.m_Flags).Append(' ');
                 if (definition.m_Original == Entity.Null)
                 {
@@ -140,8 +145,11 @@ namespace MapExtPDX.MapExt.Tools.CrashRecording
                 return;
             m_LastPreview = text;
             PlaybackTrail.Note(text);
-            if (m_PreviewLines++ < kMaxPreviewLines)
-                CrashRecorder.WriteLine(text);
+            if (hoverOnly || m_PreviewLines >= kMaxPreviewLines)
+                return;
+            CrashRecorder.WriteLine(text);
+            if (++m_PreviewLines == kMaxPreviewLines)
+                CrashRecorder.WriteLine("预览行数已到上限，此后只写进循环记录");
         }
 
         private string KindOf(Entity entity)
