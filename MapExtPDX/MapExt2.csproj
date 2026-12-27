@@ -52,6 +52,10 @@
 		<Reference Include="Colossal.IO.AssetDatabase">
 			<Private>false</Private>
 		</Reference>
+		<!-- 设置文件写入保护：LongFile.OpenReadWrite -->
+		<Reference Include="Colossal.IO">
+			<Private>false</Private>
+		</Reference>
 		<!-- 高度图 PNG 编码：TextureUtilities.SaveImage / NativeTextures.ImageFileFormat -->
 		<Reference Include="Colossal.AssetPipeline.Native">
 			<Private>false</Private>

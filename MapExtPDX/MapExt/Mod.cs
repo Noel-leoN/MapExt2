@@ -13,6 +13,7 @@ using Game.SceneFlow;
 using Game.UI.Localization;
 using HarmonyLib;
 using MapExtPDX.MapExt.Core;
+using MapExtPDX.MapExt.Tools;
 using MapExtPDX.MapExt.Tools.CrashRecording;
 using MapExtPDX.SaveLoadSystem;
 using Unity.Jobs.LowLevel.Unsafe;
@@ -112,6 +113,10 @@ namespace MapExtPDX
             ModLog.Patch(Tag, "HarmonyGlobal 实例已创建");
             _modePatcher = new Harmony(HarmonyIdModes);
             ModLog.Patch(Tag, "HarmonyModes 实例已创建");
+
+            // === A. 设置文件写入保护 ===
+            // 与地图尺寸和设置都无关，最先挂上，之后每次保存设置都受保护；失败只写警告
+            SettingsFileGuard.Install();
 
             // === B. 获取设置setting ===
             // 将当前实例赋值给静态属性(use for Setting)
@@ -497,6 +502,7 @@ namespace MapExtPDX
             IsUnloading = true;
             // 闪退记录器最先收尾并撤下自己的补丁（独立的 Harmony ID）：没有走到这一步的记录，下次启动时会被当作闪退留下的
             CrashRecorder.Shutdown();
+            SettingsFileGuard.Uninstall();
             VanillaConversionState.Clear("Mod 卸载");
             SaveEntryGate.ResetTransientFlags();
             GameManagerSaveGuardPatch.Clear();
