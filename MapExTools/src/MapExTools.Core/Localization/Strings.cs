@@ -634,6 +634,80 @@ public static class Strings
         ],
         ["Launch.Failed"] = ["Could not launch the game: {0}", "无法启动游戏：{0}", "無法啟動遊戲：{0}"],
 
+        // === 启动与设定：设置备份与恢复 ===
+        ["Backup.Created"] = ["Settings backed up ({0} files).", "已备份设置（{0} 个文件）。", "已備份設定（{0} 個檔案）。"],
+        ["Backup.CreatedPartial"] = [
+            "Settings backed up ({0} files). Left out because they are damaged or unreadable: {1}",
+            "已备份设置（{0} 个文件）。以下文件已损坏或读不到，没有收进：{1}",
+            "已備份設定（{0} 個檔案）。以下檔案已損壞或讀不到，沒有收進：{1}",
+        ],
+        ["Backup.Separator"] = [", ", "、", "、"],
+        ["Backup.Failed"] = ["Could not back up the settings: {0}", "无法备份设置：{0}", "無法備份設定：{0}"],
+        ["Backup.Damaged"] = [
+            "{0} settings file(s) are damaged, so the game would use the defaults.",
+            "有 {0} 个设置文件已损坏，游戏会改用默认值。",
+            "有 {0} 個設定檔已損壞，遊戲會改用預設值。",
+        ],
+        ["Backup.RestoreDamaged"] = ["Restore from backup", "从备份恢复", "從備份還原"],
+        ["Backup.DamagedItem"] = ["• {0} (backup of {1})", "• {0}（{1} 的备份）", "• {0}（{1} 的備份）"],
+        ["Backup.Item"] = ["• {0}", "• {0}", "• {0}"],
+        ["Backup.FailedItem"] = ["• {0}: {1}", "• {0}：{1}", "• {0}：{1}"],
+        ["Backup.MoreItems"] = ["… and {0} more", "……还有 {0} 个", "……還有 {0} 個"],
+        ["Backup.ConfirmDamaged"] = [
+            "{0} settings file(s) are damaged and the game cannot read them:\n{1}\n\nRestore them from backup first?\nYes: restore, then launch\nNo: launch without restoring; the game uses the defaults\nCancel: do not launch",
+            "有 {0} 个设置文件已损坏，游戏读不出来：\n{1}\n\n先从备份恢复吗？\n是：恢复后启动\n否：不恢复，直接启动，游戏会改用默认值\n取消：不启动",
+            "有 {0} 個設定檔已損壞，遊戲讀不出來：\n{1}\n\n先從備份還原嗎？\n是：還原後啟動\n否：不還原，直接啟動，遊戲會改用預設值\n取消：不啟動",
+        ],
+        ["Backup.Restore"] = ["Restore from backup…", "从备份恢复…", "從備份還原…"],
+        ["Backup.RestoreTip"] = [
+            "Restore the settings files (.coc) of the game and all mods from an earlier backup.\nIf anything has changed, MapExTools backs them up when you open it and before it launches the game, and keeps the latest {0} backups.\n{1}",
+            "用较早的备份恢复游戏和全部模组的设置文件（.coc）。\n打开 MapExTools 时和从它启动游戏前，设置有变化就自动备份，保留最近 {0} 份。\n{1}",
+            "用較早的備份還原遊戲和全部模組的設定檔（.coc）。\n開啟 MapExTools 時和從它啟動遊戲前，設定有變化就自動備份，保留最近 {0} 份。\n{1}",
+        ],
+        ["Backup.Latest"] = ["Latest backup: {0}", "最近一份：{0}", "最近一份：{0}"],
+        ["Backup.None"] = [
+            "There are no backups yet. One is made when you open MapExTools while the game is closed.",
+            "还没有备份。游戏关闭时打开 MapExTools 就会自动备份。",
+            "還沒有備份。遊戲關閉時開啟 MapExTools 就會自動備份。",
+        ],
+        ["Backup.PickTitle"] = ["Choose a settings backup", "选择一份设置备份", "選擇一份設定備份"],
+        ["Backup.GameRunning"] = [
+            "The game is running. Quit it completely before restoring settings.",
+            "游戏正在运行，请先完全退出游戏，再恢复设置。",
+            "遊戲正在執行，請先完全結束遊戲，再還原設定。",
+        ],
+        ["Backup.ReadFailed"] = ["Could not read the backup: {0}", "无法读取备份：{0}", "無法讀取備份：{0}"],
+        ["Backup.NoSettings"] = [
+            "This ZIP file contains no settings files that can be restored.",
+            "这个压缩包里没有可恢复的设置文件。",
+            "這個壓縮檔裡沒有可還原的設定檔。",
+        ],
+        ["Backup.Same"] = [
+            "The current settings already match this backup.",
+            "当前设置与这份备份相同，不需要恢复。",
+            "目前的設定與這份備份相同，不需要還原。",
+        ],
+        ["Backup.ConfirmRestore"] = [
+            "Restore {1} settings file(s) from the backup of {0}?\n{2}\n\nYour current settings are backed up first. Settings files that are not in this backup stay as they are.",
+            "用 {0} 的备份恢复这 {1} 个设置文件吗？\n{2}\n\n恢复前会先备份当前设置；这份备份里没有的设置文件保持不变。",
+            "用 {0} 的備份還原這 {1} 個設定檔嗎？\n{2}\n\n還原前會先備份目前的設定；這份備份裡沒有的設定檔保持不變。",
+        ],
+        ["Backup.RestoreCanceled"] = [
+            "The current settings could not be backed up first, so nothing was restored: {0}",
+            "无法先备份当前设置，所以没有恢复：{0}",
+            "無法先備份目前的設定，所以沒有還原：{0}",
+        ],
+        ["Backup.Restored"] = [
+            "Restored {0} settings file(s) from backup.",
+            "已从备份恢复 {0} 个设置文件。",
+            "已從備份還原 {0} 個設定檔。",
+        ],
+        ["Backup.RestoreFailed"] = [
+            "{0} settings file(s) could not be restored:\n{1}",
+            "有 {0} 个设置文件没能恢复：\n{1}",
+            "有 {0} 個設定檔沒能還原：\n{1}",
+        ],
+
         // === 命令行 ===
         ["Cli.Err.Unknown"] = ["Unknown option: {0}", "不认识的选项：{0}", "無法辨識的選項：{0}"],
         ["Cli.Err.MissingValue"] = ["Option {0} needs a value.", "选项 {0} 缺少取值。", "選項 {0} 缺少值。"],
@@ -670,6 +744,11 @@ public static class Strings
             "The game was not launched because the settings file is malformed.",
             "设置文件格式有误，没有启动游戏。",
             "設定檔格式有誤，沒有啟動遊戲。",
+        ],
+        ["Cli.LaunchRefusedDamaged"] = [
+            "The game was not launched because {0} settings file(s) are damaged:\n{1}\nOpen MapExTools and click \"Launch game\" to restore them from backup.",
+            "有 {0} 个设置文件已损坏，没有启动游戏：\n{1}\n请打开 MapExTools，点击“启动游戏”从备份恢复。",
+            "有 {0} 個設定檔已損壞，沒有啟動遊戲：\n{1}\n請開啟 MapExTools，點擊「啟動遊戲」從備份還原。",
         ],
         ["Cli.Error"] = ["Error: {0}", "出错：{0}", "出錯：{0}"],
         ["Cli.ConfigCorrupt"] = [

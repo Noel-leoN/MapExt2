@@ -15,8 +15,9 @@ namespace MapExTools.Views;
 
 /// <summary>
 /// 启动与设定页的"启动游戏"一栏：游戏位置、三条启动通道、启动参数与命令行预览。参数改了就存进
-/// MapExTools.json，命令行 <c>--launch</c> 用同一份。启动前处理三件事：直启时 Steam 没运行（仅询问
-/// 是否先打开 Steam，不降级为 -applaunch）、MapExt 设置未保存或格式有误、runOnce.txt 有残留（不论哪条通道游戏都会读）。
+/// MapExTools.json，命令行 <c>--launch</c> 用同一份。启动前处理四件事：直启时 Steam 没运行（仅询问
+/// 是否先打开 Steam，不降级为 -applaunch）、设置文件损坏（见 <c>LaunchSettingsPage.Backup.cs</c>）、
+/// MapExt 设置未保存或格式有误、runOnce.txt 有残留（不论哪条通道游戏都会读）。
 /// </summary>
 public partial class LaunchSettingsPage
 {
@@ -124,6 +125,7 @@ public partial class LaunchSettingsPage
 
         _steamState = SteamRegistry.GetSteamState();
         _runOncePending = RunOnceFile.ReadPending(App.Services.Paths.RunOnceFile);
+        RefreshBackupState();
         PopulateLogLevels();
         UpdateLaunchState();
     }
@@ -135,6 +137,7 @@ public partial class LaunchSettingsPage
         _runOncePending = RunOnceFile.ReadPending(App.Services.Paths.RunOnceFile);
         if (_launchStartedUtc is { } started && (gameRunning || DateTime.UtcNow - started > s_launchCooldown))
             _launchStartedUtc = null;
+        RefreshBackupPoll(gameRunning);
         UpdateLaunchState();
     }
 
@@ -251,12 +254,14 @@ public partial class LaunchSettingsPage
 
         if (_launchNote != null)
             lines.Add(new ToneLine(_launchNote(lang), PackageTone.Good));
+        lines.AddRange(_backupNotes.Select(note => note(lang)));
         SteamNotRunningRun.Text = showSteamNotRunningLink ? Loc.Instance["Launch.Status.SteamNotRunning"] + "  " : string.Empty;
         SteamNotRunningText.Visibility = showSteamNotRunningLink ? Visibility.Visible : Visibility.Collapsed;
         LaunchStatusLines.ItemsSource = lines;
 
         RunOncePendingRun.Text = _runOncePending != null ? Loc.Instance.Format("Launch.Status.RunOnce", _runOncePending) + "  " : string.Empty;
         RunOncePendingText.Visibility = _runOncePending != null ? Visibility.Visible : Visibility.Collapsed;
+        UpdateDamageText(running);
 
         bool starting = _launchStartedUtc != null;
         LaunchButton.Content = Loc.Instance[starting ? "Launch.Starting" : "Launch.Button"];
@@ -436,7 +441,8 @@ public partial class LaunchSettingsPage
             return;
         }
 
-        if (!ConfirmStartupSettingsBeforeLaunch())
+        // 恢复会重新读取 MapExtPDX.coc，所以排在检查它之前
+        if (!ConfirmDamagedSettingsBeforeLaunch() || !ConfirmStartupSettingsBeforeLaunch())
         {
             UpdateLaunchState();
             return;
@@ -474,6 +480,7 @@ public partial class LaunchSettingsPage
             }
         }
 
+        BackUpSettings();
         try
         {
             LaunchResult result = launcher.Launch(location, Options, channel);

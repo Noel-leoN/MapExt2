@@ -15,6 +15,7 @@ Works with **MapExt v4.12.0+** (synced with **v4.16.0**).
 #### New
 
 * **Crash Recorder:** Added this new **MapExt v4.16.0** setting under **UI & developer** (65 managed settings total). It has no effect with older MapExt versions.
+* **Settings backup:** MapExTools now backs up the settings files (`.coc`) of the game and your mods when you open it and before it launches the game. If nothing has changed, no new backup is made; the latest 20 are kept. If a settings file is empty or cut off, it offers to restore that file before launching. **Restore from backup…** on the **Launch & setup** page takes you back to any earlier backup.
 
 ### 主要更新
 
@@ -23,6 +24,7 @@ Works with **MapExt v4.12.0+** (synced with **v4.16.0**).
 #### 新增
 
 * **闪退记录器：** 加入 **MapExt v4.16.0** 的这项新设置，位于 **面板外观与开发**（当前共管理 65 项设置）。搭配旧版 MapExt 时不起作用。
+* **设置备份：** 打开 MapExTools 时和从它启动游戏前，会自动备份游戏和模组的设置文件（`.coc`），没有变化就不重复存，保留最近 20 份。设置文件变空或残缺时，启动前会提示恢复。也可以在 **启动与设置** 页点 **从备份恢复…**，恢复到任意一份较早的备份。
 
 ---
 

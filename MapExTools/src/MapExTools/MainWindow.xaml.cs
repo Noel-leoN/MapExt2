@@ -54,6 +54,7 @@ public partial class MainWindow : Window
             App.Services.Coc.Poll();
             App.Services.Conflicts.Poll();
             RefreshGameState();
+            LaunchPage.BackUpSettingsOnOpen();
         };
         _pollTimer.Start();
         RefreshGameState();

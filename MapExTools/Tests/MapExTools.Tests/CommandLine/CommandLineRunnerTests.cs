@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Reflection.PortableExecutable;
+using MapExTools.Core.Backup;
 using MapExTools.Core.CommandLine;
 using MapExTools.Core.Config;
 using MapExTools.Core.Integrity;
@@ -36,6 +37,9 @@ public sealed class CommandLineRunnerTests : IDisposable
     public CommandLineRunnerTests()
     {
         Paths = new UserDataPaths(_root);
+
+        // 保险：--launch 会备份设置，备份目录不在临时目录里就不往下跑，免得写进玩家真正的备份
+        Assert.StartsWith(_root, Paths.SettingsBackupDir);
     }
 
     public void Dispose()
@@ -326,6 +330,94 @@ public sealed class CommandLineRunnerTests : IDisposable
         Assert.Equal(ExitCodes.Success, code);
         Assert.Contains("runOnce.txt 里还有参数，这次启动时游戏也会读进去：--startEditor", output);
         Assert.Equal("--startEditor", File.ReadAllText(Paths.RunOnceFile));
+    }
+
+    // === 启动前的设置备份 ===
+
+    private const string GoodCoc = "MapExtPDX\r\n{\n    \"PatchModeChoice\": \"ModeB\"\n}\r\n";
+
+    private IReadOnlyList<SettingsBackupInfo> Backups => new SettingsBackupService(Paths, () => false).List();
+
+    [Fact]
+    public void Launch_BacksUpSettings_OnlyWhenChanged()
+    {
+        WriteCoc(GoodCoc);
+
+        (int code, string output) = Run("--launch");
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("已备份设置（1 个文件）。", output);
+        Assert.Single(Backups);
+
+        (code, output) = Run("--launch");
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.DoesNotContain("备份", output);
+        Assert.Single(Backups);
+
+        // 同时改设置时，备份的是改过之后、即将生效的内容
+        (code, output) = Run("--mode", "ModeA", "--launch");
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.True(output.IndexOf("已写入", StringComparison.Ordinal) < output.IndexOf("已备份设置", StringComparison.Ordinal));
+        Assert.Equal(2, Backups.Count);
+        Assert.Equal(3, _started.Count);
+    }
+
+    [Fact]
+    public void NotLaunching_DoesNotBackUp()
+    {
+        WriteCoc(GoodCoc);
+        Assert.Equal(ExitCodes.Success, Run("--show").Code);
+        Assert.Equal(ExitCodes.Success, Run("--mode", "ModeA").Code);
+
+        _location = GameLocateResult.None;
+        Assert.Equal(ExitCodes.Error, Run("--launch").Code);
+
+        Assert.Empty(Backups);
+    }
+
+    [Fact]
+    public void Launch_DamagedSettingsWithBackup_Exit1_NothingWrittenOrLaunched()
+    {
+        WriteCoc(GoodCoc);
+        Assert.Equal(ExitCodes.Success, Run("--launch").Code);
+        WriteCoc("");
+
+        (int code, string output, string error) = RunSplit("--mode", "ModeA", "--launch");
+
+        Assert.Equal(ExitCodes.Error, code);
+        Assert.Empty(output);
+        Assert.Contains("有 1 个设置文件已损坏，没有启动游戏", error);
+        Assert.Contains("ModsSettings\\MapExtPDX\\MapExtPDX.coc", error);
+        Assert.Equal("", ReadCoc());
+        Assert.Single(_started);
+    }
+
+    [Fact]
+    public void Launch_DamagedSettingsWithoutBackup_StillLaunches()
+    {
+        WriteCoc(GoodCoc);
+        File.WriteAllText(Path.Combine(_root, "Editor.coc"), "Editor\r\n{");
+        File.WriteAllText(Path.Combine(_root, "Empty.coc"), "");
+
+        (int code, string output) = Run("--launch");
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("已备份设置（1 个文件）。以下文件已损坏或读不到，没有收进：Editor.coc" + Environment.NewLine, output);
+        Assert.Single(_started);
+    }
+
+    [Fact]
+    public void Launch_BackupFails_StillLaunches()
+    {
+        WriteCoc(GoodCoc);
+        Directory.CreateDirectory(Path.GetDirectoryName(Paths.SettingsBackupDir)!);
+        File.WriteAllText(Paths.SettingsBackupDir, "占住目录名");
+
+        (int code, string output, string error) = RunSplit("--launch");
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("无法备份设置", error);
+        Assert.Contains("已启动", output);
+        Assert.Single(_started);
     }
 
     [Fact]

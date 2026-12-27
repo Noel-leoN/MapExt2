@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using MapExTools.Core.Backup;
 using MapExTools.Core.Config;
 using MapExTools.Core.Game;
 using MapExTools.Core.Launch;
@@ -17,6 +18,7 @@ public sealed class AppServices
         Config = config;
         ConfigReadOnly = configReadOnly;
         Launcher = CreateLauncher(paths);
+        SettingsBackups = new SettingsBackupService(paths, GameProcess.IsRunning);
         Coc = new CocSession(paths);
         RefreshGameLocation();
         Conflicts = new ConflictScanService(paths, Coc, () => GameLocation.Game?.GameDir);
@@ -34,6 +36,9 @@ public sealed class AppServices
 
     /// <summary>启动游戏。</summary>
     public GameLauncher Launcher { get; }
+
+    /// <summary>游戏与各模组设置文件的备份与恢复。</summary>
+    public SettingsBackupService SettingsBackups { get; }
 
     /// <summary>窗口级共享的 MapExtPDX.coc 配置状态与待保存副本。</summary>
     public CocSession Coc { get; }

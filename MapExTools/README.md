@@ -60,7 +60,16 @@ If you double-click `MapExTools.exe` directly inside a `.zip` viewer (`%TEMP%`) 
 ### Updating and Uninstalling
 
 * **Updating:** Tool preferences (language, theme, font, window size and position, game path, launch flags) are stored separately at `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json`. Every edit to `MapExtPDX.coc` writes a `MapExtPDX.coc.bak` backup first (for playset backups, see below). Overwriting `MapExTools.exe` (or clicking **Pin locally and create a desktop shortcut** from a newer download) preserves all settings.
-* **Uninstalling:** Delete the folder containing `MapExTools.exe` (e.g., `%LOCALAPPDATA%\Programs\MapExTools\`), delete `MapExTools.lnk` on your Desktop, and optionally delete `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json`. If you used the portable package, also delete `%TEMP%\.net\MapExTools\` (the unpacked runtime, one subfolder of about 120 MB per version).
+* **Uninstalling:** Delete the folder containing `MapExTools.exe` (e.g., `%LOCALAPPDATA%\Programs\MapExTools\`), delete `MapExTools.lnk` on your Desktop, and optionally delete `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json` and `%LOCALAPPDATA%\MapExTools\` (your settings backups). If you used the portable package, also delete `%TEMP%\.net\MapExTools\` (the unpacked runtime, one subfolder of about 120 MB per version).
+
+---
+
+## 🛟 Settings Backup & Restore
+
+* **What is backed up:** When you open MapExTools, and again before it launches the game, it packs the settings files (`.coc`) of the game and your mods into one ZIP file in `%LOCALAPPDATA%\MapExTools\SettingsBackups\`. If the game is already running, it waits until the game exits. If nothing has changed, no new backup is made. The latest 20 are kept; rename a backup to keep it for good. Settings that a mod stores in other file types are not included.
+* **Damaged settings files:** If a settings file is empty or cut off (for example, because the game was closed while saving), MapExTools offers to restore it from the latest good backup before launching. The incomplete file is kept beside it as `.bad`.
+* **Going back to an earlier backup:** Close the game, click **Restore from backup…** on the **Launch & setup** page, and pick a ZIP file. You see which files will change before you confirm, and your current settings are backed up first.
+* **Your last save is not affected:** The save that **Continue** opens is never taken from a backup, so you cannot load an older city by accident.
 
 ---
 
@@ -132,7 +141,7 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
   --map-desc <text>                        Map description for --edit-map (pass empty string to remove key)
 ```
 
-* **Combining with `--launch`:** When paired with read-only diagnostic flags (`--show`, `--check-conflicts`, `--check-integrity`, `--list-playsets`, `--list-mods`), diagnostics print before launching. If diagnostics fail, the game still launches and exit code is `1` (if the game is already running, it exits `2` without launching).
+* **Combining with `--launch`:** When paired with read-only diagnostic flags (`--show`, `--check-conflicts`, `--check-integrity`, `--list-playsets`, `--list-mods`), diagnostics print before launching. If diagnostics fail, the game still launches and exit code is `1` (if the game is already running, it exits `2` without launching). If a settings file is damaged and a good backup of it exists, the game is not launched and the exit code is `1`; open MapExTools to restore the file.
 * **Playset mod flags:** `--enable-mod` and `--disable-mod` accept positive integer PDX mod IDs (repeatable and comma-separated; toggle `local`-source mods in the GUI). They cannot combine with `--activate-playset` or save/map flags, but can combine with startup settings, diagnostics, and `--launch`. All prechecks run before writing; dependency and MapExt warnings print to `stderr`.
 * **Save & map flags:** Mutually exclusive with each other and do not read or write `MapExtPDX.coc`. Relative `<file>` paths resolve from the game's user data folder (e.g., `Saves\MyCity.cok`). Values starting with `--` must use `=` (e.g., `--new-name=--foo`). For `--edit-map`, the effective locale and created `.bak` path print to `stdout`, and warnings print to `stderr`.
 
@@ -240,7 +249,16 @@ Save & map files (standalone; cannot combine with other actions; a relative <fil
 ### 覆盖升级与卸载
 
 * **覆盖升级不丢配置**：工具配置文件（语言、主题、字体、窗口大小与位置、游戏路径与启动参数）保存在 `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json`（与 `exe` 位置无关）。每次修改 `MapExtPDX.coc` 前都会自动备份 `MapExtPDX.coc.bak`（播放集备份见下文）。升级时直接用新版 `MapExTools.exe` 覆盖旧文件（或在新包里再次点“固定到本地”）不会丢失已有设置与配置。
-* **干净卸载**：删除存放 `MapExTools.exe` 的目录（如 `%LOCALAPPDATA%\Programs\MapExTools\`）、桌面快捷方式 `MapExTools.lnk`，以及工具配置文件 `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json` 即可。用过 portable 包的话，再删除 `%TEMP%\.net\MapExTools\`（解压出来的运行时，每个版本一个子目录，约 120 MB）。
+* **干净卸载**：删除存放 `MapExTools.exe` 的目录（如 `%LOCALAPPDATA%\Programs\MapExTools\`）、桌面快捷方式 `MapExTools.lnk`，以及工具配置文件 `%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II\ModsData\MapExt2\MapExTools.json` 即可；不再需要设置备份时，把 `%LOCALAPPDATA%\MapExTools\` 也删掉。用过 portable 包的话，再删除 `%TEMP%\.net\MapExTools\`（解压出来的运行时，每个版本一个子目录，约 120 MB）。
+
+---
+
+## 🛟 设置备份与恢复
+
+* **备份什么**：打开 MapExTools 时和从它启动游戏前，会把游戏和模组的设置文件（`.coc`）打包成一个 ZIP，存到 `%LOCALAPPDATA%\MapExTools\SettingsBackups\`；打开时游戏已在运行的，等游戏退出再备份。设置没有变化就不重复存，保留最近 20 份；想长期保留某一份，给它改个名字即可。模组用其他格式保存的设置不包括在内。
+* **设置文件损坏时**：设置文件变空或残缺时（例如保存途中游戏被关闭），启动前会提示从最近的完好备份恢复。残缺的原文件会另存为同名的 `.bad`。
+* **恢复到较早的备份**：先退出游戏，在 **启动与设置** 页点 **从备份恢复…**，选一个 ZIP。确认之前会列出要改动的文件，恢复前也会先备份当前设置。
+* **不影响上次存档**：主菜单“继续”对应的存档不会从备份恢复，不会因此误读更早的城市。
 
 ---
 
@@ -312,7 +330,7 @@ MapExt 启动设置（写入 MapExtPDX.coc；游戏运行时拒绝）：
   --map-desc <文本>                        配合 --edit-map 设置地图描述（传空字符串则删除该键）
 ```
 
-* **与 `--launch` 联用**：同时传入只读诊断选项（`--show`、`--check-conflicts`、`--check-integrity`、`--list-playsets`、`--list-mods`）时，先输出结果再启动游戏；诊断失败仍会启动并返回退出码 `1`（若游戏已在运行则不启动并返回 `2`）。
+* **与 `--launch` 联用**：同时传入只读诊断选项（`--show`、`--check-conflicts`、`--check-integrity`、`--list-playsets`、`--list-mods`）时，先输出结果再启动游戏；诊断失败仍会启动并返回退出码 `1`（若游戏已在运行则不启动并返回 `2`）。有设置文件已损坏、而备份里有完好内容时，不启动游戏并返回 `1`，请打开 MapExTools 恢复。
 * **播放集模组选项**：`--enable-mod` 与 `--disable-mod` 只接受正整数 PDX 模组编号（可重复或用逗号分隔；`local` 来源模组请在界面中修改）。两者不能与 `--activate-playset` 或存档/地图选项同用，但可与启动设置、诊断及 `--launch` 组合；所有预检均在写入前完成，依赖与 MapExt 停用警示写入 `stderr`。
 * **存档与地图选项**：彼此互斥，且不读写 `MapExtPDX.coc`。`<文件>` 写相对路径时从游戏用户数据目录算起（例如 `Saves\MyCity.cok`）。以 `--` 开头的取值须用等号连接（例如 `--new-name=--foo`）。`--edit-map` 的生效语言代码与生成的 `.bak` 路径输出到 `stdout`，警示输出到 `stderr`。
 

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using MapExTools.Core.Backup;
 using MapExTools.Core.Coc;
 using MapExTools.Core.Config;
 using MapExTools.Core.Conflicts;
@@ -43,11 +44,13 @@ public sealed class CommandLineContext
 /// <summary>
 /// 执行命令行：按选项改 <c>MapExtPDX.coc</c>、切换激活播放集、显示状态／播放集／模组列表与冲突报告、启动游戏。
 /// 要写入设定、切换播放集或启动时先查游戏是否在运行，在运行就什么都不做、返回 2；所有播放集参数均在写盘前完成预检以防半截写盘；
+/// 启动前先备份设置文件，有损坏而备份里有完好内容的就不启动；
 /// 正常结果写 output，错误与警告写 error。逻辑都在这里，界面程序只负责接上控制台。
 /// </summary>
 public sealed class CommandLineRunner
 {
     private readonly CommandLineContext _context;
+    private readonly SettingsBackupService _backups;
     private readonly TextWriter _output;
     private readonly TextWriter _error;
     private readonly string _language;
@@ -60,6 +63,7 @@ public sealed class CommandLineRunner
         ArgumentNullException.ThrowIfNull(output);
 
         _context = context;
+        _backups = new SettingsBackupService(context.Paths, context.IsGameRunning);
         _output = output;
         _error = error ?? output;
         _language = UiLanguage.Normalize(language) ?? UiLanguage.English;
@@ -96,6 +100,13 @@ public sealed class CommandLineRunner
         {
             ErrorLine("Cli.GameRunning");
             return ExitCodes.GameRunning;
+        }
+
+        // 损坏的设置文件一旦启动游戏就会被默认值覆盖；命令行不能询问，备份里有完好内容时先不启动，请玩家到界面里恢复
+        if (options.Launch && _backups.CheckDamage() is { Restorable.Count: > 0 } damage)
+        {
+            _error.WriteLine(SettingsBackupText.LaunchRefused(damage, _language));
+            return ExitCodes.Error;
         }
 
         // 2. 统一前置校验：在写任何文件前，把 --activate-playset、--enable-mod/--disable-mod 与 --playset 的解析和锁/版本预检全部跑完，杜绝半截写盘
@@ -607,6 +618,9 @@ public sealed class CommandLineRunner
         if (channel != LaunchChannel.RunOnce && RunOnceFile.ReadPending(_context.Launcher.RunOncePath) is { } pending)
             ErrorLine("Cli.RunOnceKept", pending);
 
+        if (_context.Launcher.Check(location, channel) == LaunchBlock.None)
+            BackUpSettings();
+
         // 直启模式下 Steam 未运行时不静默降级为 -applaunch，避免未配置 %command% 时意外调起 Paradox 启动器；
         // 由 Launcher.Launch 返回 LaunchBlock.SteamNotRunning 并报错退出
         try
@@ -626,6 +640,20 @@ public sealed class CommandLineRunner
         {
             ErrorLine("Launch.Failed", ex.Message);
             return ExitCodes.Error;
+        }
+    }
+
+    /// <summary>启动前备份设置文件；失败只提示，不影响启动。</summary>
+    private void BackUpSettings()
+    {
+        try
+        {
+            if (SettingsBackupText.Created(_backups.Create(), _language) is { } note)
+                _output.WriteLine(note);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorLine("Backup.Failed", ex.Message);
         }
     }
 

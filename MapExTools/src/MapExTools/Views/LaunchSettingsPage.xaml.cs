@@ -12,7 +12,8 @@ using MapExtPDX;
 namespace MapExTools.Views;
 
 /// <summary>
-/// 启动与设定页。最上面是启动游戏（见 <c>LaunchSettingsPage.Launch.cs</c>）；中间是高频核心启动设定速选（地图尺寸模式、
+/// 启动与设定页。最上面是启动游戏（见 <c>LaunchSettingsPage.Launch.cs</c>，设置备份与恢复见
+/// <c>LaunchSettingsPage.Backup.cs</c>）；中间是高频核心启动设定速选（地图尺寸模式、
 /// 存档转换与安全校验、经济系统开关共 11 项），与第 2 页签「模组设置」共用窗口级 <see cref="CocSession"/>；
 /// 最下面是 MapExTools 的位置与桌面快捷方式。
 /// </summary>
@@ -58,6 +59,9 @@ public partial class LaunchSettingsPage : UserControl
         _pollTimer.Start();
         RefreshLaunchOnLoad();
         RefreshInstall();
+
+        // 等窗口显示出来再备份
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, BackUpSettingsOnOpen);
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -78,6 +82,7 @@ public partial class LaunchSettingsPage : UserControl
         UpdateOptionTexts();
         UpdateState();
         PopulateLogLevels();
+        RefreshBackupState();
         UpdateLaunchState();
         RefreshInstall();
     }

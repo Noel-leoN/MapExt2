@@ -13,6 +13,15 @@ public sealed class UserDataPaths
     public UserDataPaths(string root)
     {
         Root = Path.GetFullPath(root);
+
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        bool isDefault = string.Equals(
+            Path.TrimEndingDirectorySeparator(Root),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(DefaultRoot)),
+            StringComparison.OrdinalIgnoreCase);
+        SettingsBackupDir = isDefault && localAppData.Length > 0
+            ? Path.Combine(localAppData, "MapExTools", "SettingsBackups")
+            : Combine(".MapExTools/SettingsBackups");
     }
 
     /// <summary>默认根目录：优先通过 Windows Known Folder <c>FOLDERID_LocalAppDataLow</c> 定位，取不到时退回 <c>%USERPROFILE%\AppData\LocalLow</c>。</summary>
@@ -70,6 +79,13 @@ public sealed class UserDataPaths
 
     /// <summary>工具配置 <c>ModsData/MapExt2/MapExTools.json</c>：与 exe 位置无关，覆盖 exe 升级不丢配置。</summary>
     public string ToolConfigFile => Combine("ModsData/MapExt2/MapExTools.json");
+
+    /// <summary>
+    /// 设置备份的存放目录：<c>%LOCALAPPDATA%\MapExTools\SettingsBackups</c>。不放在游戏用户目录里，因为游戏会把其中的
+    /// .zip 当成资产包读取，玩家清空该目录排查问题时备份也会跟着丢。用 <c>--user-data</c> 指向别处时改放那里的
+    /// <c>.MapExTools</c>（游戏跳过点开头的目录），不与平时的备份混在一起。
+    /// </summary>
+    public string SettingsBackupDir { get; }
 
     public string LogsDir => Combine("Logs");
 
