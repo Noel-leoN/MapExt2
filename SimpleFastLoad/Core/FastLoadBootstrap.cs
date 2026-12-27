@@ -19,13 +19,23 @@ namespace SimpleFastLoad.Core
     /// <summary>
     /// SimpleFastLoad 进程级幂等引导入口。
     /// 全部补丁收敛到 <see cref="Install(string)"/>，以进程级 <see cref="AppDomain"/> 标记防重复安装，
-    /// 并以程序集私有标记保护 <see cref="Uninstall"/>，为 Phase 2 Preloader 预留兼容边界。
+    /// 并以程序集私有标记保护 <see cref="Uninstall"/>：提前挂载过的进程里，游戏稍后按普通 Mod 调用时会跳过。
     /// </summary>
     public static class FastLoadBootstrap
     {
         #region Constants
 
         public const string HarmonyId = "SimpleFastLoad.Patch";
+
+        /// <summary>
+        /// 调用方标识：游戏按普通 Mod 加载。
+        /// </summary>
+        public const string BuiltinCaller = "Builtin:IMod";
+
+        /// <summary>
+        /// 调用方标识：经 Doorstop 提前挂载（<see cref="EarlyMountGate"/>）。
+        /// </summary>
+        public const string EarlyMountCaller = "MET:Doorstop";
 
         private const string InstalledAppDomainKey = "SimpleFastLoad.Bootstrap.Installed.v1";
         private static readonly object ProcessLock = string.Intern("SimpleFastLoad.Bootstrap.Lock.v1");
@@ -49,6 +59,11 @@ namespace SimpleFastLoad.Core
         /// </summary>
         public static bool IsInstalledByThisAssembly => s_InstalledByThisAssembly;
 
+        /// <summary>
+        /// 本次安装的调用方标识。各模块的安装委托执行前就已设好。
+        /// </summary>
+        public static string InstallCaller { get; private set; } = string.Empty;
+
         #endregion
 
         #region Lifecycle
@@ -56,7 +71,7 @@ namespace SimpleFastLoad.Core
         /// <summary>
         /// 进程级幂等安装入口。
         /// </summary>
-        /// <param name="caller">调用方标识（如 <c>Builtin:IMod</c> 或未来 <c>BepInEx:Preloader</c>）。</param>
+        /// <param name="caller">调用方标识：<see cref="BuiltinCaller"/> 或 <see cref="EarlyMountCaller"/>。</param>
         /// <returns>若本次调用实际完成了安装返回 <c>true</c>；若进程内已安装过则返回 <c>false</c>。</returns>
         public static bool Install(string caller)
         {
@@ -71,6 +86,7 @@ namespace SimpleFastLoad.Core
                     return false;
                 }
 
+                InstallCaller = normalizedCaller;
                 s_Config = FastLoadConfig.LoadOrCreate(Mod.Logger);
                 s_Teardowns.Clear();
 
@@ -127,7 +143,7 @@ namespace SimpleFastLoad.Core
 
         /// <summary>
         /// 卸载本程序集安装的补丁与事件订阅。
-        /// 仅当由当前程序集完成安装时执行，防止 Phase 2 Builtin 副本误卸 Preloader 补丁。
+        /// 仅当由当前程序集完成安装时执行，免得游戏另外载入的一份误卸提前挂载的补丁。
         /// </summary>
         public static void Uninstall()
         {

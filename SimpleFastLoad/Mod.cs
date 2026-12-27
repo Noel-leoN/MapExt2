@@ -55,7 +55,7 @@ namespace SimpleFastLoad
                 Instance = this;
                 Logger.Info($"Loading {ModName} v{ModAssemblyInfo.Version}...");
 
-                FastLoadBootstrap.Install("Builtin:IMod");
+                FastLoadBootstrap.Install(FastLoadBootstrap.BuiltinCaller);
 
                 Logger.Info($"{ModName} v{ModAssemblyInfo.Version} loaded.");
             }

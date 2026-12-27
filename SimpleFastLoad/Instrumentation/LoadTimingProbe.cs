@@ -605,7 +605,7 @@ namespace SimpleFastLoad.Instrumentation
 
                 Mod.Logger.Info(
                     $"[M0] 探针安装完成：hooks={patched}（failed={failed}）, shadowValidation={s_ShadowValidation}, "
-                    + $"initialPath={s_BootPath}, boot={s_ColdWarmAnnotation}");
+                    + $"mount={FastLoadBootstrap.InstallCaller}, initialPath={s_BootPath}, boot={s_ColdWarmAnnotation}");
 
                 return Uninstall;
             }
@@ -888,6 +888,12 @@ namespace SimpleFastLoad.Instrumentation
         /// </summary>
         private static AssetDatabase<ParadoxMods> TryFindRegisteredParadoxModsDatabase()
         {
+            // global 在全局库还没建时会当场新建一个；提前挂载时早于游戏自己建库，不能由探针代劳
+            if (!AssetDatabase.exists)
+            {
+                return null;
+            }
+
             IReadOnlyCollection<IAssetDatabase> dbs = AssetDatabase.global?.databases;
             if (dbs == null)
             {
@@ -1501,10 +1507,19 @@ namespace SimpleFastLoad.Instrumentation
 
         // === DoD 等价性摘要计算 ===
 
-        private static string ComputeParadoxModsEntryDigest(ParadoxModsDataSource ds, out int entryCount, out string orderMode)
+        /// <summary>
+        /// PDX 条目表的摘要。探针从头记到了登记次序时按登记次序算，否则按 GUID 排序算；
+        /// <paramref name="sortedSha"/> 总是按 GUID 排序算，供两种口径的局互相比较。
+        /// </summary>
+        private static string ComputeParadoxModsEntryDigest(
+            ParadoxModsDataSource ds,
+            out int entryCount,
+            out string orderMode,
+            out string sortedSha)
         {
             entryCount = 0;
             orderMode = "unavailable";
+            sortedSha = "N/A";
 
             if (ds == null)
             {
@@ -1519,26 +1534,32 @@ namespace SimpleFastLoad.Instrumentation
             }
 
             entryCount = map.Count;
-            List<Colossal.Hash128> orderedKeys;
+            List<Colossal.Hash128> registrationKeys = null;
 
             lock (s_RegOrderLock)
             {
                 if (s_PdxRegistrationOrder.Count == entryCount && entryCount > 0)
                 {
-                    orderedKeys = new List<Colossal.Hash128>(s_PdxRegistrationOrder);
+                    registrationKeys = new List<Colossal.Hash128>(s_PdxRegistrationOrder);
                     orderMode = "registration";
                 }
                 else
                 {
-                    orderedKeys = map.Keys.ToList();
-                    orderedKeys.Sort((a, b) => string.CompareOrdinal(a.ToString(), b.ToString()));
                     orderMode = s_PdxRegistrationOrder.Count > 0
                         ? $"sorted-guid(tracked={s_PdxRegistrationOrder.Count},map={entryCount})"
                         : "sorted-guid(EarlyPreloadOrEmpty)";
                 }
             }
 
-            StringBuilder sb = new StringBuilder(entryCount * 64);
+            sortedSha = DigestEntries(map, map.Keys.OrderBy(key => key.ToString(), StringComparer.Ordinal).ToList());
+            return registrationKeys != null ? DigestEntries(map, registrationKeys) : sortedSha;
+        }
+
+        private static string DigestEntries(
+            ConcurrentDictionary<Colossal.Hash128, FileSystemDataSource.EntryInfo> map,
+            List<Colossal.Hash128> orderedKeys)
+        {
+            StringBuilder sb = new StringBuilder(orderedKeys.Count * 64);
             for (int i = 0; i < orderedKeys.Count; i++)
             {
                 Colossal.Hash128 key = orderedKeys[i];
@@ -2035,7 +2056,8 @@ namespace SimpleFastLoad.Instrumentation
             StringBuilder sb = new StringBuilder(4096);
             sb.AppendLine($"================ [M0 Summary #{seq} | trigger={trigger}] ================");
             sb.AppendLine(
-                $"Env: path={s_BootPath}, boot={s_ColdWarmAnnotation}, locale={activeLocale} (fallback={fallbackLocale}), "
+                $"Env: path={s_BootPath}, mount={FastLoadBootstrap.InstallCaller}, boot={s_ColdWarmAnnotation}, "
+                + $"locale={activeLocale} (fallback={fallbackLocale}), "
                 + $"gmState={gmState}, gmMode={gmMode}, vSyncCount={vsync} (booting={bootingVSync}, loading={loadingVSync}), "
                 + $"targetFrameRate={targetFps} (booting={bootingTargetFps}, loading={loadingTargetFps}), "
                 + $"isMainThread={isMain}, culture={CultureInfo.CurrentCulture.Name}, sinceInstall={FormatMs(uptimeFromInstallMs)}");
@@ -2169,8 +2191,8 @@ namespace SimpleFastLoad.Instrumentation
             sb.AppendLine("--- 8. DoD Equivalence Digests ---");
             try
             {
-                string entrySha = ComputeParadoxModsEntryDigest(pdxDs, out int entryCount, out string orderMode);
-                sb.AppendLine($"  ParadoxMods Entries : count={entryCount}, order={orderMode}, sha256={entrySha}");
+                string entrySha = ComputeParadoxModsEntryDigest(pdxDs, out int entryCount, out string orderMode, out string sortedSha);
+                sb.AppendLine($"  ParadoxMods Entries : count={entryCount}, order={orderMode}, sha256={entrySha}, sortedSha256={sortedSha}");
             }
             catch (Exception ex)
             {
@@ -2279,8 +2301,10 @@ namespace SimpleFastLoad.Instrumentation
             GameManager gm = GameManager.instance;
             if (s_BootPath == "Unknown")
             {
+                // 与游戏自己的判据相同：BootingPrefabs 之前走 Preload。按普通 Mod 加载时本前缀赶不上正常的 Preload，能赶上的是迟到的那种
                 bool isEarly = !object.ReferenceEquals(gm, null) && gm.state < GameManager.State.BootingPrefabs;
-                s_BootPath = isEarly ? "LatePreload" : "Defer";
+                bool earlyMount = FastLoadBootstrap.InstallCaller == FastLoadBootstrap.EarlyMountCaller;
+                s_BootPath = !isEarly ? "Defer" : earlyMount ? "Preload" : "LatePreload";
             }
 
             string stateStr = !object.ReferenceEquals(gm, null) ? gm.state.ToString() : "<null>";

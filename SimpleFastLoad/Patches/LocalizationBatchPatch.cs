@@ -9,6 +9,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using Colossal;
 using Colossal.Core;
 using Colossal.IO.AssetDatabase;
@@ -109,6 +110,9 @@ namespace SimpleFastLoad.Patches
         [ThreadStatic] private static int t_NotifyScopeDepth;
         private static int s_PdxScopesActive;
 
+        // 启动早期在线程池里跑的整轮 PDX 扫描。两个 Mod 的目录之间 s_PdxScopesActive 会归零，只靠它挡不住下一帧回调
+        private static Task s_OffThreadPopulate;
+
         // 下一帧统一补发：待补发通知的管理器、下一帧回调登记锁与句柄
         private static LocalizationManager s_PendingNotify;
         private static readonly object s_NextFrameLock = new object();
@@ -198,6 +202,7 @@ namespace SimpleFastLoad.Patches
                 null,
                 new[] { typeof(string), typeof(bool), typeof(CancellationToken), typeof(List<(Type, Identifier)>), typeof(int) },
                 null);
+            MethodInfo populate = typeof(ParadoxModsDataSource).GetMethod("Populate", InstancePublic, null, Type.EmptyTypes, null);
             MethodInfo addEntry = typeof(FileSystemDataSource).GetMethod(
                 "AddEntry",
                 InstanceNonPublic,
@@ -246,6 +251,12 @@ namespace SimpleFastLoad.Patches
             RequireTarget(loadLocale, "LocalizationManager.LoadLocale(LocaleInfo, LocalizationDictionary)（须唯一）");
             RequireTarget(dictionaryAdd, "LocalizationDictionary.Add(string, string, bool)");
             RequireTarget(populateFromDirectory, "FileSystemDataSource.PopulateFromDirectory(5p)");
+            RequireTarget(populate, "ParadoxModsDataSource.Populate()");
+            if (populate.ReturnType != typeof(Task))
+            {
+                throw new ModuleGuardException("ParadoxModsDataSource.Populate 不再返回 Task，M2c 不启用");
+            }
+
             RequireTarget(addEntry, "FileSystemDataSource.AddEntry(13p)");
             RequireTarget(readHeader, "LocaleAsset.ReadHeader()");
             RequireTarget(postCreate, "LocaleAsset.PostCreate()");
@@ -343,6 +354,9 @@ namespace SimpleFastLoad.Patches
                 prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(PopulateFromDirectory_Prefix)),
                 finalizer: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(PopulateFromDirectory_Finalizer)));
             harmony.Patch(
+                populate,
+                postfix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(Populate_Postfix)));
+            harmony.Patch(
                 addEntry,
                 prefix: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(AddEntry_Prefix)),
                 finalizer: new HarmonyMethod(typeof(LocalizationBatchPatch), nameof(AddEntry_Finalizer)));
@@ -409,6 +423,7 @@ namespace SimpleFastLoad.Patches
                 s_Active = false;
                 CancelScheduledNextFrame();
                 Interlocked.Exchange(ref s_PendingNotify, null);
+                Volatile.Write(ref s_OffThreadPopulate, null);
                 lock (s_DirtyLock)
                 {
                     s_DirtyManager = null;
@@ -918,7 +933,8 @@ namespace SimpleFastLoad.Patches
 
         /// <summary>
         /// 下一帧回调（主线程，<c>GameManager.Update</c> 末尾的 <c>UpdateUpdaters</c>）：重建推迟的移除并补发 1 次通知。
-        /// 别的线程正在 PDX 目录扫描里登记语言源时（无论是否有移除脏标志）本帧不动词典也不发通知，留着下一帧再试。
+        /// 别的线程正在扫描 PDX 目录、登记语言源时（无论是否有移除脏标志）本帧不动词典也不发通知，留着下一帧再试；
+        /// 整轮扫描都在线程池里跑时，要等整轮结束。
         /// 不向外抛异常（<c>UpdateUpdaters</c> 遇异常会中断本帧其余回调），返回 <c>true</c> 即注销。
         /// </summary>
         private static bool OnNextFrame()
@@ -931,7 +947,7 @@ namespace SimpleFastLoad.Patches
             try
             {
                 Interlocked.Increment(ref s_NextFrameRuns);
-                if (Volatile.Read(ref s_PdxScopesActive) > 0)
+                if (Volatile.Read(ref s_PdxScopesActive) > 0 || IsOffThreadPopulateRunning())
                 {
                     Interlocked.Increment(ref s_FlushPostponed);
                     return false;
@@ -961,6 +977,23 @@ namespace SimpleFastLoad.Patches
             }
 
             return true;
+        }
+
+        private static bool IsOffThreadPopulateRunning()
+        {
+            Task populate = Volatile.Read(ref s_OffThreadPopulate);
+            if (populate == null)
+            {
+                return false;
+            }
+
+            if (!populate.IsCompleted)
+            {
+                return true;
+            }
+
+            Interlocked.CompareExchange(ref s_OffThreadPopulate, null, populate);
+            return false;
         }
 
         /// <summary>
@@ -1037,6 +1070,7 @@ namespace SimpleFastLoad.Patches
                 s_NextFrameGuid = Guid.Empty;
             }
             Interlocked.Exchange(ref s_PendingNotify, null);
+            Volatile.Write(ref s_OffThreadPopulate, null);
             s_FullMergeReasons.Clear();
             s_FlushReasons.Clear();
 
@@ -1332,6 +1366,17 @@ namespace SimpleFastLoad.Patches
             }
 
             return __exception;
+        }
+
+        // --- ParadoxModsDataSource.Populate：整轮扫描在线程池里跑（启动早期，只有提前挂载赶得上）时记下它的任务 ---
+
+        private static void Populate_Postfix(Task __result)
+        {
+            // Populate 是 async，返回时扫描还没开始；主线程上的扫描（启动后期、游戏内）与下一帧回调不会同时跑，不用记
+            if (s_Active && __result != null && !MainThreadDispatcher.isMainThread)
+            {
+                Volatile.Write(ref s_OffThreadPopulate, __result);
+            }
         }
 
         // --- FileSystemDataSource.DeleteEntry(3p)：PDX 删除作用域（1.4b） ---
